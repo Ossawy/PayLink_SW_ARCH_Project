@@ -1,0 +1,9 @@
+**
+!package.json
+!package-lock.json
+!babel.config.json
+!src/
+!src/**
+src/**/*.spec.js
+**/.env
+**/.env.*

@@ -1,0 +1,37 @@
+{
+  "name": "paylink",
+  "version": "0.1.0",
+  "description": "PayLink bill-payment backend",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=24.11.0 <25"
+  },
+  "scripts": {
+    "lint": "eslint src eslint.config.js jest.config.js",
+    "build": "babel src --out-dir dist --ignore \"**/*.spec.js\"",
+    "start": "node dist/main.js",
+    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.0.1",
+    "@nestjs/core": "^12.0.1",
+    "@nestjs/platform-express": "^12.0.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@babel/cli": "^8.0.1",
+    "@babel/core": "^8.0.1",
+    "@babel/eslint-parser": "^8.0.1",
+    "@babel/plugin-proposal-decorators": "^8.0.2",
+    "@eslint/js": "^10.0.0",
+    "@jest/globals": "^30.5.2",
+    "@nestjs/testing": "^12.0.1",
+    "eslint": "^10.0.0",
+    "globals": "^17.0.0",
+    "jest": "^30.5.2",
+    "supertest": "^7.2.2"
+  },
+  "type": "module"
+}

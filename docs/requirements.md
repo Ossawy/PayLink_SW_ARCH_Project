@@ -2,13 +2,112 @@
 
 ## 1. Project Overview
 
-Customers in Egypt regularly need to pay electricity, water, mobile and internet bills. Traditional payment methods may require customers to visit service offices or payment locations. PayLink aims to provide a backend system that allows customers to pay these bills through a digital wallet, while also supporting agents who can make payments on behalf of customers.
+PayLink is a digital bill payment platform that allows customers to pay electricity, water, internet, and mobile bills using a digital wallet.
 
-The system must ensure that wallet balances remain correct, payments are not duplicated, biller failures are handled safely, and every financial transaction can be audited.
+The system supports customers, agents, administrators, and support staff. It provides wallet management, bill inquiries, payment processing, transaction tracking, and notifications.
+
+The project uses NestJS, JavaScript, and PostgreSQL, following a modular monolith architecture with hexagonal design principles.
 
 ## 2. Problem Summary
 
+Customers often use different platforms to pay their bills, making the process inconvenient and difficult to track.
+
+PayLink solves this problem by providing one platform where customers can manage their wallets, check bills, view service fees, and make payments.
+
+The system also focuses on preventing duplicate charges, protecting wallet balances, and handling failed, delayed, or asynchronous biller responses safely.
+
 ## 3. Project Scope
+
+### 3.1 In Scope
+
+#### A. User and Account Management
+
+- Customer registration and basic account verification.
+- Support for basic and verified account levels.
+- Different daily payment limits based on account verification status.
+- Agent, administrator, and support staff roles.
+
+#### B. Wallet Management
+
+- Display available and held wallet balances.
+- Display wallet transaction history.
+- Simulated wallet top-ups through card payments or agent cash deposits.
+- Record every wallet balance change in a financial ledger.
+- Use exact decimal data types for all monetary calculations.
+
+##### C. Biller and Service Management
+
+- Display available billers and their services.
+- Support the required mock billers: ElectroCo, AquaCo, and TopUpNet.
+- Support different biller communication formats and response behaviors.
+- Allow administrators to add, edit, and disable billers.
+- Keep biller-specific integration logic separate from core payment processing.
+
+#### D. Bill Inquiry and Payment Processing
+
+- Allow customers to select a service and enter the required account information.
+- Retrieve bill details from the selected biller.
+- Display the bill amount, service fee, and total amount before payment confirmation.
+- Process payments using the customer's wallet.
+- Support idempotency to prevent duplicate charges.
+- Implement the defined payment lifecycle and state transitions.
+- Hold wallet funds before contacting the biller.
+- Release held funds when a payment is confirmed as failed.
+- Handle timeouts, unknown payment outcomes, retries, and asynchronous callbacks.
+
+#### E. Fees, Limits, and Commissions
+
+- Apply configurable service fees for different biller categories.
+- Support promotional fee rules.
+- Enforce single-payment and daily payment limits.
+- Calculate agent commissions.
+- Credit agent commissions after successful payment completion.
+
+#### F. Notifications and Support
+
+- Notify customers about payment completion and failure.
+- Retry failed SMS or email notifications.
+- Allow support staff to search for payments using transaction references.
+- Display transaction details and payment history.
+- Support account blocking and unblocking where required.
+
+#### G. Audit and Reconciliation
+
+- Record financial transactions and administrative actions in audit logs.
+- Prepare the foundation for reconciliation using settlement information.
+- Identify discrepancies between PayLink payment records and biller settlement results.
+
+#### H. Technical Foundation and Documentation
+
+- Develop the application using NestJS and JavaScript.
+- Use PostgreSQL as the relational database.
+- Follow a modular monolith architecture with hexagonal design principles.
+- Prepare Docker and Docker Compose configuration.
+- Set up GitHub Actions for automated build, linting, testing, and coverage checks.
+- Prepare system design diagrams and technical documentation.
+- Define functional requirements, non-functional requirements, business rules, assumptions, and ambiguities.
+
+### 3.2 Out of Scope
+
+- Real payment gateway integration, including production Paymob integration.
+- Processing actual card payments or transferring real money.
+- Real banking integrations and bank withdrawals.
+- Production identity verification and government database integration.
+- Production SMS and email provider integrations.
+- Mandatory NetCo daily CSV integration.
+- Deploying the system to a production cloud environment.
+- Splitting the application into independently deployed microservices.
+- Advanced machine-learning-based fraud detection.
+- Implementing refunds for completed payments until the conflict between FR-27 and the defined payment lifecycle is resolved.
+
+### 3.3 Future Enhancements
+
+- Integration with real payment gateways such as Paymob.
+- Additional billers and service providers.
+- Real SMS and email notification providers.
+- More advanced fraud detection and monitoring.
+- Event-driven processing for notifications and reconciliation.
+- Production deployment and scalability improvements.
 
 ## 4. Stakeholders
 
@@ -20,9 +119,7 @@ Support           : employee Searches payments and handles customer issues
 Biller / Provider : Provides bill inquiries and processes payments
 System            : Manages wallets, payments, notifications and audit records
 
-## 5. User Journey
-
-## 6. Functional Requirements
+## 5. Functional Requirements
 
  ID  |  Requirement                                     |                          Priority
 FR-1    Customer registration with basic verification                               Must
@@ -54,7 +151,7 @@ FR-26   Produce daily reconciliation report                                     
 FR-27   Customer requests refund of completed payment; support approves             Could
 FR-28   Admin views daily payment, fee, commission and failure totals               Could
 
-## 7. User Stories and Acceptance Criteria
+## 6. User Stories and Acceptance Criteria
 
 FR-1 — Customer Registration
 
@@ -566,10 +663,438 @@ Given that payments have failed, when I view the daily summary, then the system 
 
 Given that I select a different reporting date, when I request the summary, then the system displays totals for that selected date rather than mixing records from different days.
 
-## 8. Non-Functional Requirements
+## 7. Non-Functional Requirements
 
-## 9. Business Rules
+### NFR-1 — Correctness
 
-## 10. Ambiguities and Decisions
+**Requirement:**  
+The system must prevent duplicate charges and negative wallet balances, including when multiple payment requests are processed concurrently.
 
-## 11. Assumptions and Out of Scope
+**Measurable Target:**
+ Zero double charges in duplicate-request tests.
+ Zero negative wallet balances in concurrency tests.
+
+**Verification Method:**  
+Run automated tests that submit duplicate payment requests using the same idempotency key and multiple simultaneous payments competing for the same wallet balance.
+
+### NFR-2 — Performance
+
+**Requirement:**  
+The system must process payment requests efficiently under the expected workload.
+
+**Measurable Target:**
+ Sustain at least **100 payments per second for 1 minute** against the mock billers.
+
+**Verification Method:**  
+Run a load test against the application and mock billers, measuring the number of successfully handled payment requests per second during the one-minute test.
+
+### NFR-3 — Resilience
+
+**Requirement:**  
+The failure or unavailability of one biller must not prevent customers from making payments through other available billers.
+
+**Measurable Target:**
+ Payments to available billers continue to work while another biller is unavailable.
+
+**Verification Method:**  
+Simulate an outage of one mock biller, then submit payment requests to the remaining mock billers and verify that they continue processing normally.
+
+### NFR-4 — Modifiability
+
+**Requirement:**  
+The system must allow new billers to be added without requiring changes to the existing payment-processing modules.
+
+**Measurable Target:**
+ Adding a new biller must only require changes to the **Biller Integration module and configuration**.
+
+**Verification Method:**  
+Add a new mock biller using a separate adapter and configuration, then verify that existing payment-processing modules do not need modification.
+
+### NFR-5 — Auditability
+
+**Requirement:**  
+Every money movement must have a corresponding audit record so that financial activities can be traced and investigated.
+
+**Measurable Target:**
+ **100% of money movements** must have an audit record containing:
+   Who performed the action.
+   When the action occurred.
+   Why the action occurred.
+
+**Verification Method:**  
+Perform wallet operations such as top-ups, payments, holds, releases, and refunds, then verify that every movement has a corresponding audit record.
+
+### NFR-6 — Testability
+
+**Requirement:**  
+The system must be designed so that its business logic can be tested automatically and reliably.
+
+**Measurable Target:**
+ At least **70% line coverage on domain logic**.
+
+**Verification Method:**  
+Run automated unit tests and measure domain-logic line coverage through the GitHub Actions CI pipeline.
+
+## 8. Business Rules
+
+### BR-01: Daily Payment Limit
+
+Basic accounts can make payments up to 5,000 EGP per day.
+
+Verified accounts can make payments up to 30,000 EGP per day.
+
+Payments exceeding the account's daily limit must be rejected.
+
+### BR-02: Single Payment Limits
+
+The minimum allowed payment is 5 EGP.
+
+The maximum allowed payment is 10,000 EGP.
+
+Payments outside this range must be rejected.
+
+### BR-03: Electricity and Water Fees
+
+Electricity bill payments have a fixed service fee of 2.50 EGP.
+
+Water bill payments have a fixed service fee of 2.50 EGP.
+
+### BR-04: Mobile Top-Up Fees
+
+Mobile top-up payments have a service fee of 1.5% of the payment amount.
+
+The minimum service fee is 1 EGP.
+
+### BR-05: Internet Payment Fees
+
+Internet payments of 200 EGP or less have a service fee of 2 EGP.
+
+Internet payments above 200 EGP have a service fee of 4 EGP.
+
+### BR-06: Promotional Fees
+
+During an active promotion period, the service fee for one selected biller becomes 0 EGP.
+
+The selected biller and promotion start and end dates must be configurable.
+
+The promotional fee applies only during the configured period.
+
+### BR-07: Agent Commission
+
+Agents receive 40% of the service fee for payments they process.
+
+The commission is credited to the agent's wallet only when the payment reaches the Completed state.
+
+### BR-08: Velocity Rule
+
+If an account makes more than 5 payments within 60 seconds, the account must be blocked for 10 minutes.
+
+The system must prevent additional payments from the blocked account during that period.
+
+### BR-09: Biller Timeout
+
+Live biller requests have a timeout of 10 seconds.
+
+If a live biller does not respond within 10 seconds, the payment must transition to Unknown.
+
+The system must keep the funds held until the payment outcome is confirmed.
+
+### BR-10: Unknown Payment Retry
+
+Payments in the Unknown state must be re-queried after:
+
+First retry: 1 minute.
+
+Second retry: 5 minutes.
+
+Third retry: 15 minutes.
+
+After three unsuccessful retries, the payment must wait for reconciliation.
+
+An Unknown payment must not be automatically refunded while its outcome remains uncertain.
+
+### BR-11: Notification Retry
+
+Failed SMS or email notifications must be retried 3 times.
+
+If all retries fail, the notification must be marked as Undelivered.
+
+Notification failures must not change the payment's final outcome.
+
+### BR-12: Exact Money Calculations
+
+All monetary values must use exact decimal data types.
+
+Floating-point types must never be used for money calculations.
+
+Fees, commissions, wallet balances, and payment amounts must avoid floating-point rounding errors.
+
+### BR-13: Failed Payment Hold Release
+
+When a payment reaches Failed, its held funds must be released back to the customer's available wallet balance.
+
+The release must be recorded in the wallet ledger.
+
+### BR-14: Configuration
+
+Business-rule values, including payment limits, fees, promotional dates, commissions, timeout durations, and retry intervals, must be configurable rather than hardcoded.
+
+## 9. Ambiguities and Decisions
+
+### 1. Refund of Completed Payments
+
+**Ambiguity:**
+
+Functional Requirement FR-27 states that a customer can request a refund for a completed payment and support can approve it.
+
+However, the payment lifecycle states that Completed is a final state and only a Failed payment can transition to Refunded.
+
+**Decision:**
+
+This is a contradiction in the brief and must be discussed with the project team.
+
+Until clarified, the team will not implement a refund transition from Completed.
+
+The existing lifecycle will remain unchanged.
+
+Status: Open – Team clarification required.
+
+### 2. NetCo Internet Biller
+
+**Ambiguity:**
+
+The brief describes NetCo as an internet biller that uses daily CSV batch processing.
+
+However, it states that NetCo is optional, while ElectroCo, AquaCo, and TopUpNet are required for Phase 1.
+
+**Decision:**
+
+Phase 1 must support ElectroCo, AquaCo, and TopUpNet.
+
+NetCo will be treated as optional and will not be considered a mandatory Phase 1 integration.
+
+Status: Decided.
+
+### 3. Customer Name in Bill Inquiry
+
+**Ambiguity:**
+
+The bill inquiry response may include the customer's name, but the brief does not make this field mandatory.
+
+**Decision:**
+
+The system must display the bill amount, service fee, and total amount before payment.
+
+The customer name is optional and must not prevent a successful inquiry if it is unavailable.
+
+Status: Decided.
+
+### 4. Promotional Fee Configuration
+
+**Ambiguity:**
+
+The brief states that one selected biller can have a zero service fee during a promotion period.
+
+It does not specify whether multiple promotions can run simultaneously.
+
+**Decision:**
+
+The selected biller, promotion start date, and promotion end date must be configurable.
+
+The promotion applies only to the selected biller during the configured period.
+
+Whether multiple promotions can overlap requires team clarification.
+
+Status: Partially decided – Overlapping promotions need clarification.
+
+### 5. Daily Payment Limit Calculation
+
+**Ambiguity:**
+
+The brief specifies daily limits of 5,000 EGP for basic accounts and 30,000 EGP for verified accounts.
+
+It does not explicitly define when a new day begins or the timezone used to reset the limit.
+
+**Decision:**
+
+The configured daily limits must be enforced.
+
+The reset time and timezone should be confirmed before implementation.
+
+Status: Open – Team clarification required.
+
+### 6. Velocity Rule and Account Blocking
+
+**Ambiguity:**
+
+The brief states that more than 5 payments within 60 seconds from one account results in a 10-minute block.
+
+It does not explicitly describe whether the system should count successful payments only or all payment attempts.
+
+**Decision:**
+
+The threshold remains more than 5 payments within 60 seconds.
+
+The account must be blocked for 10 minutes when the rule is triggered.
+
+The exact events counted toward the threshold should be confirmed with the team.
+
+Status: Open – Team clarification required.
+
+### 7. Unknown Payment After Three Retries
+
+**Ambiguity:**
+
+The brief specifies retries after 1, 5, and 15 minutes, up to three times.
+
+It does not specify an exact reconciliation schedule for payments that remain Unknown.
+
+**Decision:**
+
+After three unsuccessful retries, the payment must wait for reconciliation.
+
+Funds must remain held until the system can determine the actual payment outcome.
+
+An Unknown payment must not be automatically treated as Failed or refunded.
+
+Status: Decided.
+
+### 8. Payment Processing and Real Payment Providers
+
+**Ambiguity:**
+
+The project describes wallet top-ups through simulated card payments or agent cash.
+
+It does not require integration with a real payment gateway
+
+**Decision:**
+
+Real payment gateway integration, such as Paymob, is outside the Phase 1 scope and can be considered in a future phase.
+
+Status: Decided.
+
+Summary of Open Questions
+
+#### Should completed payments support refunds, despite the current payment lifecycle?
+
+Yes, but this requires changing the payment lifecycle to support refunds.
+
+#### Can multiple biller promotions run at the same time?
+
+Yes, allow multiple promotions for different billers simultaneously, but only one active promotion per biller.
+
+#### When does the daily payment limit reset, and which timezone applies?
+
+Reset daily limits at 12:00 AM Egypt time (Africa/Cairo).
+
+## 10. Assumptions and Out of Scope
+
+### AS-01: Simulated Wallet Top-Ups
+
+Wallet top-ups will use simulated card payments or agent cash.
+
+No real money will be transferred through an external payment gateway.
+
+### AS-02: Mock Biller Integrations
+
+ElectroCo, AquaCo, and TopUpNet will be represented by mock biller services.
+
+Each mock biller will simulate its specified communication protocol and behavior.
+
+### AS-03: User Verification
+
+Customers can register with basic verification.
+
+Verified accounts receive higher daily payment limits.
+
+The detailed identity verification process will be simplified or simulated for the project.
+
+### AS-04: Wallet Currency
+
+All wallet balances, payments, fees, and commissions will be handled in Egyptian Pounds (EGP).
+
+Monetary calculations will use exact decimal types.
+
+### AS-05: Customer Notifications
+
+SMS and email notifications will be simulated or handled through a mock notification provider if real provider credentials are unavailable.
+
+Notification failures must not prevent payment processing.
+
+### AS-06: Agent Operations
+
+Agents will have their own wallets.
+
+Agent commissions will be credited only after a payment reaches the Completed state.
+
+### AS-07: Administrative Configuration
+
+Administrators are authorized to manage billers, fees, limits, and promotional settings.
+
+Changes to configurable business rules should take effect without requiring application redeployment.
+
+### AS-08: Payment Processing
+
+Payments will follow the lifecycle defined in the project brief.
+
+Funds will be held before contacting the biller and released only when the payment is confirmed as failed.
+
+An Unknown payment will keep its funds held until its outcome is determined.
+
+### AS-09: System Environment
+
+The application will run locally using Docker Compose.
+
+PostgreSQL will be used as the relational database.
+
+The system will follow a modular monolith architecture using NestJS and JavaScript.
+
+## 2.10 Out of Scope
+
+The following features are not required for Phase 1 and will not be implemented as real production integrations.
+
+### OOS-01: Real Payment Gateway Integration
+
+Integrating with real payment gateways such as Paymob.
+
+Processing actual card payments or transferring real money.
+
+### OOS-02: Real Banking Integration
+
+Connecting to real bank accounts.
+
+Performing real bank transfers or withdrawals.
+
+### OOS-03: Production Identity Verification
+
+Integrating with government identity databases.
+
+Performing real KYC or document verification.
+
+### OOS-04: Production SMS and Email Providers
+
+Integrating with paid production notification services.
+
+Notifications may be simulated during Phase 1.
+
+### OOS-05: Microservices Architecture
+
+Splitting the application into independently deployed microservices.
+
+Phase 1 will use a modular monolith architecture.
+
+### OOS-06: Production Deployment
+
+Deploying the system to a production cloud environment.
+
+Phase 1 focuses on local execution using Docker Compose and CI automation.
+
+### OOS-07: Advanced Fraud Detection
+
+Implementing machine-learning-based fraud detection.
+
+Only the fraud and velocity rules explicitly required by the project brief will be considered.
+
+### OOS-08: Completed Payment Refund Workflow
+
+Implementing refunds for completed payments is excluded until the contradiction between FR-27 and the payment lifecycle is resolved by the team.

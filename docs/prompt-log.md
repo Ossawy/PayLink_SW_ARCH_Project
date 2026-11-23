@@ -435,9 +435,152 @@ Do not claim the prompt-log requirement is complete unless its contents actually
 
 - The temporary Nest CLI run initially failed. On Windows, the CLI treated the supplied absolute scaffold directory as a relative path, and the installed v12 CLI rejected `--skip-prompts` in a subsequent attempt. The successful command was `npx.cmd --yes --registry https://registry.npmjs.org @nestjs/cli@12.0.15 new paylink --language JS --package-manager npm --skip-git --skip-install --skills none`, run from a temporary parent directory with `CI=true`.
 - The first Jest run reported `Must use import to load ES Module` for `@nestjs/testing`. The project now declares ES modules, Babel compiles the Nest decorators while keeping ES imports, and the test command runs Jest with `--experimental-vm-modules`. A clean npm install, ESLint, build, and the HTTP test passed. An attempted direct dependency on `@jest/globals@30.4.2` also failed with `ETARGET`. The package manifest declares the verified `^30.5.2` version.
-- Docker Compose accepted the default, sample, and overridden settings. Actionlint accepted the workflow. Local container startup could not proceed because the Windows host had no Docker daemon and WSL 2 reported that virtualization was unavailable. GitHub-hosted CI and `phase-1` remain pending.
+- Docker Compose accepted the default, sample, and overridden settings. Actionlint accepted the workflow. Local container startup could not proceed because the Windows host had no Docker daemon and WSL 2 reported that virtualization was unavailable. GitHub-hosted CI and `phase-1` were pending when the foundation work ended.
 
-Codex made these corrections within the original request. No separate corrective prompt was supplied. The log currently contains **one genuine prompt** and **zero of the two required improved-prompt cases**. Add subsequent team entries as they occur.
+Codex made these corrections within the original request. No separate corrective prompt was supplied. This implementation entry records one genuine prompt and counts toward neither of the two required improved-prompt cases.
+
+## 2. Phase 1 README correction
+
+- **Date** 2026-11-23
+- **Author** Hamza
+- **Stage** DevOps
+- **AI tool and model** OpenAI Codex. Exact model identifier unavailable.
+- **Summary** Removed the obsolete `main` creation and classic branch protection instructions. Documented the active ruleset, clarified Compose and native startup, and described local and hosted checks separately.
+- **Verdict** Accepted. GitHub confirmed that `main` is the default and the active `Protect main` ruleset requires one approval, resolved review conversations, and both CI checks. Both GitHub-hosted jobs passed on `5f0ad72`. Locally, lint, build, one Jest HTTP test, and both Compose configuration checks passed. The compiled API returned HTTP 200 from `/health`.
+- **Associated files** `README.md` and `docs/prompt-log.md`.
+
+<details>
+<summary>Actual prompt</summary>
+
+~~~~text
+Act as a DevOps engineer reviewing the documentation of our existing PayLink repository.
+
+context
+
+##
+
+The Phase 1 DevOps foundation has already been implemented and committed to the repository.
+
+Our stack:
+
+- NestJS 12 with JavaScript
+- Node.js 24 LTS
+- PostgreSQL 17
+- Docker and Docker Compose
+- GitHub Actions
+- Modular monolith with hexagonal architecture principles
+
+Repository: `Ossawy/PayLink_SW_ARCH_Project`
+
+The repository already has:
+
+- A `main` branch configured as the default.
+- An Active GitHub ruleset named `Protect main`.
+- Feature branches and GitHub Actions workflows.
+- Two CI jobs: `Node checks` and `Compose smoke test`.
+
+The README was created before the repository configuration was finalized, so some instructions are now outdated.
+
+
+
+task
+
+##
+
+Review and correct the existing `README.md` to accurately reflect the current repository configuration and Phase 1 implementation.
+
+
+
+1\. Correct GitHub configuration instructions
+
+The README currently includes instructions to create `main` and configure classic branch protection.
+
+These are outdated.
+
+remove them
+
+
+
+2\. Review the entire README for accuracy
+
+Compare the documentation against the actual repository files:
+
+- `package.json`
+- `Dockerfile`
+- `compose.yaml`
+- `.github/workflows/ci.yml`
+- `.env.example`
+- Application source and test files
+
+Identify and correct outdated, misleading, or inaccurate descriptions.
+
+Pay special attention to:
+
+- Installation and prerequisites.
+- Running Docker Compose.
+- PostgreSQL configuration.
+- Application startup.
+- Health checks.
+- Testing commands.
+- Git workflow and CI.
+- Phase 1 versus Phase 2 scope.
+
+The README must not claim database integration or full payment functionality has been implemented when those remain Phase 2 work.
+
+Distinguish GitHub Actions verification from testing performed locally.
+
+
+
+3\. Improve clarity without unnecessary changes
+
+Keep the README:
+
+- Professional and concise.
+- Beginner-friendly for teammates.
+- Technically accurate.
+- Suitable for university submission.
+- Consistent with our original PayLink project brief.
+
+Do not add unnecessary sections or documentation.
+
+Preserve correct existing information.
+
+4\. Git workflow
+
+Inspect current working directory stage and commit changes to it [feat(devops): establish PayLink Phase 1 foundation](https://github.com/Ossawy/PayLink_SW_ARCH_Project/commit/5f0ad72a7b4db7cc199d7256fcc21c806cc43af8)  and i will push later
+
+Modify only `README.md`, unless another change is absolutely necessary.
+
+Review the Git diff after editing.
+
+Do not push, merge or modify repository settings without my approval.
+
+Do not alter teammates' work.
+
+
+
+5\. AI prompt logging
+
+If applicable, add a genuine entry to `/docs/prompt-log.md` documenting this README correction, including the actual prompt, changes, and verification.
+
+Do not fabricate AI errors or prompt iterations.
+
+
+
+6\. Final output
+
+Provide:
+
+1. A summary of inaccuracies found.
+2. A summary of corrections made.
+3. The updated files.
+4. Any remaining documentation issues.
+5. Git branch and working-tree status.
+
+Do not make changes unrelated to the requested documentation correction.
+~~~~
+
+</details>
 
 ## Entry format
 

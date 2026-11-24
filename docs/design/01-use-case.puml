@@ -1,0 +1,366 @@
+@startuml
+
+' PayLink - Phase 1 Design Pack
+' File: /docs/design/01-use-case.puml
+' Diagram: Use-Case Diagram (Revised)
+' Baseline: Human-reviewed Design Foundation, Revision 2
+' Sources: Official Student Brief, requirements.md, Team Alignment
+' UML guidance: Labs 1, 2 and 5
+
+title PayLink - Use-Case Diagram
+
+left to right direction
+
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontSize 12
+
+' ==================== Human Actors ====================
+
+actor Customer as Customer
+actor Agent as Agent
+actor Administrator as Admin
+actor "Support Employee" as Support
+
+' ==================== System Boundary ====================
+
+rectangle "PayLink System" {
+
+    package "Accounts and Wallet" {
+
+        usecase "Register Customer" as UC_Register
+        usecase "Authenticate User" as UC_Login
+        usecase "Upgrade Account to\nVerified [Should]" as UC_Verification
+        usecase "View Available and\nHeld Wallet Balances" as UC_Balance
+        usecase "View Wallet\nTransaction History" as UC_History
+        usecase "Fund Wallet Using\nSimulated Card" as UC_CardTopUp
+        usecase "Fund Customer Wallet\nThrough Agent Cash Deposit" as UC_CashDeposit
+
+        note bottom of UC_Verification
+            Successful approval upgrades
+            the account to Verified.
+            Verification evidence and
+            approving role remain unresolved.
+        end note
+    }
+
+    package "Bill Inquiry and Payment Processing" {
+
+        usecase "Browse Biller Services\nand Required Inputs" as UC_Browse
+        usecase "Inquire and Review\nBill Amount, Fee and Total" as UC_Inquiry
+        usecase "Confirm and Pay Bill or\nMobile Top-up From Wallet" as UC_Pay
+        usecase "Pay on Behalf of\nCustomer [Should]" as UC_AgentPay
+        usecase "View Payment Status" as UC_Status
+
+        usecase "Resolve Payment Outcome" as UC_Outcome
+        usecase "Process Asynchronous\nPayment Callback" as UC_Callback
+        usecase "Automatically Refund\nFailed Payment (Release Hold)" as UC_FailedRefund
+
+        ' Agent-assisted payments reuse mandatory payment behavior.
+        UC_AgentPay ..> UC_Pay : <<include>>
+
+        ' Automatic hold release occurs only on confirmed failure.
+        UC_FailedRefund ..> UC_Outcome : <<extend>>\n[Confirmed failure]
+        UC_FailedRefund ..> UC_Callback : <<extend>>\n[New confirmed failure]
+
+        note bottom of UC_Pay
+            Preconditions:
+            Authenticated, authorized requester
+            and previously reviewed inquiry or quote.
+
+            Enforce payment limits, idempotency,
+            fraud checks and fund reservation.
+        end note
+
+        note bottom of UC_Outcome
+            Extension point: confirmed failure.
+
+            Timeout results in Unknown.
+            Retain funds, re-query status,
+            then await reconciliation.
+
+            Never refund Unknown automatically.
+        end note
+
+        note bottom of UC_Callback
+            Extension point: new confirmed failure.
+
+            TopUpNet acceptance is not completion.
+            Duplicate callbacks are ignored
+            and logged.
+        end note
+
+        ' FR-17: Credit 40% of the applicable service fee
+        ' to the agent wallet only on successful completion.
+        ' Agent funding wallet and authorization remain unresolved.
+
+        ' Inquiry and confirmation are separate use cases.
+        ' Payment requires a previously reviewed inquiry or quote,
+        ' not a mandatory repetition of the inquiry operation.
+
+        ' Failed-payment refunds are automatic and mandatory
+        ' when failure is confirmed. No approval is required.
+
+        ' Mobile top-up through TopUpNet is a biller payment,
+        ' not a funding operation for the PayLink wallet.
+    }
+
+    package "Administration" {
+
+        usecase "Manage Billers\nand Services" as UC_ManageBillers
+        usecase "Configure Fees, Promotions\nand Limits [Should]" as UC_Configuration
+        usecase "View Daily Payment and\nFinancial Totals [Could]" as UC_DailyTotals
+
+        ' FR-16 fee and promotion behavior remains Must.
+        ' Runtime administrative configuration is Should (FR-24).
+    }
+
+    package "Customer Support" {
+
+        usecase "Search Payments and\nView Full History" as UC_SearchPayment
+        usecase "Block or Unblock\nAccounts [Should]" as UC_BlockAccount
+
+        usecase "Request Refund for\nCompleted Payment\n[Could - Provisional]" as UC_RequestRefund
+        usecase "Approve or Reject\nRefund Request\n[Could - Provisional]" as UC_ReviewRefund
+
+        note bottom of UC_ReviewRefund
+            FR-27: Request review only.
+            Approval does not execute a refund.
+            The payment remains Completed.
+        end note
+    }
+
+    package "Notifications" {
+
+        usecase "Deliver Payment\nOutcome Notifications" as UC_Notify
+
+        note bottom of UC_Notify
+            SMS and push on completion or failure.
+            Support email and message templates.
+            Include clear failure reasons.
+
+            Three delivery retries, then
+            Undelivered [Should].
+        end note
+
+        ' Notifications do not alter financial outcomes.
+        ' Email delivery triggers and retry intervals remain open.
+        ' Unknown does not generate a definitive outcome message.
+    }
+
+    package "Reconciliation" {
+
+        usecase "Reconcile Daily Biller\nSettlements [Should]" as UC_Reconcile
+        usecase "View Reconciliation Reports\nand Discrepancies [Should]" as UC_ReconciliationReport
+
+        ' Reconciliation runs automatically.
+        ' Authoritative evidence may resolve Unknown payments.
+        ' Inconsistent final outcomes are flagged for review.
+    }
+
+    ' System-wide constraint, deliberately not attached
+    ' to an individual use case.
+
+    note "System-wide financial and audit constraints\n\n- Every balance change is recorded in an immutable ledger.\n- Every money movement and administrative action is audited.\n- Audit records identify who, when and why.\n- Exact-decimal amounts and valid payment transitions apply." as SystemConstraint
+}
+
+' ==================== External System Actors ====================
+
+actor Biller as Biller
+actor ElectroCo as ElectroCo
+actor AquaCo as AquaCo
+actor TopUpNet as TopUpNet
+
+actor "Mock Notification\nProvider" as NotificationProvider
+
+' Specialized billers inherit common Biller interactions.
+
+Biller <|-- ElectroCo
+Biller <|-- AquaCo
+Biller <|-- TopUpNet
+
+' NetCo is optional and excluded from the required actor set.
+
+' ==================== Customer Associations ====================
+
+Customer -right- UC_Register
+Customer -right- UC_Login
+Customer -right- UC_Verification
+Customer -right- UC_Balance
+Customer -right- UC_History
+Customer -right- UC_CardTopUp
+Customer -right- UC_CashDeposit
+
+Customer -right- UC_Browse
+Customer -right- UC_Inquiry
+Customer -right- UC_Pay
+Customer -right- UC_Status
+
+Customer -right- UC_RequestRefund
+Customer -right- UC_Notify
+
+' ==================== Agent Associations ====================
+
+Agent -right- UC_Login
+Agent -right- UC_CashDeposit
+Agent -right- UC_Browse
+Agent -right- UC_Inquiry
+Agent -right- UC_AgentPay
+
+' Agents confirm customer cash deposits and perform
+' authorized customer-assisted payments.
+' Additional wallet-access permissions remain unapproved.
+
+' ==================== Administrator Associations ====================
+
+Admin -right- UC_Login
+Admin -right- UC_ManageBillers
+Admin -right- UC_Configuration
+Admin -right- UC_DailyTotals
+
+' Administrator access to reconciliation reports is not
+' included because its authorization remains unresolved.
+
+' ==================== Support Associations ====================
+
+Support -right- UC_Login
+Support -right- UC_SearchPayment
+Support -right- UC_BlockAccount
+Support -right- UC_ReviewRefund
+Support -right- UC_ReconciliationReport
+
+' Support reviews reconciliation discrepancies as described
+' in the official brief, Section 2.7, hard case 7.
+' Support approval applies only to provisional FR-27 requests.
+
+' ==================== Biller Associations ====================
+
+UC_Inquiry -right- ElectroCo
+UC_Inquiry -right- AquaCo
+
+UC_Pay -right- Biller
+UC_Outcome -right- Biller : response / status query
+UC_Reconcile -right- Biller : settlement information
+
+UC_Callback -right- TopUpNet : asynchronous callback
+
+' TopUpNet has a dedicated callback interaction.
+' New definitive callback outcomes follow the official
+' payment lifecycle and common financial safety rules.
+' Its proposed mobile top-up quote contract remains open.
+
+' ==================== Notification Associations ====================
+
+UC_Notify -right- NotificationProvider
+
+' Provider supports simulated SMS, email and push delivery.
+
+' ==================== Functional Requirements Traceability ====================
+'
+' FR-1  [Must]   UC_Register
+'                Registration with Basic verification.
+'
+' FR-2  [Should] UC_Verification
+'                Successful upgrade to Verified.
+'
+' FR-3  [Must]   UC_Balance, UC_History
+'                Available/held balances and transaction history.
+'
+' FR-4  [Must]   UC_CardTopUp, UC_CashDeposit
+'                Simulated wallet funding.
+'
+' FR-5  [Must]   SystemConstraint
+'                Ledger-based accounting for all wallet movements.
+'
+' FR-6  [Must]   UC_ManageBillers
+'                Add, edit and disable billers and services.
+'
+' FR-7  [Must]   UC_Browse
+'                Available services and required input fields.
+'
+' FR-8  [Must]   UC_Inquiry
+'                Bill amount, service fee and total review.
+'
+' FR-9  [Must]   UC_Pay, UC_Outcome, UC_Callback, UC_Status
+'                Wallet-funded payment processing and outcomes.
+'
+' FR-10 [Must]   UC_Pay
+'                Idempotent requests return the original result.
+'
+' FR-11 [Must]   UC_Pay, UC_Outcome, UC_Callback, UC_FailedRefund
+'                Eight official states and nine allowed transitions.
+'
+' FR-12 [Must]   UC_Pay, UC_FailedRefund
+'                Hold before submission; release on confirmed failure.
+'
+' FR-13 [Must]   UC_Outcome, UC_Status, UC_Reconcile
+'                Unknown outcomes, status queries and reconciliation.
+'
+' FR-14 [Must]   UC_Callback
+'                Asynchronous TopUpNet callbacks and deduplication.
+'
+' FR-15 [Must]   Biller, ElectroCo, AquaCo, TopUpNet,
+'                UC_Inquiry, UC_Pay, UC_Outcome, UC_Callback
+'                Required biller integrations.
+'
+' FR-16 [Must]   UC_Inquiry, UC_Pay
+'                Fixed, percentage, tiered and promotional fees.
+'
+' FR-17 [Should] UC_AgentPay, UC_Outcome, UC_Callback
+'                Agent-assisted payments and commission on completion.
+'
+' FR-18 [Must]   UC_Pay
+'                Single-payment and daily limits with rejection reasons.
+'
+' FR-19 [Should] UC_Pay
+'                Velocity checks and temporary account blocking.
+'
+' FR-20 [Must]   UC_SearchPayment
+'                Payment search and complete history.
+'
+' FR-21 [Should] UC_BlockAccount
+'                Authorized support blocking and unblocking.
+'
+' FR-22 [Must]   UC_Notify
+'                SMS and push on completion and confirmed failure.
+'
+' FR-23 [Should] UC_Notify
+'                Three retries, then Undelivered.
+'
+' FR-24 [Should] UC_Configuration
+'                Runtime fee and limit configuration.
+'
+' FR-25 [Must]   SystemConstraint
+'                System-wide financial and administrative auditing.
+'
+' FR-26 [Should] UC_Reconcile, UC_ReconciliationReport
+'                Daily reconciliation and discrepancy reporting.
+'
+' FR-27 [Could]  UC_RequestRefund, UC_ReviewRefund
+'                Provisional request submission and review only.
+'
+' FR-28 [Could]  UC_DailyTotals
+'                Daily payments, fees, commissions and failures.
+'
+' ==================== Design Clarifications ====================
+'
+' - Unmarked functional use cases represent Must requirements
+'   or supporting behavior derived from the official brief.
+' - Authentication is required by Section 2.2 of the brief.
+' - Fraud checks include the Should-priority velocity rule.
+' - Automatic failed-payment refunds follow Failed -> Refunded.
+' - Completed, Rejected and Refunded remain final payment states.
+' - FR-27 does not introduce financial refund execution.
+' - Operations, finance, compliance and security responsibilities
+'   are represented through auditing, reporting, reconciliation
+'   and support functionality without introducing new roles.
+' - Remaining authorization and business-rule ambiguities retain
+'   their unresolved status in the design foundation.
+' - Detailed accounting, concurrency, state transitions,
+'   integration contracts, NFRs and database constraints belong
+'   in the subsequent diagrams and design README.
+'
+' Review status: Static source and UML consistency review only.
+' Rendering and visual inspection have not been performed.
+
+@enduml

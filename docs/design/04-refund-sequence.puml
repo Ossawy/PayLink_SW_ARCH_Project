@@ -1,0 +1,216 @@
+@startuml
+
+' PayLink - Phase 1 Design Pack
+' File: /docs/design/04-refund-sequence.puml
+' Diagram: Automatic Failed-Payment Refund
+' Baseline: Design Foundation Revision 2 and accepted diagrams
+' Sources: Official Student Brief Sections 2.5-2.7,
+' requirements.md and Labs 1, 2 and 5.
+'
+' Referenced by 03-pay-bill-sequence.puml.
+' This interaction excludes provisional FR-27 refund requests.
+
+title PayLink - Automatic Failed-Payment Refund
+
+skinparam shadowing false
+skinparam defaultFontSize 12
+
+hide footbox
+autonumber
+
+control "Durable Work /\nRetry Scheduler" as Work
+control "PaymentService" as PS
+participant "Payment /\nPaymentState" as Payment
+participant "Wallet /\nFundHold" as Wallet
+database "PostgreSQL\nPersistence" as DB
+
+' ==================== 1. Refund Trigger ====================
+
+== Committed Failed Payment ==
+
+note over Work,DB
+    Definitive payment failure has already been recorded.
+
+    Failed state, normalized failure reason,
+    PaymentFailed event and durable hold-release
+    work have been committed.
+
+    No customer or support approval is required.
+end note
+
+Work -> DB : Atomically claim committed hold-release work
+DB --> Work : Claim result
+
+break Work already claimed or successfully processed
+    note over Work,DB
+        Do not start another financial operation.
+        Unfinished work remains recoverable.
+    end note
+end
+
+Work -> PS : refundFailedPayment(paymentId)
+
+' ==================== 2. Validation and Locking ====================
+
+== Validate Refund Eligibility ==
+
+group Atomic hold-release transaction
+
+    PS -> DB : BEGIN transaction
+
+    PS -> DB : Lock payment, hold and paying wallet\nusing consistent locking order
+
+    DB --> PS : Current state, hold, ledger and work records
+
+    PS -> Payment : Validate payment state
+    PS -> Wallet : Validate hold status, amount and ownership
+
+    alt Already Refunded with consistent release records
+
+        PS -> DB : Mark duplicate work processed; COMMIT
+        PS --> Work : Already refunded; no financial change
+
+    else Payment, hold or ledger records are inconsistent
+
+        PS -> DB : Preserve evidence and flag inconsistency\nfor investigation; COMMIT
+
+        PS --> Work : Investigation required
+
+    else Payment is not Failed
+
+        PS -> DB : Record ineligible work result; COMMIT
+        PS --> Work : Refund not permitted
+
+        note over Payment,Wallet
+            Unknown retains held funds.
+            Completed and Rejected cannot be refunded.
+            No unauthorized state transition occurs.
+        end note
+
+    else Failed payment with valid active hold
+
+        ' ==================== 3. Financial Release ====================
+
+        PS -> Payment : Validate Failed-to-Refunded transition
+
+        PS -> Wallet : releaseFunds(originalHold)
+        Wallet -> Wallet : Validate and mark FundHold Released
+
+        PS -> DB : Stage hold update and immutable HoldRelease entry\nAvailable delta = +heldAmount\nHeld delta = -heldAmount
+
+        note over Wallet,DB
+            Release the original total held amount,
+            including the service fee.
+
+            Return funds to the original paying wallet.
+
+            Balances derive from ledger entries.
+            No direct balance overwrite.
+        end note
+
+        PS -> Payment : refund()
+        Payment -> Payment : Delegate transition to PaymentState\nFailed -> Refunded
+
+        PS -> DB : Stage Refunded state and PaymentStateChange\nPreserve original failure reason
+
+        PS -> DB : Stage financial audit and successful work result
+
+        ' ==================== 4. Commit or Rollback ====================
+
+        alt All required operations and commit succeed
+
+            PS -> DB : COMMIT release transaction
+            DB --> PS : Release committed successfully
+
+            PS --> Work : Refunded
+
+            note over Payment,DB
+                Exactly one HoldRelease ledger entry.
+                FundHold is Released.
+                Payment is Refunded (final state).
+
+                Release, history, audit and work completion
+                are committed atomically.
+            end note
+
+        else Required operation fails or transaction aborts
+
+            PS -> DB : ROLLBACK transaction
+
+            PS -> DB : Retain durable work for safe retry\nin a separate transaction
+
+            PS --> Work : Refund incomplete; retry required
+
+            note over Payment,Wallet
+                Payment remains Failed.
+                FundHold remains Active.
+
+                No committed balance movement.
+                Discard uncommitted domain changes.
+                Never report Refunded before commit.
+            end note
+
+        end
+
+    end
+
+end
+
+' ==================== 5. Independent Notifications ====================
+
+note over Work,DB
+    NotificationService independently consumes the
+    previously committed PaymentFailed event.
+
+    SMS and push include the clear failure reason.
+    Failed deliveries receive three retries.
+
+    No duplicate PaymentFailed event is generated.
+    Do not claim funds were returned before commit.
+
+    Additional refund confirmation remains provisional.
+    Notification failure never reverses the refund.
+end note
+
+' ==================== Financial Safety ====================
+'
+' Payment-row locking and unique financial operation keys
+' prevent concurrent workers from releasing the same hold twice.
+'
+' HoldRelease uses the original immutable held amount.
+' Available and held balances must remain non-negative.
+' All monetary calculations use exact-decimal Money values.
+'
+' No agent commission credit.
+' No platform fee income recognition.
+' No PaymentFinancialRecord for a failed payment.
+'
+' No external network operations inside the transaction.
+' Failed transactions discard all staged financial changes.
+' If the commit result is uncertain, re-read persisted state
+' before retrying; do not assume rollback or repeat the credit.
+' Recoverable work claims must be safely reclaimable.
+' Work retry timing remains an unresolved technical decision.
+'
+' Only Failed -> Refunded is permitted in this interaction.
+' Duplicate processing does not create a state transition.
+' Unknown -> Refunded and Completed -> Refunded are forbidden.
+
+' ==================== Requirement Traceability ====================
+'
+' FR-5  [Must]   Immutable HoldRelease ledger entry.
+' FR-10 [Must]   Idempotent financial operations.
+' FR-11 [Must]   Official Failed -> Refunded transition.
+' FR-12 [Must]   Automatic release of held funds.
+' FR-13 [Must]   Unknown payments retain held funds.
+' FR-14 [Must]   Duplicate callbacks cannot repeat release.
+' FR-20 [Must]   Preserve failure reason and payment history.
+' FR-22 [Must]   Independent SMS and push failure notifications.
+' FR-23 [Should] Three notification retries, then Undelivered.
+' FR-25 [Must]   Atomic financial audit recording.
+'
+' Review: Static UML, lifecycle and financial consistency review.
+' Participants: 5.
+' Rendering and executable testing have not been performed.
+
+@enduml

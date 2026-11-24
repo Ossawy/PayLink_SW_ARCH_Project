@@ -582,7 +582,7 @@ Do not make changes unrelated to the requested documentation correction.
 
 </details>
 
-<!-- Design entries: AI-assisted review with student oversight. The summaries and verdicts below describe the actual review process, not independently executed tests. -->
+Design entries below document the 13 original design interactions. Reviews were AI-assisted with student oversight; acceptance is at the source/design level unless specific execution evidence is stated. Original response content is preserved, including errors later corrected. Model identifiers and unverified rendering/testing are not inferred. The original prompts are reproduced from the supplied conversation exports; the failed-payment refund response is the complete committed GitHub source, as noted in Entry 13.
 
 ## 3. Design foundation
 
@@ -595,20 +595,2139 @@ Do not make changes unrelated to the requested documentation correction.
 - **Associated files** `docs/requirements.md` (requirements reference); design foundation (conversation).
 
 <details>
-<summary>Actual prompt — unavailable in full (recovered summary)</summary>
+<summary>Actual prompt</summary>
 
-**Availability:** The complete verbatim original prompt could not be recovered from the available conversation history.
+~~~~text
+You are a software architect assisting a university software design and architecture team with Phase 1 of the PayLink project, a backend bill-payment and digital wallet system.
 
-The recovered objective and instructions were:
 
-- Establish the PayLink Phase 1 Design Foundation.
-- Review the official student brief, requirements document, team alignment document and relevant lab material.
-- Distinguish mandatory requirements, approved decisions, proposed decisions and unresolved requirements.
-- Establish a consistent architectural foundation for the subsequent diagrams.
-- Stop before generating diagrams or implementation code.
-- Require human review before proceeding.
 
-The above is a recovered summary, not a reconstructed quotation of the original prompt.
+I am the team member responsible for preparing the Phase 1 Design Pack. The design artifacts will be reviewed, version-controlled, and submitted through our shared GitHub repository.
+
+
+
+This conversation will document my AI-assisted design process, following the prompt engineering and augmented design methodologies taught in Labs 1, 2, and 5.
+
+
+
+Analyze the attached documents and establish a consistent software design foundation for the six required Phase 1 diagrams.
+
+
+
+Before generating any diagrams, identify the system actors, domain entities, relationships, module boundaries, business rules, payment lifecycle, architectural decisions, and unresolved requirements.
+
+
+
+Use the following attached documents:
+
+- PayLink Year Work Project - Student Brief(2).pdf: official assignment requirements and grading criteria.
+- requirements.md: the requirements pack prepared by my teammate, including FR-1 through FR-28, user stories, acceptance criteria, NFRs, business rules, assumptions, and ambiguities.
+- PayLink_Phase1_Team_Alignment.md: agreed team decisions and technical direction.
+- Lab 1.pdf: OOP and UML notation, relationships, multiplicities, and sequence diagrams.
+- Lab 2.pdf: structured prompt engineering and iterative refinement.
+- Lab 5.pdf: AI-assisted diagram-as-code generation and verification.
+
+The official student brief takes precedence if the documents contradict each other. Use requirements.md as the working requirements baseline, but do not assume that unresolved or contradictory decisions have been approved.
+
+
+
+
+
+- Use NestJS with JavaScript, not TypeScript.
+- Use PostgreSQL as the relational database.
+- Follow a modular monolith architecture with hexagonal ports-and-adapters principles.
+- Use PlantUML for all six required diagrams.
+- Cover FR-1 through FR-28 while respecting their Must, Should, and Could priorities.
+- Consider all six non-functional requirements and their measurable targets.
+- Design for the final project constraints, including at least six modules, ten relational tables, twenty REST endpoints, five justified design patterns, three required mock billers, and an asynchronous flow.
+- Support ElectroCo, AquaCo, and TopUpNet according to their specified communication contracts. NetCo is optional.
+- Wallet funding must use simulated card payments or agent cash deposits. Real payment gateway integrations are out of scope.
+- Preserve all monetary safety requirements, including ledger-based accounting, exact-decimal calculations, available and held funds, idempotency, concurrency safety, payment limits, and valid state transitions.
+- Follow the payment lifecycle defined in the original student brief.
+- Distinguish between confirmed payment failure and an unknown payment outcome.
+- Correctly account for asynchronous TopUpNet responses and duplicate callbacks.
+- Keep domain and application logic independent of external biller protocols and infrastructure details.
+- Do not introduce unnecessary classes, modules, technologies, or design patterns.
+- Identify contradictions and missing information instead of silently resolving them.
+- Clearly distinguish mandatory requirements, approved team decisions, proposed design decisions, and unresolved assumptions.
+- Keep the design appropriate for an undergraduate software engineering project.
+- Phase 1 is focused on requirements, design, and the DevOps foundation. Do not generate backend implementation code.
+- All eventual diagram deliverables must be editable PlantUML source files under /docs/design/ in the GitHub repository, not screenshots.
+- Do not modify the existing requirements document or generate any diagrams at this stage.
+
+
+
+
+
+Provide a structured design foundation containing:
+
+
+
+A. System Scope and Actors
+
+
+
+Identify the external actors, their responsibilities, and the functional requirements associated with them. Distinguish external actors from internal system components.
+
+
+
+B. Requirements Review
+
+
+
+Identify contradictions, missing information, and unresolved decisions across the official brief, requirements document, and team alignment document. Reference the relevant requirement IDs and document sections.
+
+
+
+C. Architecture and Module Boundaries
+
+
+
+Propose the modules of the modular monolith, their responsibilities, dependencies, and relevant ports and adapters. Explain how the architecture addresses the six non-functional requirements.
+
+
+
+D. Domain Model Foundation
+
+
+
+Identify the necessary domain entities, value objects, interfaces, and their responsibilities. Propose important attributes, operations, relationship types, and multiplicities.
+
+
+
+E. Payment Lifecycle
+
+
+
+List the payment states, allowed transitions, triggering events, guards, and financial effects according to the official student brief. Identify any ambiguity separately without inventing new states or transitions.
+
+
+
+F. Design Patterns
+
+
+
+Propose at least five appropriate design patterns. For each pattern, explain the problem it solves, where it will be applied, and why it is appropriate for PayLink.
+
+
+
+G. Database Foundation
+
+
+
+Identify the candidate relational tables and their purposes. Explain how the proposed database design will support ledger accounting, idempotency, concurrency safety, auditability, and payment history.
+
+
+
+H. Requirements Traceability
+
+
+
+Provide a table mapping all 28 functional requirements to their priorities, responsible modules, and relevant design diagrams.
+
+
+
+I. Design Pack File Structure
+
+
+
+Use the following proposed GitHub file structure:
+
+
+
+/docs/design/01-use-case.puml\
+/docs/design/02-domain-class.puml\
+/docs/design/03-pay-bill-sequence.puml\
+/docs/design/04-refund-sequence.puml\
+/docs/design/05-payment-state.puml\
+/docs/design/06-database-er.puml\
+/docs/design/README.md
+
+
+
+J. Open Design Decisions
+
+
+
+List the decisions that require my review or team approval before the diagrams can be generated.
+
+
+
+Reference the supplied documents throughout your analysis. Treat your response as an initial design proposal that requires human review.
+
+
+
+Stop after presenting the design foundation. Do not generate any PlantUML diagrams, implementation code, or repository changes until I review your response and provide further instructions.
+~~~~
+
+</details>
+
+<details>
+<summary>Complete AI response</summary>
+
+~~~~text
+# **PayLink — Phase 1 Design Foundation**
+
+Draft — Requires human review
+
+Phase 1
+
+Design Pack
+
+**Purpose:** Establish a consistent software design foundation from which all six required PlantUML diagrams can subsequently be generated, without introducing contradictions between the requirements, architecture, domain model, payment lifecycle, and database design.
+
+**Scope of this response:** Requirements analysis and initial architectural design only. No diagrams, implementation code, repository changes, or modifications to the requirements document.
+
+## **1. Document analysis and precedence**
+
+The following six documents have been reviewed.
+
+| Document                                  | Role in the design                                                                                |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| PayLink Year Work Project – Student Brief | Primary authority for requirements, business rules, lifecycle, technical constraints and grading. |
+| requirements.md                           | Working baseline for FR-1 through FR-28, acceptance criteria, NFRs and business rules.            |
+| PayLink Phase 1 Team Alignment            | Agreed technology choices, architecture, project scope and team commitments.                      |
+| Lab 1                                     | UML notation, encapsulation, relationships, multiplicities and sequence diagrams.                 |
+| Lab 2                                     | Structured prompting, iterative refinement, assumption identification and verification.           |
+| Lab 5                                     | AI-assisted diagram-as-code generation, rendering, reviewing and correcting UML diagrams.         |
+
+### **Decision classification**
+
+Throughout this proposal, decisions fall into four categories:
+
+| Classification | Meaning                                                                 |
+| -------------- | ----------------------------------------------------------------------- |
+| Mandatory      | Explicitly required by the official student brief.                      |
+| Approved       | Established team decision or explicit instruction in the current task.  |
+| Proposed       | Recommended architectural or design decision requiring your review.     |
+| Unresolved     | Contradiction, missing information or decision requiring clarification. |
+
+The official brief takes precedence over the other documents. Statements appearing in the requirements document's ambiguity summaries are not automatically treated as approved decisions, particularly when the same document identifies them as open.
+
+### **Established technical direction**
+
+| Area                      | Decision                                   | Classification |
+| ------------------------- | ------------------------------------------ | -------------- |
+| Backend framework         | NestJS                                     | Approved       |
+| Programming language      | JavaScript, not TypeScript                 | Approved       |
+| Database                  | PostgreSQL                                 | Approved       |
+| Architecture              | Modular monolith with hexagonal principles | Approved       |
+| Diagram language          | PlantUML for all six diagrams              | Approved       |
+| Currency                  | EGP                                        | Mandatory      |
+| Required billers          | ElectroCo, AquaCo, TopUpNet                | Mandatory      |
+| Optional biller           | NetCo                                      | Optional       |
+| Wallet funding            | Simulated card and agent cash              | Mandatory      |
+| Real payment gateways     | Out of scope                               | Approved       |
+| Minimum modules           | 6                                          | Mandatory      |
+| Minimum relational tables | 10                                         | Mandatory      |
+| Minimum REST endpoints    | 20, documented with OpenAPI                | Mandatory      |
+| Minimum design patterns   | 5 justified patterns                       | Mandatory      |
+| Asynchronous processing   | At least one flow                          | Mandatory      |
+| Phase 1                   | Requirements, design and DevOps foundation | Mandatory      |
+
+**Sources:** Official brief §§2–4; Team Alignment, Agreed Direction and Phase 1 Deliverables.&#x20;
+
+PayLink_Phase1_Team_Alignment(1).md
+
+
+
+# **A. System Scope and Actors**
+
+## **A.1 System boundary**
+
+PayLink is a backend system that allows customers and authorized agents to perform bill payments using digital wallets while safely managing financial transactions, external biller integrations, fees, payment limits, notifications, and reconciliation.
+
+The system is responsible for determining whether a payment is allowed, reserving the required money, communicating with a biller, determining the payment outcome, and ensuring that wallet balances accurately reflect that outcome.
+
+The system must not assume that an external biller is always available, reliable, synchronous or consistent.
+
+### **In-scope functionality**
+
+| Functional area                            | Requirements       |
+| ------------------------------------------ | ------------------ |
+| Account registration and verification      | FR-1, FR-2         |
+| Wallet management and ledger accounting    | FR-3–FR-5          |
+| Biller and service catalog                 | FR-6, FR-7         |
+| Bill inquiry and payment                   | FR-8–FR-15         |
+| Fees and commissions                       | FR-16, FR-17       |
+| Payment limits and fraud checks            | FR-18, FR-19       |
+| Customer support                           | FR-20, FR-21       |
+| Notifications                              | FR-22, FR-23       |
+| Administrative configuration               | FR-24              |
+| Audit and reconciliation                   | FR-25, FR-26       |
+| Optional completed-payment refund requests | FR-27 — unresolved |
+| Optional administrative reporting          | FR-28              |
+
+## **A.2 Human actors**
+
+These actors interact with PayLink from outside its system boundary.
+
+| Actor            | Responsibilities                                                                                                                           | Related FRs                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- |
+| Customer         | Register, request verification, view wallet, fund wallet, browse billers, inquire about bills, confirm payments and receive notifications. | FR-1–4, 7–10, 16, 18, 22, 27 |
+| Agent            | Confirm cash deposits, perform payments on behalf of customers and receive commissions.                                                    | FR-4, 8–10, 17, 18           |
+| Administrator    | Manage billers, services, fees, promotions, limits and administrative reports.                                                             | FR-6, 24, 25, 28             |
+| Support Employee | Search payments, investigate payment history, block/unblock accounts, investigate discrepancies and potentially review refund requests.    | FR-20, 21, 25–27             |
+
+The requirements also mention operations, finance, compliance and security employees.
+
+**Proposed decision:** Do not introduce four additional user roles solely because these titles appear in user stories. Initially consolidate relevant investigation and operational permissions under Administrator and Support Employee, subject to team approval.
+
+## **A.3 External system actors**
+
+| External actor               | Responsibilities                                                                              | Related FRs             |
+| ---------------------------- | --------------------------------------------------------------------------------------------- | ----------------------- |
+| ElectroCo                    | Electricity bill inquiries, immediate payment confirmation and settlement information.        | FR-8, 9, 13, 15, 26     |
+| AquaCo                       | Water bill inquiries, XML-based payments, refusal/error responses and settlement information. | FR-8, 9, 12, 13, 15, 26 |
+| TopUpNet                     | Mobile top-up acceptance and asynchronous success/failure callbacks.                          | FR-9, 13–15, 26         |
+| Notification Provider (mock) | Deliver SMS, push and optionally email messages.                                              | FR-22, 23               |
+| NetCo (optional)             | Internet payment submission and daily CSV result processing.                                  | FR-15, 16, 26           |
+
+A general **Biller** actor can be specialized into ElectroCo, AquaCo and TopUpNet in the eventual use-case diagram.
+
+NetCo should be clearly marked optional if included.
+
+### **Biller communication contracts**
+
+| Property            | ElectroCo            | AquaCo                            | TopUpNet                     | NetCo           |
+| ------------------- | -------------------- | --------------------------------- | ---------------------------- | --------------- |
+| Service             | Electricity          | Water                             | Mobile top-up                | Internet        |
+| Protocol            | REST                 | HTTP                              | REST                         | Batch file      |
+| Format              | JSON                 | SOAP-style XML                    | JSON                         | CSV             |
+| Behavior            | Synchronous          | Synchronous                       | Asynchronous                 | Daily batch     |
+| Response time       | Under 1 second       | 2–4 seconds                       | Final callback minutes later | Next morning    |
+| Special requirement | Meter-number inquiry | Reject payments above bill amount | Ignore duplicate callbacks   | No live inquiry |
+| Required            | Yes                  | Yes                               | Yes                          | No              |
+
+**Source:** Official brief §2.4, pages 3–4.&#x20;
+
+PayLink Year Work Project - Student Brief(3).pdf
+
+
+
+## **A.4 Internal system components — not actors**
+
+The following belong inside PayLink and must not be presented as external actors in the use-case diagram.
+
+| Internal component     | Responsibility                                  |
+| ---------------------- | ----------------------------------------------- |
+| Payment Service        | Coordinate payment processing.                  |
+| Wallet Service         | Reserve, capture, release and credit funds.     |
+| Ledger                 | Record financial movements.                     |
+| Fraud Checker          | Validate applicable fraud and limit rules.      |
+| Fee Calculator         | Calculate fees and commissions.                 |
+| Biller Adapter         | Translate between PayLink and biller protocols. |
+| Notification Service   | Handle notification delivery and retries.       |
+| Retry Scheduler        | Schedule unknown payment status queries.        |
+| Reconciliation Service | Compare local payments with settlement records. |
+| PostgreSQL             | Persist application and financial records.      |
+| Audit Logger           | Record financial and administrative actions.    |
+
+A scheduler is an internal component unless an external scheduling service is explicitly introduced. No such external service is currently required.
+
+# **B. Requirements Review**
+
+## **B.1 Requirements completeness**
+
+The requirements pack contains all 28 functional requirements and preserves their priorities from the official brief.
+
+Must
+
+# **19**
+
+Mandatory functionality
+
+Should
+
+# **7**
+
+Important functionality
+
+Could
+
+# **2**
+
+Optional functionality
+
+28 functional requirements in total. The team has committed to documenting all 28, exceeding the minimum of 25 user stories.
+
+The main problem is not missing requirement IDs. It is that several acceptance criteria and ambiguity summaries need further clarification before they can safely determine system behavior.
+
+## **B.2 Contradictions and ambiguities**
+
+| ID    | Requirement and source               | Problem                                                                                                                                          | Recommended treatment                                                                   |
+| ----- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| AM-01 | FR-27; Brief §2.5; Requirements §9.1 | Completed is a final state, but FR-27 allows refund requests for completed payments.                                                             | Preserve the lifecycle. Defer completed-payment refund processing.                      |
+| AM-02 | FR-11; Brief §2.5                    | FR-11 acceptance criteria omit `Initiated → Rejected`.                                                                                           | Include this mandatory transition in all relevant diagrams.                             |
+| AM-03 | FR-8, FR-15; Brief §2.4              | TopUpNet is a mobile top-up provider, but a conventional outstanding bill inquiry is not defined.                                                | Propose a top-up quote operation; confirm its contract.                                 |
+| AM-04 | FR-13, FR-14                         | TopUpNet immediately returns accepted but may take minutes to confirm. The 10-second live timeout does not clearly define the callback deadline. | Distinguish the initial response timeout from asynchronous completion waiting.          |
+| AM-05 | FR-16; Requirements §9.4 and Summary | The requirements first mark overlapping promotions unresolved, then suggest simultaneous promotions.                                             | Do not assume approval. Preserve the brief's single-selected-biller rule provisionally. |
+| AM-06 | FR-18; Requirements §9.5 and Summary | The daily reset timezone is marked open, then Egypt midnight is suggested.                                                                       | Treat Africa/Cairo midnight as a proposal.                                              |
+| AM-07 | FR-18; Brief §2.6                    | It is unclear whether payment limits apply to the bill amount or total including fees.                                                           | Obtain clarification before finalizing limit guards.                                    |
+| AM-08 | FR-18, FR-19                         | The exact payment states and attempts counted toward daily and velocity limits are unclear.                                                      | Define the counting policy explicitly.                                                  |
+| AM-09 | FR-17                                | The funding wallet for agent-assisted payments is unspecified.                                                                                   | Distinguish the customer, initiating agent and paying wallet.                           |
+| AM-10 | FR-13; BR-10                         | Retry times could mean absolute offsets or successive waiting intervals.                                                                         | Confirm the timing interpretation.                                                      |
+| AM-11 | FR-14, FR-15                         | Callback identifier, authentication, correlation fields and status-query contracts are unspecified.                                              | Define mock contracts before implementation.                                            |
+| AM-12 | FR-22, FR-23; Brief §§2.6, 3.2       | SMS and push are mandatory, but some requirements sections mention only SMS/email. Retry-channel coverage also differs.                          | Preserve mandatory SMS and push; clarify email and push retries.                        |
+| AM-13 | BR-12; Brief §2.6                    | Exact decimals are required, but the monetary rounding mode and precision are not specified.                                                     | Propose two-decimal posted amounts and a documented rounding mode.                      |
+| AM-14 | FR-8, FR-16, FR-24                   | Fees or bill amounts may change between inquiry and payment confirmation.                                                                        | Introduce a quote validity and confirmation policy.                                     |
+| AM-15 | FR-2                                 | Required verification information and approving actor are unspecified.                                                                           | Use simplified verification, pending approval of the workflow.                          |
+| AM-16 | FR-21, FR-19                         | Manual account blocks and automatic ten-minute blocks may overlap.                                                                               | Model them separately so expiry cannot remove a manual block.                           |
+| AM-17 | FR-26; Brief §2.7                    | An absent settlement record may not prove failure if the file is incomplete.                                                                     | Require authoritative settlement evidence before resolving Unknown as Failed.           |
+| AM-18 | NFR-2, NFR-6; Brief §§3.3, 4         | Phase 1 requests measurable NFRs, but the implementation is scheduled for Phase 2.                                                               | Document targets and measurement plans; do not fabricate measured results.              |
+| AM-19 | FR-10                                | Idempotency key scope, retention and the exact meaning of original result for an ongoing payment are unspecified.                                | Define the request identity and response replay contract.                               |
+| AM-20 | FR-11, FR-12                         | Recovery after an application crash between holding funds and sending a biller request is not defined.                                           | Propose durable dispatch tracking without adding payment states.                        |
+| AM-21 | FR-26, FR-28                         | Reconciliation and reporting day boundaries and failure-count definitions are unclear.                                                           | Define reporting semantics independently of payment states.                             |
+
+**Sources:** Official brief §§2.4–2.7; requirements.md §§6, 8, 9 and 10; Team Alignment, Still to Determine Together.&#x20;
+
+requirements(1).md
+
+PayLink_Phase1_Team_Alignment(1).md
+
+
+
+## **B.3 Most critical contradiction: FR-27**
+
+The official payment lifecycle states that the following states are final:
+
+- `Completed`
+- `Rejected`
+- `Refunded`
+
+Therefore, the transition `Completed → Refunded` is not permitted.
+
+However, FR-27 describes a customer requesting a refund for a completed payment, followed by support approval.
+
+These are two fundamentally different concepts.
+
+**Failed-payment refund**
+
+Required
+
+Payment was definitively unsuccessful.
+
+Held funds are returned to the available balance.
+
+Uses `Failed → Refunded`.
+
+Covered by FR-11 and FR-12.
+
+**Completed-payment refund**
+
+Unresolved — Could
+
+Payment was already successfully completed.
+
+May require a separate reversal or compensation workflow.
+
+Cannot modify the existing final state.
+
+Covered by FR-27.
+
+**Recommendation:** The required refund sequence diagram must exclusively represent refunding a failed payment.
+
+FR-27 should remain in the traceability table and ambiguity log but must not introduce any new payment transition. A separate refund-request entity and compensating transaction could be considered later if approved by the team and clarified with the instructor.
+
+## **B.4 Additional document inconsistencies**
+
+| Issue                                                                                | Correct interpretation                                                                       |
+| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Requirements §9.2 describes the three required mock billers as Phase 1 integrations. | Phase 1 designs their integrations; the working integrations are required in Phase 2.        |
+| Requirements §3.3 describes event-driven processing as a future enhancement.         | The brief explicitly requires evolution of Notifications and Reconciliation during Phase 2.  |
+| Requirements §3.1 and §10 emphasize SMS/email without consistently mentioning push.  | FR-22 requires SMS and push.                                                                 |
+| Requirements §3.1 describes reconciliation mainly as preparation.                    | FR-26 is Should, and the final reconciliation hard case is explicitly required by the brief. |
+| NFR-6 specifies at least 70% coverage, while final deliverables specify above 70%.   | Preserve the NFR and target strictly above 70% for the final submission.                     |
+| Requirements scope includes internet bill payments.                                  | The internet fee strategy must be designed, but NetCo integration remains optional.          |
+
+## **B.5 Established business rules**
+
+These are derived from the official brief §2.6 and requirements.md §8.
+
+| Rule                      | Required behavior                                             |
+| ------------------------- | ------------------------------------------------------------- |
+| Basic daily limit         | EGP 5,000                                                     |
+| Verified daily limit      | EGP 30,000                                                    |
+| Minimum single payment    | EGP 5                                                         |
+| Maximum single payment    | EGP 10,000                                                    |
+| Electricity fee           | EGP 2.50                                                      |
+| Water fee                 | EGP 2.50                                                      |
+| Mobile top-up fee         | 1.5% of amount, minimum EGP 1                                 |
+| Internet fee              | EGP 2 up to and including EGP 200; EGP 4 above                |
+| Promotion                 | Zero fee for the selected biller during the configured period |
+| Agent commission          | 40% of service fee, credited only on Completed                |
+| Velocity rule             | More than 5 payments in 60 seconds triggers a 10-minute block |
+| Live biller timeout       | 10 seconds                                                    |
+| Unknown payment retries   | Up to 3 status queries, after 1, 5 and 15 minutes             |
+| Exhausted payment retries | Await reconciliation; retain held funds                       |
+| Notification retries      | 3 retries, then Undelivered                                   |
+| Monetary calculations     | Exact decimal arithmetic only                                 |
+| Failed-payment refund     | Release held funds to the available balance                   |
+| Configuration             | Business-rule values are configurable, not hardcoded          |
+
+requirements(1).md
+
+# **C. Architecture and Module Boundaries**
+
+## **C.1 Architectural style**
+
+**Approved:** Modular monolith with hexagonal architecture principles.
+
+PayLink should initially run as one NestJS backend application with one PostgreSQL database. Internally, it should be divided into independently organized business modules with clear responsibilities, public interfaces and tests.
+
+This approach is appropriate because PayLink needs strong transactional consistency for financial operations, while still allowing individual integrations and business rules to evolve independently.
+
+| Architectural consideration       | Modular monolith                      | Microservices                         |
+| --------------------------------- | ------------------------------------- | ------------------------------------- |
+| Financial transaction consistency | Easier to maintain                    | More complex distributed transactions |
+| Deployment complexity             | Low                                   | Higher                                |
+| Development suitability           | Appropriate for a small student team  | Greater operational overhead          |
+| Module separation                 | Supported through internal boundaries | Supported through service boundaries  |
+| Independent scaling               | Limited                               | Stronger                              |
+| Testing and debugging             | Relatively straightforward            | More distributed complexity           |
+
+Starting with microservices would introduce complexity that is unnecessary for the current scope.
+
+The architecture should nevertheless allow Notifications and Reconciliation to evolve toward event-driven processing in Phase 2, as required by the official brief §3.4.
+
+## **C.2 Proposed eight-module architecture**
+
+I recommend using all eight modules described in the official brief rather than combining unrelated responsibilities merely to meet the minimum of six.
+
+## **1**
+
+**Accounts and Wallet**
+
+User accounts, verification, wallets, ledger, top-ups and fund movements.
+
+Required
+
+## **2**
+
+**Biller Catalog**
+
+Service categories, billers, required input fields and activation status.
+
+Required
+
+## **3**
+
+**Payment Processing**
+
+Payment lifecycle, inquiry orchestration, idempotency and financial coordination.
+
+Required
+
+## **4**
+
+**Biller Integration**
+
+External biller adapters, protocol translation, callbacks and status queries.
+
+Required
+
+## **5**
+
+**Fees and Commissions**
+
+Fee strategies, promotional rules and commission calculation.
+
+Required
+
+## **6**
+
+**Notifications**
+
+SMS, push, email capability and notification retries.
+
+Required
+
+## **7**
+
+**Fraud Checks**
+
+Daily limits, single-payment limits, velocity and account-block checks.
+
+Proposed inclusion
+
+## **8**
+
+**Reconciliation**
+
+Settlement records, discrepancy detection and daily reconciliation reports.
+
+Proposed inclusion
+
+The last two are labeled extra modules in the brief. However, their associated functionality includes mandatory limits and mandatory hard-case tests. Including them provides a clearer division of responsibilities.
+
+**Source:** Official brief §3.1, page 7.&#x20;
+
+PayLink Year Work Project - Student Brief(3).pdf
+
+
+
+### **Module 1 — Accounts and Wallet**
+
+**Responsibilities:** Account registration, authentication-related account information, authorization roles, verification levels, account blocks, wallet creation, simulated funding, ledger-based balance calculation and safe fund movements.
+
+Proposed public operations:
+
+- `registerCustomer()`
+- `upgradeVerification()`
+- `getWalletBalance()`
+- `getTransactionHistory()`
+- `topUpWallet()`
+- `holdFunds()`
+- `captureFunds()`
+- `releaseFunds()`
+- `creditCommission()`
+- `blockAccount()` and `unblockAccount()`
+
+This module owns the wallet and ledger. No other module may directly modify wallet balances or write unauthorized ledger entries.
+
+**FRs:** FR-1–5, FR-12, FR-17, FR-21, FR-25.
+
+### **Module 2 — Biller Catalog**
+
+**Responsibilities:** Manage service categories, provider definitions, required customer inputs, permitted amount ranges, configuration and biller/service activation.
+
+Proposed public operations:
+
+- `listActiveServices()`
+- `listBillers()`
+- `getBillerDetails()`
+- `getServiceConfiguration()`
+- `createBiller()`
+- `updateBiller()`
+- `disableBiller()`
+- `manageService()`
+
+Disabling a biller must prevent new payments without destroying historical records or preventing resolution of existing pending payments.
+
+**FRs:** FR-6, FR-7, FR-8, FR-15.
+
+### **Module 3 — Payment Processing**
+
+This is the main orchestration module.
+
+**Responsibilities:** Coordinate inquiry, confirmation, payment creation, idempotency, fraud validation, wallet holds, biller submission, payment-state transitions, failure recovery and payment history.
+
+Proposed public operations:
+
+- `inquireBill()`
+- `initiatePayment()`
+- `processBillerOutcome()`
+- `resolveUnknownPayment()`
+- `refundFailedPayment()`
+- `getPaymentDetails()`
+- `getPaymentHistory()`
+
+It must not implement XML parsing, HTTP-specific error mapping, notification delivery or direct SQL balance manipulation.
+
+**FRs:** FR-8–14, FR-17, FR-18, FR-20, FR-25, FR-28 and potentially FR-27 after clarification.
+
+### **Module 4 — Biller Integration**
+
+**Responsibilities:** Encapsulate differences between external provider protocols, request/response formats, timeout handling, status queries, callback validation and correlation.
+
+Proposed adapter classes:
+
+| Adapter            | Responsibility                                                    |
+| ------------------ | ----------------------------------------------------------------- |
+| `ElectroCoAdapter` | REST/JSON electricity integration.                                |
+| `AquaCoAdapter`    | SOAP-style XML over HTTP water integration.                       |
+| `TopUpNetAdapter`  | REST/JSON mobile top-up and asynchronous callbacks.               |
+| `NetCoAdapter`     | Optional CSV batch processing; not part of the required baseline. |
+
+Each adapter translates provider-specific information into a normalized PayLink outcome.
+
+A normalized outcome could represent:
+
+| Integration outcome | Meaning                                                   |
+| ------------------- | --------------------------------------------------------- |
+| Confirmed           | The biller definitively confirms success.                 |
+| Refused             | The biller definitively rejects the payment.              |
+| Accepted            | The biller received the request but has not finalized it. |
+| Indeterminate       | The result cannot currently be established.               |
+
+These are **integration outcomes, not additional payment states**.
+
+Retries are divided between two responsibilities: Biller Integration performs status queries and handles external communication, while Payment Processing owns payment lifecycle decisions and decides whether an unresolved payment requires another query.
+
+**FRs:** FR-8, FR-9, FR-13–15, FR-26.
+
+### **Module 5 — Fees and Commissions**
+
+**Responsibilities:** Calculate configurable fees, apply promotions, calculate agent commissions and preserve pricing information used by payments.
+
+Proposed public operations:
+
+- `calculateFee()`
+- `calculateCommission()`
+- `getApplicableFeeRule()`
+- `updateFeeRule()`
+- `managePromotion()`
+
+This module calculates monetary values. It does not directly credit agent wallets.
+
+**FRs:** FR-8, FR-16, FR-17, FR-24, FR-28.
+
+### **Module 6 — Notifications**
+
+**Responsibilities:** Receive finalized payment events, create notifications, deliver messages, retry unsuccessful delivery and retain notification status.
+
+Proposed public operations:
+
+- `handlePaymentCompleted()`
+- `handlePaymentFailed()`
+- `sendNotification()`
+- `retryNotification()`
+- `getNotificationStatus()`
+
+A notification failure must never change a payment's financial outcome.
+
+**FRs:** FR-22, FR-23.
+
+### **Module 7 — Fraud Checks**
+
+**Responsibilities:** Evaluate whether a payment is permitted according to account status, verification level, configured limits and velocity rules.
+
+Proposed rule classes:
+
+| Rule                     | Responsibility                               |
+| ------------------------ | -------------------------------------------- |
+| `BlockedAccountRule`     | Reject payments from blocked accounts.       |
+| `SinglePaymentLimitRule` | Enforce minimum and maximum payment amounts. |
+| `DailyLimitRule`         | Enforce Basic and Verified daily limits.     |
+| `VelocityRule`           | Detect excessive payment activity.           |
+
+The module returns an approval or rejection decision with a clear reason. It does not control the payment lifecycle or move wallet funds.
+
+For concurrent requests, the relevant limits and account status must be checked inside the same protected transaction as fund reservation.
+
+**FRs:** FR-18, FR-19, FR-21, FR-24.
+
+### **Module 8 — Reconciliation**
+
+**Responsibilities:** Import settlement information, compare it with PayLink payment records, identify discrepancies, generate daily reports and provide authoritative outcomes for eligible Unknown payments.
+
+Proposed public operations:
+
+- `importSettlementFile()`
+- `reconcilePayments()`
+- `recordDiscrepancy()`
+- `getReconciliationReport()`
+
+Reconciliation must not directly modify a payment state or wallet balance. It submits verified outcomes to Payment Processing.
+
+**FRs:** FR-13, FR-26, FR-28.
+
+## **C.3 Cross-cutting responsibilities**
+
+The following capabilities should be shared infrastructure or application-level facilities, rather than additional business modules introduced just to increase the module count.
+
+| Capability                       | Purpose                                                        |
+| -------------------------------- | -------------------------------------------------------------- |
+| Authentication and authorization | Identify actors and enforce permissions.                       |
+| Audit logging                    | Record administrative actions and money movements.             |
+| Transaction management           | Maintain atomic consistency across affected financial records. |
+| Event publishing                 | Communicate finalized payment outcomes.                        |
+| Background scheduling            | Perform retries and reconciliation tasks.                      |
+| Exact-decimal arithmetic         | Provide consistent monetary operations.                        |
+| Configuration                    | Manage adjustable business rules.                              |
+
+Audit logging is particularly important because FR-25 applies across several modules.
+
+## **C.4 Module dependencies**
+
+| Module               | Uses                                                                                              | Reason                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Accounts and Wallet  | Persistence and audit ports                                                                       | Store accounts and financial movements.       |
+| Biller Catalog       | Persistence and audit ports                                                                       | Store and manage provider configuration.      |
+| Payment Processing   | Accounts and Wallet, Catalog, Fraud Checks, Fees and Commissions, Biller Integration public ports | Coordinate the complete payment flow.         |
+| Biller Integration   | Catalog configuration and provider clients                                                        | Select adapters and communicate externally.   |
+| Fees and Commissions | Configuration and persistence ports                                                               | Calculate and manage configurable fees.       |
+| Notifications        | Payment outcome events and notification provider ports                                            | Send notifications independently.             |
+| Fraud Checks         | Account and payment-usage read interfaces                                                         | Evaluate limits, activity and account status. |
+| Reconciliation       | Payment queries, outcome-resolution port and settlement adapters                                  | Compare and safely resolve payment outcomes.  |
+
+### **Dependency rules**
+
+Payment Processing may orchestrate other modules, but those modules should not depend on the concrete Payment Service implementation.
+
+For example:
+
+- TopUpNet callback handling invokes an inbound payment-outcome port rather than directly updating the payment table.
+- Fraud Checks receives relevant account and payment-usage information through a read interface or validation context, avoiding a circular dependency.
+- Notifications subscribes to payment events rather than being directly responsible for payment completion.
+- Reconciliation requests valid state transitions through Payment Processing.
+
+The application composition root is responsible for connecting these dependencies.
+
+## **C.5 Hexagonal ports and adapters**
+
+Each module should separate its business logic from framework and infrastructure concerns.
+
+| Layer             | Responsibility                                   | PayLink examples                                            |
+| ----------------- | ------------------------------------------------ | ----------------------------------------------------------- |
+| Domain            | Business entities, invariants and calculations   | Payment, Wallet, Money, FeeStrategy                         |
+| Application       | Coordinate business use cases                    | PayBillService, ReconciliationService                       |
+| Inbound ports     | Operations exposed by the application            | Initiate payment, resolve outcome, refund failure           |
+| Outbound ports    | Interfaces required by business logic            | Repositories, biller gateway, notification gateway          |
+| Inbound adapters  | Convert external requests into application calls | REST controllers, callback controllers, scheduler handlers  |
+| Outbound adapters | Implement external communication and persistence | PostgreSQL repositories, ElectroCoAdapter, SMS mock adapter |
+
+### **Proposed important ports**
+
+| Port                  | Type                    | Purpose                                                      |
+| --------------------- | ----------------------- | ------------------------------------------------------------ |
+| `PaymentUseCase`      | Inbound                 | Initiate and retrieve payments.                              |
+| `PaymentOutcomePort`  | Inbound                 | Process confirmed, refused or indeterminate outcomes.        |
+| `WalletOperations`    | Module public interface | Safely perform financial operations.                         |
+| `BillerGateway`       | Outbound                | Obtain quotes/inquiries, submit payments and query outcomes. |
+| `PaymentRepository`   | Outbound                | Persist and retrieve payments.                               |
+| `WalletRepository`    | Outbound                | Retrieve and lock wallet records.                            |
+| `LedgerRepository`    | Outbound                | Append and query ledger entries.                             |
+| `NotificationGateway` | Outbound                | Deliver notifications.                                       |
+| `SettlementSource`    | Outbound                | Obtain normalized settlement records.                        |
+| `AuditPort`           | Outbound                | Record auditable actions.                                    |
+| `EventPublisher`      | Outbound                | Publish application events.                                  |
+| `TransactionManager`  | Outbound                | Coordinate atomic database operations.                       |
+
+Because JavaScript is the approved language, these interfaces are conceptual contracts represented in UML. They do not require TypeScript's `interface` syntax.
+
+## **C.6 External biller extensibility**
+
+The official brief specifies a Phase 2 change request for ElectroCo:
+
+| Change                                 | Responsible component |
+| -------------------------------------- | --------------------- |
+| External API field names change        | ElectroCoAdapter      |
+| Amounts change from pounds to piasters | ElectroCoAdapter      |
+| Requests require signatures            | ElectroCoAdapter      |
+
+PayLink's internal Money representation, wallet accounting, payment lifecycle and fee calculations must remain unchanged.
+
+Adding a new biller with behavior supported by the normalized gateway contract should require only a new adapter and configuration.
+
+This directly supports the modifiability requirement and the eighth mandatory hard-case test.
+
+## **C.7 Asynchronous processing**
+
+Two asynchronous flows are particularly relevant.
+
+### **Flow 1 — TopUpNet payment completion**
+
+1. PayLink creates the payment and holds its funds.
+2. TopUpNet acknowledges the payment request.
+3. PayLink retains the funds and awaits the final outcome.
+4. TopUpNet sends a callback minutes later.
+5. PayLink validates and correlates the callback.
+6. Payment Processing finalizes or rejects the payment outcome according to the permitted transitions.
+7. Duplicate callbacks are logged and produce no additional financial movements.
+
+### **Flow 2 — Notifications and reconciliation**
+
+**Proposed:** Use internal application events and durable PostgreSQL-backed work records initially.
+
+Payment completion and failure are recorded independently of notification delivery. Reconciliation can similarly submit outcome-resolution events without directly modifying financial records.
+
+For Phase 2, these flows can evolve toward a broker-backed or event-bus architecture.
+
+No Redis, Kafka, RabbitMQ or other specific infrastructure technology needs to be approved at this stage. The architecture must permit the required evolution, but introducing a particular broker now would be premature.
+
+## **C.8 Non-functional requirements**
+
+The six NFRs must remain measurable.
+
+| NFR                 | Required target                                           | Architectural response                                                                              | Verification                                               |
+| ------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| NFR-1 Correctness   | Zero double charges and zero negative balances            | Atomic transactions, wallet locking, idempotency constraints and valid state transitions            | Duplicate-request and concurrent-payment integration tests |
+| NFR-2 Performance   | 100 payments/sec for 1 minute                             | Short DB transactions, indexed queries, asynchronous I/O and no biller calls while holding DB locks | Sustained load test against mock billers                   |
+| NFR-3 Resilience    | Other billers remain operational during a biller outage   | Independent adapters, per-biller timeout and bounded concurrent requests                            | Simulate one biller failing while others continue          |
+| NFR-4 Modifiability | New biller changes only Integration and configuration     | Ports and adapters, adapter factory and configuration-driven routing                                | Add a mock biller and inspect changed files                |
+| NFR-5 Auditability  | 100% of money movements include who, when and why         | Immutable financial records and transactional audit creation                                        | Compare ledger entries with audit records                  |
+| NFR-6 Testability   | At least 70% domain line coverage; final target above 70% | Pure domain logic, injected dependencies and replaceable adapters                                   | Unit tests and CI coverage reports                         |
+
+requirements(1).md
+
+For NFR-2, the target corresponds to processing 6,000 payment requests over a one-minute test. The measurement must distinguish accepted asynchronous requests from genuinely completed payments, since TopUpNet may not finalize a payment within that minute.
+
+This requires a documented workload definition before the final performance test.
+
+**Current status:** These are design targets and verification plans, not measured achievements. The application is not being implemented or benchmarked in this stage.
+
+## **C.9 Proposed REST API foundation**
+
+Although an API diagram is not one of the six required artifacts, defining candidate API operations now helps ensure the architecture supports the final minimum of 20 endpoints.
+
+| #  | Method | Proposed endpoint                      | Module                           |
+| -- | ------ | -------------------------------------- | -------------------------------- |
+| 1  | POST   | `/auth/register`                       | Accounts                         |
+| 2  | POST   | `/auth/login`                          | Accounts                         |
+| 3  | PATCH  | `/accounts/:id/verification`           | Accounts                         |
+| 4  | GET    | `/wallets/me`                          | Wallet                           |
+| 5  | GET    | `/wallets/me/transactions`             | Wallet                           |
+| 6  | POST   | `/wallets/me/top-ups`                  | Wallet                           |
+| 7  | POST   | `/agents/cash-deposits`                | Wallet                           |
+| 8  | GET    | `/services`                            | Catalog                          |
+| 9  | GET    | `/billers`                             | Catalog                          |
+| 10 | GET    | `/billers/:id`                         | Catalog                          |
+| 11 | POST   | `/admin/billers`                       | Catalog                          |
+| 12 | PATCH  | `/admin/billers/:id`                   | Catalog                          |
+| 13 | POST   | `/admin/services`                      | Catalog                          |
+| 14 | PATCH  | `/admin/services/:id`                  | Catalog                          |
+| 15 | POST   | `/bill-inquiries`                      | Payment                          |
+| 16 | POST   | `/payments`                            | Payment                          |
+| 17 | GET    | `/payments/:reference`                 | Payment                          |
+| 18 | GET    | `/payments`                            | Payment                          |
+| 19 | GET    | `/support/payments/:reference`         | Payment                          |
+| 20 | GET    | `/support/payments/:reference/history` | Payment                          |
+| 21 | POST   | `/callbacks/:billerCode`               | Integration                      |
+| 22 | POST   | `/support/accounts/:id/block`          | Accounts                         |
+| 23 | POST   | `/support/accounts/:id/unblock`        | Accounts                         |
+| 24 | PATCH  | `/admin/fee-rules/:id`                 | Fees                             |
+| 25 | PATCH  | `/admin/limit-rules/:id`               | Fraud                            |
+| 26 | POST   | `/admin/promotions`                    | Fees                             |
+| 27 | GET    | `/support/reconciliation/reports`      | Reconciliation                   |
+| 28 | GET    | `/admin/daily-summary`                 | Reporting through module queries |
+
+These are **28 candidate endpoints**, not finalized API contracts.
+
+The proposed API surface exceeds the required minimum without depending on the unresolved completed-payment refund workflow.
+
+`refundFailedPayment()` is an internal application operation, not an unrestricted public refund endpoint. The system performs it when failure is confirmed.
+
+# **D. Domain Model Foundation**
+
+## **D.1 Modeling principles**
+
+Following Lab 1, the domain class diagram should represent business objects, their responsibilities, attributes, behavior and meaningful relationships.
+
+It should not become a complete NestJS implementation diagram containing every controller, database adapter, DTO and framework class.
+
+The important principles are encapsulation, abstraction, polymorphism, meaningful ownership and correct multiplicities. Lab 1, pages 2–3, distinguishes associations, aggregation, composition and generalization based on their actual semantics, not merely their visual symbols.&#x20;
+
+Lab 1(1).pdf
+
+
+
+## **D.2 Proposed core domain entities**
+
+### **Accounts and wallet entities**
+
+| Class         | Important attributes                                                                           | Important operations                                                            |
+| ------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `UserAccount` | id, identifier, role, verificationLevel, manualBlockStatus, blockedUntil                       | upgradeVerification(), block(), unblock(), isBlocked()                          |
+| `Wallet`      | id, ownerId, currency                                                                          | getAvailableBalance(), getHeldBalance(), hold(), capture(), release(), credit() |
+| `LedgerEntry` | id, walletId, movementType, amount, availableDelta, heldDelta, transactionReference, createdAt | Immutable after creation                                                        |
+| `WalletTopUp` | id, walletId, agentId, amount, method, status, reference                                       | confirm(), reject()                                                             |
+| `FundHold`    | id, walletId, paymentId, amount, status, createdAt                                             | capture(), release()                                                            |
+
+### **Biller and service entities**
+
+| Class             | Important attributes                                                                 | Important operations              |
+| ----------------- | ------------------------------------------------------------------------------------ | --------------------------------- |
+| `ServiceCategory` | id, name, active                                                                     | enable(), disable()               |
+| `Biller`          | id, name, adapterCode, active                                                        | enable(), disable()               |
+| `BillerService`   | id, billerId, categoryId, requiredInputFields, minAmount, maxAmount, active          | validateInput(), validateAmount() |
+| `BillInquiry`     | id, serviceId, customerId, accountReference, billAmount, quotedFee, total, expiresAt | isValid(), calculateTotal()       |
+
+### **Payment entities**
+
+| Class                  | Important attributes                                                                                                                         | Important operations                                                           |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `Payment`              | id, reference, customerId, payerWalletId, agentId, serviceId, billAmount, serviceFee, totalAmount, commissionAmount, status, billerReference | holdFunds(), markSent(), complete(), fail(), markUnknown(), reject(), refund() |
+| `PaymentStateChange`   | id, paymentId, previousState, newState, reason, timestamp                                                                                    | Immutable record                                                               |
+| `PaymentRetry`         | id, paymentId, attemptNumber, scheduledAt, result, executedAt                                                                                | schedule(), recordResult()                                                     |
+| `BillerCallbackRecord` | id, paymentId, billerId, externalEventId, receivedAt, outcome, processingResult                                                              | recordProcessingResult()                                                       |
+
+The Payment entity controls legal state transitions.
+
+Its operations must reject invalid transitions rather than exposing a generic public method that permits arbitrary assignment of the payment status.
+
+### **Fee and fraud entities**
+
+| Class       | Important attributes                                                     | Important operations    |
+| ----------- | ------------------------------------------------------------------------ | ----------------------- |
+| `FeeRule`   | id, categoryId, feeType, configuredValues, version                       | validateConfiguration() |
+| `Promotion` | id, billerId, startDate, endDate, active                                 | isApplicable()          |
+| `LimitRule` | id, verificationLevel, dailyLimit, minimumAmount, maximumAmount, version | validateAmount()        |
+
+A separate Commission entity is not necessary for the initial design. The commission amount can be captured on the Payment, with the actual credit represented by ledger entries linked to the payment.
+
+### **Notifications and reconciliation entities**
+
+| Class                       | Important attributes                                                       | Important operations                                |
+| --------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------- |
+| `Notification`              | id, paymentId, recipientId, channel, status, retryCount, nextRetryAt       | markDelivered(), recordFailure(), markUndelivered() |
+| `SettlementRecord`          | id, billerId, externalReference, amount, outcome, settlementDate           | Represent normalized external settlement data       |
+| `ReconciliationReport`      | id, billerId, reportDate, generatedAt                                      | addDiscrepancy(), calculateSummary()                |
+| `ReconciliationDiscrepancy` | id, reportId, paymentId, settlementRecordId, discrepancyType, reviewStatus | markReviewed()                                      |
+| `AuditRecord`               | id, actorId, actorType, action, reason, entityReference, timestamp         | Immutable record                                    |
+
+These classes form a candidate domain and supporting record model. The eventual class diagram should emphasize domain entities and the most important interfaces; operational persistence records can be represented more fully in the ER diagram to avoid clutter.
+
+## **D.3 User-role modeling decision**
+
+There are two reasonable approaches.
+
+| Approach                                                                 | Benefit                                      | Drawback                                                                  |
+| ------------------------------------------------------------------------ | -------------------------------------------- | ------------------------------------------------------------------------- |
+| Separate Customer, Agent, Admin and Support classes inheriting from User | Visually demonstrates UML generalization     | May introduce unnecessary classes when differences are mainly permissions |
+| One UserAccount with a Role enumeration                                  | Simpler authorization and relational mapping | Requires explicit role-based invariants                                   |
+
+**Proposed decision:** Use a single `UserAccount` entity with role-based authorization.
+
+Roles:
+
+- Customer
+- Agent
+- Administrator
+- Support
+
+Verification levels: Basic and Verified.
+
+Verification level is not a role. A Verified customer remains a customer but has a different daily payment limit.
+
+The initial proposal assumes one primary role per account. If the team requires multiple roles per account, the relational model can be extended with a role-assignment table.
+
+## **D.4 Value objects and enumerations**
+
+| Value object / enumeration | Responsibility                                                        |
+| -------------------------- | --------------------------------------------------------------------- |
+| `Money`                    | Represent an exact-decimal EGP amount and safe arithmetic operations. |
+| `PaymentQuote`             | Represent bill amount, fee, total and pricing validity information.   |
+| `BillerOutcome`            | Represent normalized provider response information.                   |
+| `PaymentStatus`            | Restrict payments to the eight official states.                       |
+| `Role`                     | Represent user authorization category.                                |
+| `VerificationLevel`        | Basic or Verified.                                                    |
+| `ServiceType`              | Electricity, Water, Mobile Top-up, Internet.                          |
+| `LedgerMovementType`       | Categorize wallet accounting operations.                              |
+| `TopUpMethod`              | Simulated Card or Agent Cash.                                         |
+| `NotificationChannel`      | SMS, Push, Email.                                                     |
+
+A conceptual `Money` value object is especially important because JavaScript's normal floating-point `Number` arithmetic must not be used for monetary calculations.
+
+## **D.5 Proposed interfaces**
+
+| Interface             | Implementations                                                             |
+| --------------------- | --------------------------------------------------------------------------- |
+| `BillerGateway`       | ElectroCoAdapter, AquaCoAdapter, TopUpNetAdapter                            |
+| `FeeStrategy`         | FixedFeeStrategy, PercentageFeeStrategy, TieredFeeStrategy, ZeroFeeStrategy |
+| `FraudRule`           | BlockedAccountRule, SinglePaymentLimitRule, DailyLimitRule, VelocityRule    |
+| `PaymentState`        | State-specific behavior representing the official payment states            |
+| `NotificationGateway` | Mock SMS, Push and optionally Email adapters                                |
+
+These interfaces demonstrate polymorphism and dependency inversion without requiring provider-specific behavior inside the core Payment entity.
+
+## **D.6 Relationships and multiplicities**
+
+The following are proposed relationships for the eventual class diagram.
+
+| Class A                  | Class B                   | Multiplicity A : B | Relationship | Justification                                               |
+| ------------------------ | ------------------------- | ------------------ | ------------ | ----------------------------------------------------------- |
+| UserAccount              | Wallet                    | 1 : 0..1           | Association  | Customers and agents have wallets; staff may not.           |
+| UserAccount              | Payment                   | 1 : 0..\*          | Association  | A customer may be associated with many payments.            |
+| UserAccount (agent role) | Payment                   | 0..1 : 0..\*       | Association  | A payment can optionally involve an agent.                  |
+| Wallet                   | Payment                   | 1 : 0..\*          | Association  | Each payment draws funds from one paying wallet.            |
+| Wallet                   | LedgerEntry               | 1 : 0..\*          | Association  | Each entry records a movement for one wallet.               |
+| Wallet                   | WalletTopUp               | 1 : 0..\*          | Association  | A wallet may receive multiple funding transactions.         |
+| Wallet                   | FundHold                  | 1 : 0..\*          | Association  | Funds may be reserved for multiple distinct payments.       |
+| Payment                  | FundHold                  | 1 : 0..1           | Association  | Rejected payments may never create a hold.                  |
+| Payment                  | LedgerEntry               | 0..1 : 0..\*       | Association  | Some entries belong to payments; others belong to top-ups.  |
+| Payment                  | PaymentStateChange        | 1 : 1..\*          | Composition  | The payment owns its lifecycle history.                     |
+| Payment                  | PaymentRetry              | 1 : 0..\*          | Association  | Only payments requiring status queries have retry records.  |
+| Payment                  | BillerCallbackRecord      | 0..1 : 0..\*       | Association  | A received callback may initially be unmatched or invalid.  |
+| Biller                   | BillerService             | 1 : 0..\*          | Association  | A provider may offer several services.                      |
+| ServiceCategory          | BillerService             | 1 : 0..\*          | Association  | A category may contain multiple provider services.          |
+| BillerService            | BillInquiry               | 1 : 0..\*          | Association  | A service can receive multiple inquiries.                   |
+| UserAccount              | BillInquiry               | 1 : 0..\*          | Association  | Inquiries belong to a customer.                             |
+| BillerService            | Payment                   | 1 : 0..\*          | Association  | A payment targets one particular service.                   |
+| BillInquiry              | Payment                   | 1 : 0..1           | Association  | Proposed single-use quote policy.                           |
+| ServiceCategory          | FeeRule                   | 1 : 0..\*          | Association  | A category can retain historical rule versions.             |
+| Biller                   | Promotion                 | 1 : 0..\*          | Association  | A biller may have multiple historical promotions.           |
+| Payment                  | Notification              | 1 : 0..\*          | Association  | Each finalized payment may generate multiple notifications. |
+| Biller                   | SettlementRecord          | 1 : 0..\*          | Association  | Each settlement record comes from one biller.               |
+| Biller                   | ReconciliationReport      | 1 : 0..\*          | Association  | Reports may be generated for multiple dates.                |
+| ReconciliationReport     | ReconciliationDiscrepancy | 1 : 0..\*          | Composition  | Discrepancies are owned by the report.                      |
+
+### **Important multiplicity constraints**
+
+A customer or agent must have exactly one personal wallet under the proposed role model. An Administrator or Support Employee need not have a wallet.
+
+A payment can have many lifecycle-history records but must have exactly one current payment state.
+
+A payment must have at most one fund hold. Releasing or capturing it twice is forbidden.
+
+An unresolved or invalid callback may not have a matched payment, which is why callback records permit an optional payment reference.
+
+### **Why Wallet–LedgerEntry should not use composition**
+
+Lab 1 explains that composition implies strong whole-part lifecycle ownership.
+
+Financial ledger entries must remain available for audit even if a wallet is closed or an account is deactivated. Therefore, a regular association with a non-null wallet reference and restricted deletion is more appropriate here.
+
+Similarly, composition used for payment state history is a conceptual ownership relationship; it must not be implemented as unrestricted cascading deletion of financial records.
+
+## **D.7 Critical domain invariants**
+
+| Entity       | Invariant                                                                              |
+| ------------ | -------------------------------------------------------------------------------------- |
+| Wallet       | Available and held balances never become negative.                                     |
+| LedgerEntry  | Recorded entries are never overwritten to correct a financial mistake.                 |
+| FundHold     | A hold can be captured or released once, never both.                                   |
+| Payment      | Exactly one current status from the official state set.                                |
+| Payment      | Total amount equals bill amount plus service fee.                                      |
+| Payment      | No biller submission before funds are successfully held.                               |
+| Payment      | Unknown is not equivalent to Failed.                                                   |
+| Payment      | Completed, Rejected and Refunded cannot transition to other states.                    |
+| Payment      | Idempotent retries cannot cause duplicate holds or charges.                            |
+| Payment      | Agent commission is credited only after confirmed completion.                          |
+| BillInquiry  | The confirmed payment must correspond to the reviewed quote or a newly accepted quote. |
+| Notification | Notification failure cannot reverse a completed payment.                               |
+| UserAccount  | Expiry of an automatic block must not remove a manual block.                           |
+
+# **E. Payment Lifecycle**
+
+## **E.1 Official payment states**
+
+The payment lifecycle in the official student brief §2.5 is authoritative.
+
+There are exactly **eight permitted payment states**.
+
+| State          | Meaning                                                          | Financial position                                           |
+| -------------- | ---------------------------------------------------------------- | ------------------------------------------------------------ |
+| `Initiated`    | Payment request has been created and awaits validation.          | No funds held.                                               |
+| `Rejected`     | Fraud checks failed or sufficient funds were unavailable.        | No funds held or charged.                                    |
+| `FundsHeld`    | Required funds have been reserved.                               | Amount moved from available to held.                         |
+| `SentToBiller` | Payment request has been sent to the external provider.          | Funds remain held.                                           |
+| `Unknown`      | Final payment outcome cannot currently be determined.            | Funds remain held.                                           |
+| `Completed`    | Biller has definitively confirmed success.                       | Held funds captured; fee and applicable commission recorded. |
+| `Failed`       | Biller failure or non-payment has been definitively established. | Hold awaits release.                                         |
+| `Refunded`     | Funds from the failed payment have been returned.                | Held funds released to available balance.                    |
+
+**Final states**
+
+**Completed**
+
+Success
+
+**Rejected**
+
+No money held
+
+**Refunded**
+
+Funds returned
+
+`Failed` is not a final state because it must transition to `Refunded` when the hold is released.
+
+## **E.2 Official allowed transitions**
+
+There are exactly **nine permitted transitions** between the eight states.
+
+| # | From         | Triggering event                                                 | To           |
+| - | ------------ | ---------------------------------------------------------------- | ------------ |
+| 1 | Initiated    | Fraud checks pass and sufficient wallet funds exist              | FundsHeld    |
+| 2 | Initiated    | Fraud checks fail or funds are insufficient                      | Rejected     |
+| 3 | FundsHeld    | Request sent to biller                                           | SentToBiller |
+| 4 | SentToBiller | Biller confirms payment                                          | Completed    |
+| 5 | SentToBiller | Biller refuses payment                                           | Failed       |
+| 6 | SentToBiller | No answer within timeout                                         | Unknown      |
+| 7 | Unknown      | Biller later confirms through callback, retry or settlement file | Completed    |
+| 8 | Unknown      | Biller later refuses or reconciliation establishes no payment    | Failed       |
+| 9 | Failed       | Hold released to wallet                                          | Refunded     |
+
+**Source:** Official student brief §2.5, pages 4–5.&#x20;
+
+PayLink Year Work Project - Student Brief(3).pdf
+
+
+
+These nine transitions must be reproduced exactly in the payment state diagram.
+
+No additional payment states should be introduced.
+
+## **E.3 Transition guards and financial effects**
+
+| Transition               | Guard                                                           | Financial effect                                         |
+| ------------------------ | --------------------------------------------------------------- | -------------------------------------------------------- |
+| Initiated → FundsHeld    | Account authorized, checks passed, sufficient available balance | Move total amount from available to held                 |
+| Initiated → Rejected     | Fraud/limit check fails or funds insufficient                   | No financial movement                                    |
+| FundsHeld → SentToBiller | Valid hold exists and biller request is sent                    | No additional movement                                   |
+| SentToBiller → Completed | Definitive success and active hold                              | Capture held funds, record fee and applicable commission |
+| SentToBiller → Failed    | Definitive refusal                                              | Record failure; initiate hold release                    |
+| SentToBiller → Unknown   | Required timeout without an established response                | Keep hold unchanged                                      |
+| Unknown → Completed      | Authoritative confirmation                                      | Capture hold, record fee and applicable commission once  |
+| Unknown → Failed         | Authoritative refusal or definitive reconciliation evidence     | Record failure; initiate hold release                    |
+| Failed → Refunded        | Hold successfully released                                      | Move held funds back to available balance                |
+
+Payment state changes, related financial movements and audit records must be committed atomically where they represent one operation.
+
+## **E.4 Forbidden transitions**
+
+| Transition            | Why it is forbidden                                              |
+| --------------------- | ---------------------------------------------------------------- |
+| Initiated → Completed | Skips validation, fund reservation and biller submission.        |
+| Initiated → Refunded  | No funds have been held.                                         |
+| Rejected → Completed  | Rejected is final.                                               |
+| FundsHeld → Completed | Skips SentToBiller.                                              |
+| FundsHeld → Refunded  | Not included in the official lifecycle.                          |
+| Unknown → Refunded    | Uncertain outcomes must not be automatically refunded.           |
+| Failed → Completed    | Not permitted by the brief; discrepancies require investigation. |
+| Completed → Refunded  | Completed is final.                                              |
+| Refunded → Completed  | Refunded is final.                                               |
+
+A duplicate callback or unsuccessful status query is not a state transition. It is a recorded event that may leave the state unchanged.
+
+## **E.5 Proposed pay-a-bill sequence foundation**
+
+The eventual payment sequence diagram should follow the following interaction order.
+
+| Step | Responsible participant | Action                                                                             |
+| ---- | ----------------------- | ---------------------------------------------------------------------------------- |
+| 1    | Customer or Agent       | Select service, biller and account identifier.                                     |
+| 2    | Payment Service         | Validate input using Biller Catalog.                                               |
+| 3    | Biller Integration      | Obtain bill inquiry or supported quote through the selected adapter.               |
+| 4    | Fees and Commissions    | Calculate fee and total.                                                           |
+| 5    | Payment Service         | Return quote for customer confirmation.                                            |
+| 6    | Customer or Agent       | Confirm payment with an idempotency key.                                           |
+| 7    | Payment Service         | Validate request identity and create Initiated payment once.                       |
+| 8    | Fraud Checks            | Evaluate account status, limits and velocity.                                      |
+| 9    | Wallet Service          | Lock relevant records and verify available funds.                                  |
+| 10   | Payment Service         | Transition to FundsHeld and record the hold atomically, or transition to Rejected. |
+| 11   | Biller Integration      | Send the request with a stable unique payment reference.                           |
+| 12   | Payment Service         | Record SentToBiller in coordination with dispatch.                                 |
+| 13   | Biller                  | Return confirmation, refusal, acceptance or no answer.                             |
+| 14   | Payment Service         | Apply the appropriate official transition.                                         |
+| 15   | Wallet Service          | Capture or release funds only when permitted.                                      |
+| 16   | Audit facility          | Persist financial and lifecycle audit records.                                     |
+| 17   | Notification Service    | Process finalized outcome notifications asynchronously.                            |
+| 18   | Customer or Agent       | Receive or retrieve payment reference and current outcome.                         |
+
+Steps involving the biller request and recording SentToBiller require careful coordination so an immediate or asynchronous response cannot bypass the state model.
+
+The sequence diagram should use alternatives for:
+
+- Duplicate idempotency key.
+- Failed fraud checks or insufficient funds.
+- Confirmed success.
+- Confirmed failure.
+- Timeout.
+- TopUpNet asynchronous acceptance and later callback.
+
+It should not imply that every successful HTTP response means a successfully completed payment.
+
+## **E.6 Financial accounting example**
+
+Using the electricity payment example in the official brief §2.2:
+
+Example — Basic customer paying an ElectroCo bill
+
+Bill amount
+
+# **350.00**
+
+EGP
+
+Service fee
+
+# **2.50**
+
+EGP
+
+Total payable
+
+# **352.50**
+
+EGP
+
+Assumed starting wallet balance: EGP 1,000.00
+
+**Before payment**
+
+Available: 1000.00 · Held: 0.00 · Spent: 0.00 EGP
+
+**FundsHeld**
+
+Available: 647.50 · Held: 352.50 · Spent: 0.00 EGP
+
+**Unknown**
+
+Available: 647.50 · Held: 352.50 · Spent: 0.00 EGP
+
+**Completed (success branch)**
+
+Available: 647.50 · Held: 0.00 · Spent: 352.50 EGP
+
+**Refunded (failure branch)**
+
+Available: 1000.00 · Held: 0.00 · Spent: 0.00 EGP
+
+Available
+
+Held
+
+Spent
+
+Completed and Refunded are alternative outcomes, not successive states.
+
+Notice that holding the funds does not spend them.
+
+If the payment completes, the held balance decreases by EGP 352.50, but the available balance is not deducted again.
+
+If the payment definitively fails, EGP 352.50 is returned from held funds to available funds.
+
+If the payment remains Unknown, both balances remain unchanged until the outcome is established.
+
+## **E.7 TopUpNet asynchronous behavior**
+
+TopUpNet requires special attention because its first response indicates acceptance rather than completion.
+
+| Event                                     | Proposed lifecycle handling                 |
+| ----------------------------------------- | ------------------------------------------- |
+| Payment submitted                         | FundsHeld → SentToBiller                    |
+| TopUpNet returns accepted                 | Remain SentToBiller                         |
+| Later success callback                    | SentToBiller → Completed                    |
+| Later failure callback                    | SentToBiller → Failed → Refunded            |
+| No initial answer within 10 seconds       | SentToBiller → Unknown                      |
+| Success callback while Unknown            | Unknown → Completed                         |
+| Failure callback while Unknown            | Unknown → Failed → Refunded                 |
+| Duplicate success callback                | No transition or repeated financial effect  |
+| Contradictory callback after finalization | Record discrepancy; no forbidden transition |
+
+**Unresolved:** The brief does not explicitly specify how long an accepted TopUpNet request may wait for its final callback before being considered overdue.
+
+A separate callback waiting deadline may be needed. Its value and relationship to the official timeout transition require approval.
+
+Do not introduce `Accepted`, `Pending`, `Processing` or `AwaitingCallback` as new PaymentStatus values. Acceptance and callback-waiting information can be stored as integration metadata.
+
+## **E.8 Unknown payment retries**
+
+The retry mechanism must perform status queries rather than blindly resubmitting the original payment request.
+
+| Event                                  | Required result                          |
+| -------------------------------------- | ---------------------------------------- |
+| Initial timeout                        | Mark Unknown and retain hold.            |
+| First retry after 1 minute             | Query biller status.                     |
+| Second retry after 5 minutes           | Query biller status if still unresolved. |
+| Third retry after 15 minutes           | Query biller status if still unresolved. |
+| Biller confirms success                | Complete payment and capture hold once.  |
+| Biller confirms refusal                | Fail payment and release hold.           |
+| No definitive result after all retries | Remain Unknown and await reconciliation. |
+
+The interpretation of the retry intervals as absolute or successive remains unresolved.
+
+Exhausting retries is not evidence that the payment failed.
+
+## **E.9 Refund-a-failed-payment sequence foundation**
+
+The required refund sequence diagram should begin with a definitively failed payment, not a completed or Unknown payment.
+
+| Step | Participant                          | Action                                                                |
+| ---- | ------------------------------------ | --------------------------------------------------------------------- |
+| 1    | Biller Integration or Reconciliation | Supply definitive failure information.                                |
+| 2    | Payment Service                      | Validate the reference and current payment state.                     |
+| 3    | Payment Service                      | Record the valid transition to Failed.                                |
+| 4    | Wallet Service                       | Lock wallet and hold records.                                         |
+| 5    | Wallet Service                       | Verify the hold has not been captured or released.                    |
+| 6    | Wallet Service                       | Release held amount to available funds.                               |
+| 7    | Ledger                               | Record the release.                                                   |
+| 8    | Payment Service                      | Transition Failed to Refunded.                                        |
+| 9    | Audit facility                       | Record reason, timestamp and responsible actor.                       |
+| 10   | Database transaction                 | Commit the release, Refunded status and related records consistently. |
+| 11   | Notification Service                 | Process the customer failure notification.                            |
+
+The failure notification required by FR-22 can be triggered by confirmed failure. The eventual message must not claim that the money has already been returned until the release is committed.
+
+If recording the release fails, the transaction must roll back. The payment remains Failed and the operation can be retried safely.
+
+**Refunding a failed payment is mandatory and should happen automatically. Support approval is not required for releasing a failed payment's held funds.**
+
+## **E.10 Crash-recovery ambiguity**
+
+There is a distributed consistency problem between PayLink's database and external biller communication:
+
+- PayLink may successfully hold funds but crash before sending the request.
+- PayLink may send the request successfully but crash before recording the response.
+- A callback may arrive before the local dispatch metadata has been fully recorded.
+
+**Proposed solution:** Store durable dispatch records and stable biller references. Recover unfinished work and correlate results without blindly sending another financial payment.
+
+The design must ensure that SentToBiller is recorded before processing a biller outcome.
+
+A definitive inability to dispatch from FundsHeld is an unresolved lifecycle case because the official brief does not allow FundsHeld to transition directly to Failed or Refunded.
+
+This requires clarification rather than adding an unauthorized transition.
+
+# **F. Design Patterns**
+
+The official brief requires at least five justified design patterns. I recommend six primary patterns because each addresses a concrete PayLink requirement and matches patterns suggested by the brief.
+
+## **F.1 Recommended patterns**
+
+**1. Adapter — Structural**
+
+**Problem:** ElectroCo, AquaCo and TopUpNet use different protocols and response formats.
+
+**Application:** ElectroCoAdapter, AquaCoAdapter and TopUpNetAdapter implement the normalized BillerGateway contract.
+
+**Benefit:** Adding or changing a biller does not require rewriting payment logic.
+
+FR-15 · NFR-4 · ElectroCo v2 change request
+
+**2. Factory — Creational**
+
+**Problem:** Payment Processing must obtain the correct biller adapter without provider-specific selection logic.
+
+**Application:** A BillerAdapterFactory resolves an adapter using the configured adapter code.
+
+**Benefit:** Adapter creation or resolution is centralized in Biller Integration.
+
+FR-15 · NFR-4
+
+**3. Strategy — Behavioral**
+
+**Problem:** Fee calculation varies by service category and promotion.
+
+**Application:** FixedFeeStrategy, PercentageFeeStrategy, TieredFeeStrategy and ZeroFeeStrategy implement FeeStrategy.
+
+**Benefit:** New or modified fee algorithms remain isolated from payment orchestration.
+
+FR-16 · FR-24
+
+**4. State — Behavioral**
+
+**Problem:** Different payment states permit different operations.
+
+**Application:** Payment delegates state-dependent transition behavior to representations of its eight official states.
+
+**Benefit:** Invalid transitions are rejected and lifecycle behavior remains centralized and testable.
+
+FR-11 · FR-12 · FR-13 · FR-14
+
+**5. Chain of Responsibility — Behavioral**
+
+**Problem:** Payments must pass several independent validation rules.
+
+**Application:** Account block, single-payment limit, daily limit and velocity rules form a validation chain.
+
+**Benefit:** Rules can be independently tested, changed and reordered without restructuring payment orchestration.
+
+FR-18 · FR-19 · FR-21
+
+**6. Observer — Behavioral**
+
+**Problem:** Notification processing should react to payment outcomes without affecting financial completion.
+
+**Application:** Notifications subscribes to PaymentCompleted and PaymentFailed events.
+
+**Benefit:** Separates financial processing from notifications and prepares the system for event-driven evolution.
+
+FR-22 · FR-23 · NFR-3
+
+## **F.2 Pattern-to-module mapping**
+
+| Pattern                 | Module                             | Main participants                           |
+| ----------------------- | ---------------------------------- | ------------------------------------------- |
+| Adapter                 | Biller Integration                 | BillerGateway and concrete adapters         |
+| Factory                 | Biller Integration                 | BillerAdapterFactory                        |
+| Strategy                | Fees and Commissions               | FeeStrategy and concrete fee strategies     |
+| State                   | Payment Processing                 | Payment and PaymentState implementations    |
+| Chain of Responsibility | Fraud Checks                       | FraudRule and validation handlers           |
+| Observer                | Notifications / Payment Processing | EventPublisher and notification subscribers |
+
+Factory selection should be configuration-driven. A simplistic factory that requires Payment Processing to know every concrete biller type would defeat the purpose.
+
+Similarly, storing a status enumeration alone is not sufficient evidence of implementing the State design pattern. The eventual implementation must encapsulate state-specific behavior.
+
+## **F.3 Patterns not recommended at this stage**
+
+| Pattern          | Reason                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------- |
+| Singleton        | NestJS can already manage provider lifetimes; adding explicit Singletons is unnecessary.          |
+| Abstract Factory | A simpler adapter factory is sufficient unless families of dependent products become necessary.   |
+| Decorator        | Fee strategies and configurable promotion logic currently cover the requirements.                 |
+| Command          | Could be useful for durable retry jobs but is not necessary to satisfy the minimum pattern count. |
+| Builder          | No sufficiently complex construction problem has been identified.                                 |
+
+The objective is to justify patterns based on requirements, not maximize the number of patterns.
+
+The six proposed patterns are an initial design commitment for review. Phase 2 must provide the implementation and refactoring evidence required by the brief.
+
+# **G. Database Foundation**
+
+## **G.1 Database design principles**
+
+PostgreSQL is the approved relational database.
+
+The schema must support:
+
+- Ledger-based accounting.
+- Exact-decimal financial values.
+- Atomic financial operations.
+- Idempotent payment requests and callbacks.
+- Concurrent transactions without negative balances.
+- Complete payment history.
+- Financial and administrative auditability.
+- Durable retry and reconciliation information.
+- Historical pricing and configuration information.
+
+## **G.2 Proposed relational tables**
+
+The following 21 candidate tables have identifiable responsibilities. Some can be simplified or merged following team review, provided their required behavior is preserved.
+
+| #  | Table                          | Purpose                                                           | Owning module         |
+| -- | ------------------------------ | ----------------------------------------------------------------- | --------------------- |
+| 1  | `users`                        | Accounts, roles, verification and blocking information.           | Accounts and Wallet   |
+| 2  | `wallets`                      | Wallet identity, owner and currency.                              | Accounts and Wallet   |
+| 3  | `ledger_entries`               | Immutable financial movements.                                    | Accounts and Wallet   |
+| 4  | `wallet_topups`                | Simulated card and agent cash transactions.                       | Accounts and Wallet   |
+| 5  | `fund_holds`                   | Track reserved funds for individual payments.                     | Accounts and Wallet   |
+| 6  | `service_categories`           | Electricity, water, mobile and internet categories.               | Biller Catalog        |
+| 7  | `billers`                      | Provider metadata, status and adapter configuration.              | Biller Catalog        |
+| 8  | `biller_services`              | Available services, required fields and amount constraints.       | Biller Catalog        |
+| 9  | `bill_inquiries`               | Bill inquiry and accepted-quote information.                      | Payment Processing    |
+| 10 | `payments`                     | Payment identity, amounts, parties, reference and current status. | Payment Processing    |
+| 11 | `payment_state_history`        | Historical payment states and transition reasons.                 | Payment Processing    |
+| 12 | `payment_retries`              | Status-query scheduling and results.                              | Payment Processing    |
+| 13 | `biller_callbacks`             | Callback correlation, deduplication and processing outcomes.      | Biller Integration    |
+| 14 | `fee_rules`                    | Configurable fee strategies and values.                           | Fees and Commissions  |
+| 15 | `promotions`                   | Biller-specific zero-fee periods.                                 | Fees and Commissions  |
+| 16 | `limit_rules`                  | Configurable account and transaction limits.                      | Fraud Checks          |
+| 17 | `notifications`                | Notification channels, delivery status and retry scheduling.      | Notifications         |
+| 18 | `audit_logs`                   | Financial and administrative audit records.                       | Shared audit facility |
+| 19 | `settlement_records`           | Imported and normalized biller settlement information.            | Reconciliation        |
+| 20 | `reconciliation_reports`       | Daily reconciliation summaries.                                   | Reconciliation        |
+| 21 | `reconciliation_discrepancies` | Missing or inconsistent payment results.                          | Reconciliation        |
+
+**Proposed supporting table:** `outbox_events` for durable payment dispatch and asynchronous event publication.
+
+If approved, this brings the proposed schema to 22 tables.
+
+A separate `refund_requests` table is not included in the baseline because FR-27 remains unresolved.
+
+## **G.3 Important table attributes and constraints**
+
+| Table                          | Important keys and attributes                                                                                                                                                                         |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users`                        | PK id, unique identifier, role, verification_level, manual_blocked, blocked_until                                                                                                                     |
+| `wallets`                      | PK id, FK owner_id, unique owner_id, currency                                                                                                                                                         |
+| `ledger_entries`               | PK id, FK wallet_id, optional FK payment_id/topup_id, movement_type, amount, available_delta, held_delta, operation_key                                                                               |
+| `wallet_topups`                | PK id, FK wallet_id, optional FK agent_id, method, amount, status, unique reference                                                                                                                   |
+| `fund_holds`                   | PK id, unique FK payment_id, FK wallet_id, amount, status                                                                                                                                             |
+| `service_categories`           | PK id, unique name, active                                                                                                                                                                            |
+| `billers`                      | PK id, unique code, adapter_code, configuration, active                                                                                                                                               |
+| `biller_services`              | PK id, FK biller_id, FK category_id, required_input_fields, min_amount, max_amount, active                                                                                                            |
+| `bill_inquiries`               | PK id, FK customer_id, FK service_id, account_reference, bill_amount, fee, total_amount, expires_at                                                                                                   |
+| `payments`                     | PK id, unique reference, FK customer_id, FK initiated_by_id, FK payer_wallet_id, optional FK agent_id, FK inquiry_id, FK service_id, amounts, status, idempotency_key, request_hash, biller_reference |
+| `payment_state_history`        | PK id, FK payment_id, previous_state, new_state, reason, created_at                                                                                                                                   |
+| `payment_retries`              | PK id, FK payment_id, attempt_number, scheduled_at, result                                                                                                                                            |
+| `biller_callbacks`             | PK id, FK biller_id, optional FK payment_id, external_event_id, processing_result, received_at                                                                                                        |
+| `fee_rules`                    | PK id, FK category_id, strategy_type, configuration_values, version                                                                                                                                   |
+| `promotions`                   | PK id, FK biller_id, start_date, end_date, active                                                                                                                                                     |
+| `limit_rules`                  | PK id, verification_level, daily_limit, minimum_amount, maximum_amount, version                                                                                                                       |
+| `notifications`                | PK id, FK payment_id, FK recipient_id, channel, event_type, retry_count, status                                                                                                                       |
+| `audit_logs`                   | PK id, optional FK actor_id, actor_type, action, reason, entity_reference, optional FK ledger_entry_id, timestamp                                                                                     |
+| `settlement_records`           | PK id, FK biller_id, external_reference, amount, outcome, settlement_date                                                                                                                             |
+| `reconciliation_reports`       | PK id, FK biller_id, report_date, generated_at                                                                                                                                                        |
+| `reconciliation_discrepancies` | PK id, FK report_id, optional FK payment_id, optional FK settlement_record_id, discrepancy_type, review_status                                                                                        |
+| `outbox_events` (proposed)     | PK id, event_type, aggregate_reference, payload, processing_status, available_at                                                                                                                      |
+
+A discrepancy must reference at least the relevant payment or settlement record.
+
+Configuration fields can use relational attributes or PostgreSQL JSONB where provider-specific configuration genuinely varies. Financial amounts and important foreign keys should not be hidden inside arbitrary JSON documents.
+
+## **G.4 Ledger-based wallet accounting**
+
+The wallet balance must be calculated from recorded ledger movements rather than maintained as an independently editable value.
+
+The proposed ledger design records two signed amounts for each movement:
+
+- `available_delta`
+- `held_delta`
+
+The balances are derived as:
+
+\\[ AvailableBalance=\sum AvailableDelta \\]
+
+\\[ HeldBalance=\sum HeldDelta \\]
+
+\\[ TotalWalletBalance=AvailableBalance+HeldBalance \\]
+
+### **Proposed ledger movement types**
+
+| Movement                    | Available change | Held change |
+| --------------------------- | ---------------- | ----------- |
+| Wallet top-up               | +A               | 0           |
+| Fund hold                   | −A               | +A          |
+| Hold capture                | 0                | −A          |
+| Hold release                | +A               | −A          |
+| Agent commission credit     | +C               | 0           |
+| Platform fee credit         | +F               | 0           |
+| Platform commission expense | −C               | 0           |
+
+A represents a financial amount, C represents commission and F represents the service fee.
+
+The platform fee and commission expense movements assume a proposed internal platform accounting wallet or ledger account. Such an account would not be a customer-facing wallet and would require an explicit ownership/type rule in the final schema.
+
+This records the platform's gross fee revenue and commission expense. Biller principal is recorded in payment and capture records for reconciliation. A full general accounting system and real-world bank settlement are not required by the brief.
+
+**Proposed simplification:** Use one append-only movement ledger rather than building an unnecessarily complex banking-grade accounting platform.
+
+## **G.5 Monetary precision**
+
+PostgreSQL should store monetary amounts using an exact-decimal type, provisionally `NUMERIC(18,2)` for posted EGP amounts.
+
+| Component                                 | Proposed representation                                             |
+| ----------------------------------------- | ------------------------------------------------------------------- |
+| Bill amounts                              | Exact decimal                                                       |
+| Wallet balances                           | Sum of exact-decimal ledger amounts                                 |
+| Service fees                              | Exact decimal                                                       |
+| Commissions                               | Exact decimal                                                       |
+| Percentages and intermediate calculations | Sufficient exact-decimal precision before rounding                  |
+| JavaScript application logic              | Exact-decimal arithmetic library or equivalent exact representation |
+| API monetary values                       | Decimal strings recommended                                         |
+
+The final rounding mode for percentage fees and commissions requires approval.
+
+For example, the 1.5% mobile fee may produce a value with more than two decimal places. The system must apply one consistent monetary rounding policy rather than allowing different modules to round differently.
+
+## **G.6 Idempotency**
+
+Idempotency must be enforced at multiple levels.
+
+| Level             | Proposed protection                                                               |
+| ----------------- | --------------------------------------------------------------------------------- |
+| Payment request   | Unique constraint on initiating actor and idempotency key.                        |
+| Request contents  | Store canonical request fingerprint to detect conflicting key reuse.              |
+| Biller submission | Use a stable unique PayLink payment reference.                                    |
+| Fund hold         | Unique payment_id in fund_holds.                                                  |
+| Ledger operation  | Unique financial operation key preventing repeated movements.                     |
+| Biller callback   | Deduplicate by biller and external event identifier or an agreed equivalent.      |
+| Notification      | Prevent duplicate notification creation for the same payment outcome and channel. |
+
+For repeated payment requests:
+
+| Situation                              | Required behavior                            |
+| -------------------------------------- | -------------------------------------------- |
+| New key                                | Process normally.                            |
+| Same key and same request              | Return the original payment identity/result. |
+| Same key and different request         | Reject the conflict.                         |
+| Concurrent requests with identical key | Create one payment and one financial effect. |
+
+The exact API response semantics for an existing payment that remains in progress require clarification. Regardless of the chosen response representation, it must never create another payment.
+
+### **Callback deduplication**
+
+Callbacks require two protections:
+
+1. External event deduplication.
+2. Internal payment-state and financial-operation idempotency.
+
+Even if TopUpNet sends a duplicate success message with a different callback event ID, PayLink must not charge the wallet or credit commission again.
+
+Duplicate callback deliveries must also be logged. A unique callback processing record alone is not enough unless the duplicate delivery attempt is separately captured in the audit log or callback delivery history.
+
+## **G.7 Concurrency safety**
+
+Consider the following mandatory hard case:
+
+### **Concurrent wallet reservation example**
+
+Amounts include the applicable service fee. This illustrates the wallet-funds check only.
+
+Starting available balance
+
+**500.00 EGP**
+
+Payment A total
+
+**350 EGP**
+
+Payment B total
+
+**350 EGP**
+
+Which payment acquires the wallet lock first?
+
+Payment APayment B
+
+Payment A
+
+FundsHeld
+
+Payment B
+
+Rejected
+
+Available: 150 EGPHeld: 350 EGP
+
+Available balance never becomes negative.
+
+Reset example
+
+Without concurrency control, two requests could both read the same available balance before either one records its fund hold.
+
+**Proposed concurrency approach:** PostgreSQL pessimistic row locking using a wallet record as the serialization point.
+
+The required transaction behavior is:
+
+1. Begin a short database transaction.
+2. Enforce payment request uniqueness.
+3. Lock the relevant account and paying wallet records in a consistent order.
+4. Recalculate available funds from committed ledger entries.
+5. Recheck applicable account limits and blocking conditions.
+6. Create the hold, financial ledger entry and state-history record.
+7. Commit the transaction.
+8. Contact the external biller outside the database transaction.
+
+All financial operations affecting the same wallet must follow the same locking convention. Otherwise, the protection can be bypassed by another operation.
+
+Never hold a PostgreSQL transaction open while waiting for an external biller response.
+
+Daily limits must also account for simultaneous qualifying payments; wallet locking alone is insufficient if several agents can initiate payments against the same customer's limit.
+
+## **G.8 Transaction boundaries**
+
+| Transaction               | Operations that must remain consistent                                                                               |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Wallet top-up             | Successful top-up, wallet credit, ledger entry and audit record                                                      |
+| Payment hold              | Fraud/limit validation, hold creation, ledger entry and FundsHeld state                                              |
+| Payment completion        | State validation, hold capture, fee recording, commission credit, payment history, audit and completion event record |
+| Failed-payment refund     | Hold release, ledger entry, Refunded state, payment history and audit                                                |
+| Administrative update     | Valid configuration change and administrative audit record                                                           |
+| Callback handling         | Deduplication, processing result and applicable payment outcome                                                      |
+| Reconciliation resolution | Recorded evidence, authorized outcome processing and associated audit                                                |
+
+If a financial transaction fails, the related changes must roll back together.
+
+Notification delivery happens after the financial commit. Its failure does not reverse the transaction.
+
+## **G.9 Auditability and historical records**
+
+Every financial operation should record:
+
+| Attribute                     | Purpose                                  |
+| ----------------------------- | ---------------------------------------- |
+| Actor ID or system actor      | Who initiated or performed the operation |
+| Action                        | What happened                            |
+| Reason                        | Why the operation occurred               |
+| Timestamp                     | When the operation occurred              |
+| Transaction/payment reference | Which financial activity it relates to   |
+| Ledger entry reference        | Which monetary movement it supports      |
+
+For administrative configuration updates, audit records should additionally preserve relevant old and new values.
+
+Financial ledger entries, payment-state history and audit records should not be deleted when a user account or biller is disabled.
+
+## **G.10 Payment history**
+
+The `payments` table stores the current payment status.
+
+The `payment_state_history` table stores historical transitions, including reasons and timestamps.
+
+The `payment_retries` and `biller_callbacks` tables store events and external outcomes that do not necessarily cause a state transition.
+
+Together, these records support FR-20 by allowing support staff to understand:
+
+- When the payment started.
+- When funds were held.
+- When the biller was contacted.
+- Whether timeouts or retries occurred.
+- Whether callbacks were received.
+- Why the payment completed, failed or remained Unknown.
+- Whether held funds were captured or released.
+
+# **H. Requirements Traceability**
+
+## **H.1 Diagram identifiers**
+
+The following abbreviations identify the six required design artifacts.
+
+| ID | Diagram                                  |
+| -- | ---------------------------------------- |
+| UC | Use-case diagram                         |
+| DC | Domain class diagram                     |
+| PS | Pay-a-bill sequence diagram              |
+| RS | Refund-a-failed-payment sequence diagram |
+| ST | Payment state diagram                    |
+| ER | Database entity-relationship diagram     |
+
+## **H.2 Module identifiers**
+
+| ID | Module                |
+| -- | --------------------- |
+| AW | Accounts and Wallet   |
+| BC | Biller Catalog        |
+| PP | Payment Processing    |
+| BI | Biller Integration    |
+| FC | Fees and Commissions  |
+| NT | Notifications         |
+| FD | Fraud Checks          |
+| RC | Reconciliation        |
+| AU | Shared audit facility |
+
+AU represents a cross-cutting facility, not a ninth business module.
+
+## **H.3 Complete functional requirements traceability matrix**
+
+| Requirement | Description                                                          | Priority | Responsible modules      | Relevant diagrams     |
+| ----------- | -------------------------------------------------------------------- | -------- | ------------------------ | --------------------- |
+| FR-1        | Register customer with Basic verification                            | Must     | AW                       | UC, DC, ER            |
+| FR-2        | Upgrade customer to Verified                                         | Should   | AW                       | UC, DC, ER            |
+| FR-3        | View available/held balances and transaction history                 | Must     | AW                       | UC, DC, ER            |
+| FR-4        | Simulated card or agent cash wallet funding                          | Must     | AW                       | UC, DC, ER            |
+| FR-5        | Record every balance change in the ledger                            | Must     | AW, AU                   | DC, PS, RS, ER        |
+| FR-6        | Manage billers and services                                          | Must     | BC                       | UC, DC, ER            |
+| FR-7        | View billers and required input fields                               | Must     | BC                       | UC, DC, PS, ER        |
+| FR-8        | Perform inquiry and display bill amount, fee and total               | Must     | PP, BC, BI, FC           | UC, DC, PS, ER        |
+| FR-9        | Pay a bill using wallet funds                                        | Must     | PP, AW, BI               | UC, DC, PS, ST, ER    |
+| FR-10       | Prevent duplicate payments with idempotency                          | Must     | PP                       | DC, PS, ER            |
+| FR-11       | Enforce valid payment-state transitions                              | Must     | PP                       | DC, PS, RS, ST, ER    |
+| FR-12       | Hold funds before contacting biller and release on confirmed failure | Must     | PP, AW                   | DC, PS, RS, ST, ER    |
+| FR-13       | Mark timeouts Unknown and perform status queries                     | Must     | PP, BI, RC               | DC, PS, ST, ER        |
+| FR-14       | Process TopUpNet asynchronous callbacks and ignore duplicates        | Must     | BI, PP                   | UC, DC, PS, ST, ER    |
+| FR-15       | Support required billers with different protocols                    | Must     | BI, BC                   | UC, DC, PS, ER        |
+| FR-16       | Apply fee rules and promotional fees                                 | Must     | FC                       | DC, PS, ER            |
+| FR-17       | Agent-assisted payment and commission                                | Should   | PP, FC, AW               | UC, DC, PS, ER        |
+| FR-18       | Enforce single-payment and daily limits                              | Must     | FD, PP                   | DC, PS, ST, ER        |
+| FR-19       | Temporary blocking after excessive payment activity                  | Should   | FD, AW                   | DC, PS, ST, ER        |
+| FR-20       | Search payments and retrieve full history                            | Must     | PP                       | UC, DC, ER            |
+| FR-21       | Support blocks and unblocks accounts                                 | Should   | AW                       | UC, DC, ER            |
+| FR-22       | Notify customers through SMS and push                                | Must     | NT                       | UC, DC, PS, RS, ER    |
+| FR-23       | Retry failed notifications and mark Undelivered                      | Should   | NT                       | DC, PS, RS, ER        |
+| FR-24       | Admin updates fees and limits without redeployment                   | Should   | FC, FD, AU               | UC, DC, ER            |
+| FR-25       | Audit financial movements and administrative actions                 | Must     | AU, All relevant modules | DC, PS, RS, ER        |
+| FR-26       | Generate daily settlement reconciliation reports                     | Should   | RC, BI, PP               | UC, DC, ST, ER        |
+| FR-27       | Completed-payment refund request and support approval                | Could    | PP, AW — conditional     | UC, DC, ER — deferred |
+| FR-28       | Daily administrative payment and financial summary                   | Could    | PP, FC, RC               | UC, DC, ER            |
+
+**Coverage:** All 28 requirements are accounted for.
+
+FR-27 is documented but deliberately excluded from the active payment lifecycle until its contradiction is resolved.
+
+Not every functional requirement needs to appear in every diagram. For example, the payment state diagram should describe the payment lifecycle, not account registration, top-up status or notification delivery states.
+
+## **H.4 Mandatory hard-case traceability**
+
+The official brief §2.7 defines eight hard cases, each of which must eventually have an automated test.
+
+| Hard case                                             | Expected behavior                                            | Design mechanism                                              | Relevant diagrams |
+| ----------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------- | ----------------- |
+| HC-1 Duplicate payment request                        | One payment and one charge                                   | Idempotency key, unique constraints and ledger operation keys | PS, DC, ER        |
+| HC-2 ElectroCo responds after 12 seconds              | Unknown; funds remain held                                   | Timeout handling and lifecycle guards                         | PS, ST            |
+| HC-3 AquaCo refuses payment                           | Failed followed by Refunded; clear customer notification     | Normalized refusal and automatic hold release                 | PS, RS, ST        |
+| HC-4 Concurrent payments exceed available funds       | Only one qualifying payment succeeds; balance never negative | Wallet locking and transactional holds                        | PS, ST, ER        |
+| HC-5 SMS provider unavailable                         | Payment still completes; notification retried                | Observer pattern and independent notification processing      | PS, DC, ER        |
+| HC-6 Duplicate TopUpNet success callback              | Complete and charge once; log duplicate                      | Callback deduplication and state guards                       | PS, ST, ER        |
+| HC-7 Settlement lists a payment locally marked Failed | Flag discrepancy for support; no forbidden state transition  | Reconciliation and audit records                              | DC, ST, ER        |
+| HC-8 Add a new biller                                 | Only integration and configuration change                    | Adapter, Factory and BillerGateway                            | DC                |
+
+This traceability should be preserved when the six diagrams are generated and reviewed.
+
+# **I. Design Pack File Structure**
+
+## **I.1 Proposed GitHub structure**
+
+The following structure is approved by the current task and should be used without changing the existing requirements document.
+
+**PayLink/**
+
+**docs/**
+
+requirements.md
+
+Existing
+
+**design/**
+
+01-use-case.puml
+
+02-domain-class.puml
+
+03-pay-bill-sequence.puml
+
+04-refund-sequence.puml
+
+05-payment-state.puml
+
+06-database-er.puml
+
+README.md
+
+prompt-log.md
+
+Team deliverable
+
+## **I.2 Responsibilities of each diagram**
+
+| File                        | Required content                                                                                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `01-use-case.puml`          | External actors, PayLink boundary, user goals, mandatory functionality and clearly identified optional features.                                        |
+| `02-domain-class.puml`      | Core domain classes, attributes, operations, relationships, multiplicities and important abstractions.                                                  |
+| `03-pay-bill-sequence.puml` | Inquiry, fee calculation, confirmation, idempotency, fraud checks, fund hold, biller interaction, success, refusal, timeout and asynchronous callbacks. |
+| `04-refund-sequence.puml`   | Confirmed failure, guarded hold release, ledger accounting, Refunded status, audit and customer notification.                                           |
+| `05-payment-state.puml`     | Exactly eight official states, nine allowed transitions, correct triggering events and three final states.                                              |
+| `06-database-er.puml`       | Relational entities, primary keys, foreign keys, cardinalities and important uniqueness constraints.                                                    |
+| `README.md`                 | Architecture decisions, diagram descriptions, business rules, traceability, assumptions, unresolved decisions and rendering instructions.               |
+
+The README can contain architectural explanations that do not naturally belong in any of the six required diagram types. A seventh architecture diagram is not necessary for the Phase 1 design pack.
+
+## **I.3 Recommended diagram generation order**
+
+The diagrams should be generated individually rather than in one large prompt.
+
+| Order | Diagram             | Reason                                                          |
+| ----- | ------------------- | --------------------------------------------------------------- |
+| 1     | Use-case            | Establish system boundary and actors.                           |
+| 2     | Payment state       | Establish the authoritative payment behavior.                   |
+| 3     | Domain class        | Define the objects responsible for that behavior.               |
+| 4     | Pay-a-bill sequence | Validate interactions using the established classes and states. |
+| 5     | Refund sequence     | Validate confirmed-failure handling and ledger movements.       |
+| 6     | Database ER         | Persist the agreed entities, relationships and invariants.      |
+| 7     | README              | Document decisions and cross-diagram consistency.               |
+
+This generation order intentionally differs from the filename numbering. Establishing the payment lifecycle early reduces the chance of invalid transitions appearing in the sequence and class diagrams.
+
+## **I.4 Why PlantUML is appropriate**
+
+PlantUML is the approved choice for all six artifacts.
+
+Lab 5, page 1, describes PlantUML as closer to formal UML with more detailed options, while Mermaid is generally lighter and useful for Markdown-based documentation.
+
+| Capability             | PlantUML suitability                                        |
+| ---------------------- | ----------------------------------------------------------- |
+| Use-case diagrams      | Native formal UML notation                                  |
+| Class diagrams         | Detailed relationships, visibility and multiplicities       |
+| Sequence diagrams      | Alternative, optional, loop and asynchronous interactions   |
+| State diagrams         | Explicit transition labels, guards and final states         |
+| ER diagrams            | Entity relationships, keys and cardinalities                |
+| Version control        | Plain-text `.puml` source files                             |
+| AI-assisted refinement | Individual source changes can be reviewed through Git diffs |
+
+PlantUML provides a consistent notation across the full design pack without needing to maintain two diagram languages.
+
+# **J. Open Design Decisions**
+
+The following decisions require your review, team approval or instructor clarification before the final diagrams are generated.
+
+## **J.1 High-priority decisions**
+
+| ID    | Decision                       | My proposed resolution                                                                                                |
+| ----- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| DD-01 | Completed-payment refunds      | Defer FR-27 financial processing. Preserve the official lifecycle.                                                    |
+| DD-02 | Module architecture            | Approve the proposed eight modules.                                                                                   |
+| DD-03 | User model                     | Use one UserAccount with role-based authorization.                                                                    |
+| DD-04 | Agent-assisted payment funding | Initially propose payment from the customer's wallet with explicit customer authorization; confirm with team.         |
+| DD-05 | Daily limit timezone           | Reset at midnight Africa/Cairo time.                                                                                  |
+| DD-06 | Payment limit basis            | Propose using the total wallet deduction, including fees, for monetary limits; seek clarification.                    |
+| DD-07 | Daily limit counted states     | Count qualifying in-flight reservations and completed payments; exclude rejected and definitively refunded payments.  |
+| DD-08 | Velocity counting              | Count unique payment attempts, excluding idempotent replays. Reject the sixth attempt and apply the ten-minute block. |
+| DD-09 | TopUpNet inquiry               | Treat mobile top-up inquiry as a quote based on phone number and requested amount, subject to contract approval.      |
+| DD-10 | TopUpNet callback deadline     | Remain SentToBiller after accepted response; agree on a separate final-outcome deadline.                              |
+| DD-11 | Unknown retry timing           | Use absolute offsets of 1, 5 and 15 minutes from entering Unknown.                                                    |
+| DD-12 | Monetary rounding              | Use two-decimal posted EGP amounts, with exact-decimal intermediate calculations and an agreed rounding mode.         |
+
+DD-06 through DD-08 are particularly important because they directly affect financial eligibility and concurrency.
+
+## **J.2 Architecture and persistence decisions**
+
+| ID    | Decision                | My proposed resolution                                                                                                                      |
+| ----- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| DD-13 | Ledger representation   | Signed available and held deltas in an immutable ledger.                                                                                    |
+| DD-14 | Wallet concurrency      | PostgreSQL row locks and short atomic transactions.                                                                                         |
+| DD-15 | Fund hold entity        | Maintain one explicit hold record per qualifying payment.                                                                                   |
+| DD-16 | Idempotency scope       | Unique initiating actor and idempotency key; compare request fingerprint.                                                                   |
+| DD-17 | Callback deduplication  | External event identifiers plus internal state and financial-operation guards.                                                              |
+| DD-18 | Asynchronous processing | Internal events and durable PostgreSQL outbox/work records initially.                                                                       |
+| DD-19 | Crash recovery          | Stable provider reference, durable dispatch records and safe status queries.                                                                |
+| DD-20 | Platform accounting     | Internal platform ledger account for fee income and commission expense; finalize its schema and ownership separately from personal wallets. |
+| DD-21 | Pricing snapshots       | Persist confirmed bill amount, fee, total, commission and applicable rule versions.                                                         |
+| DD-22 | Schema size             | Review the 21 candidate tables and optional outbox table.                                                                                   |
+| DD-23 | Design patterns         | Approve the six proposed patterns.                                                                                                          |
+| DD-24 | Data ownership          | Modules own their tables and expose public interfaces instead of permitting uncontrolled cross-module writes.                               |
+
+## **J.3 Additional business and integration decisions**
+
+| ID    | Decision                           | My proposed resolution                                                                                                      |
+| ----- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| DD-25 | Overlapping promotions             | Provisionally allow one active selected-biller promotion, following the brief conservatively.                               |
+| DD-26 | Quote expiry                       | Configurable quote validity; obtain renewed customer confirmation if amount or fee changes.                                 |
+| DD-27 | Verification approval              | Simplified simulated verification; agree on which authorized role approves it.                                              |
+| DD-28 | Notification channels              | SMS and push mandatory; email supported as an additional capability.                                                        |
+| DD-29 | Notification retry policy          | Apply three retries to all supported channels, pending confirmation.                                                        |
+| DD-30 | Settlement evidence                | Only authoritative, complete settlement information may establish non-payment for an Unknown payment.                       |
+| DD-31 | NetCo                              | Exclude from required implementation while preserving the internet fee strategy and extensibility.                          |
+| DD-32 | Manual and automatic blocks        | Maintain separate blocking information.                                                                                     |
+| DD-33 | Mock biller contracts              | Define exact fields, error codes, callback authentication and status-query behavior.                                        |
+| DD-34 | Performance measurement            | Define accepted versus completed throughput, workload mix and test environment.                                             |
+| DD-35 | Dispatch failure from FundsHeld    | Obtain clarification on recovery when a request definitively cannot be sent; do not invent a state transition.              |
+| DD-36 | Operational permissions            | Consolidate support, operations and finance capabilities under clearly authorized roles unless separate roles are required. |
+| DD-37 | Inquiry reuse and partial payments | Approve the proposed single-use quote policy and clarify whether billers allow partial payment.                             |
+| DD-38 | Reporting semantics                | Define reporting timezone, gross/net fees, and whether Refunded payments count as failed payments in daily totals.          |
+
+These recommendations are not automatically approved simply because they appear in this proposal.
+
+Where a decision changes externally observable behavior beyond the original brief, the team should seek instructor clarification rather than silently treating the proposed behavior as mandatory.
+
+# **K. AI-Assisted Design and Verification Methodology**
+
+Although not a separate required diagram, the review process is important for the Phase 1 grading criteria.
+
+## **K.1 Alignment with the labs**
+
+| Lab                        | Methodology                                                                                        | Application in this design                                                           |
+| -------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Lab 1 — OOP & UML Revision | Identify meaningful classes, relationships, multiplicities and interaction order.                  | Sections D and E establish these before diagram generation.                          |
+| Lab 2 — Prompt Engineering | Role, task, input, constraints and expected output; decompose complex work and refine iteratively. | Your initial prompt defines the design foundation as an independent reviewable task. |
+| Lab 5 — Augmented Design   | Generate diagram-as-code, render, inspect and correct errors.                                      | The six diagrams will be generated individually from the approved foundation.        |
+
+Lab 2 §§5–6 specifically emphasizes reviewing AI output for correctness, completeness, consistency, simplicity, traceability and testability.
+
+Lab 5 §§3–4 emphasizes explicit relationships, multiplicities and event ordering in prompts and requires reviewing the resulting diagrams rather than accepting the first AI response.
+
+## **K.2 Cross-diagram consistency checklist**
+
+### **Design Pack review checklist**
+
+0/15 reviewed
+
+**Requirements coverage**
+
+All 28 FRs remain traceable, including deferred FR-27.
+
+**Actor correctness**
+
+Only external users and systems appear as use-case actors.
+
+**Lifecycle correctness**
+
+Exactly eight states and nine permitted transitions.
+
+**Rejected payment**
+
+Initiated → Rejected is included.
+
+**Final-state safety**
+
+Completed, Rejected and Refunded remain final.
+
+**Refund correctness**
+
+Failed payments release funds; Unknown payments do not.
+
+**Asynchronous correctness**
+
+TopUpNet acceptance does not mean completion.
+
+**Idempotency**
+
+Duplicate requests and callbacks have no duplicate financial effects.
+
+**Ledger accounting**
+
+Every balance movement is recorded and auditable.
+
+**Concurrency**
+
+Financial checks and holds are atomic.
+
+**Class relationships**
+
+Relationship types and multiplicities match business meaning.
+
+**Sequence consistency**
+
+Participants and operations correspond to the agreed domain and module design.
+
+**Database consistency**
+
+Foreign keys, cardinalities and uniqueness constraints support the domain.
+
+**Architecture independence**
+
+Domain logic does not depend on REST, XML, SQL or NestJS infrastructure details.
+
+**Submission format**
+
+Six editable PlantUML files render successfully and are included in the tagged repository.
+
+## **K.3 Prompt-log requirements**
+
+The official brief requires a minimum of five Phase 1 prompt-log entries, including two cases in which the first AI response was wrong and an improved prompt corrected it.
+
+This initial design proposal can form one genuine prompt-log entry, but it has not yet been accepted or corrected by you.
+
+The appropriate evaluation process is to review the actual proposed decisions, identify substantive design errors or mismatches, and then issue a focused correction prompt.
+
+No artificial mistakes or fabricated correction history should be introduced merely to satisfy the grading requirement.
+
+# **L. Proposed Foundation Summary**
+
+Business modules
+
+# **8**
+
+Minimum required: 6
+
+Relational tables
+
+# **21 + 1**
+
+Candidate tables and optional outbox
+
+Candidate REST endpoints
+
+# **28**
+
+Minimum required: 20
+
+Design patterns
+
+# **6**
+
+Minimum required: 5
+
+Payment states
+
+# **8**
+
+Exactly as specified
+
+Payment transitions
+
+# **9**
+
+No additional transitions
+
+Functional requirements traced
+
+# **28/28**
+
+FR-27 financial processing deferred
+
+Non-functional requirements
+
+# **6/6**
+
+Targets and verification plans
+
+## **Final assessment**
+
+The proposed design foundation is suitable for an undergraduate software design and architecture project. It follows the agreed modular monolith and hexagonal direction while addressing the required financial safety, extensibility and asynchronous processing constraints.
+
+The most important issues requiring review are agent payment funding, limit calculations, TopUpNet callback behavior, crash recovery, platform accounting and the completed-payment refund contradiction.
+
+The proposed modules, classes, database schema, API routes and patterns are architectural recommendations, not yet approved implementation specifications. No tests or performance measurements have been executed.
+
+All six requested source documents were accessible and reviewed. The uploaded official brief had the filename suffix `(3)` rather than `(2)`; the analysis uses the uploaded version.
+
+**Current status: Awaiting human review of the design foundation.**
+
+No PlantUML diagrams, backend implementation code, requirements modifications or GitHub repository changes have been generated. The design process stops here, as requested.
+~~~~
 
 </details>
 
@@ -624,22 +2743,1256 @@ The above is a recovered summary, not a reconstructed quotation of the original 
 - **Correction of** [Entry 3](#3-design-foundation).
 
 <details>
-<summary>Actual prompt — unavailable in full (recovered summary)</summary>
+<summary>Actual prompt</summary>
 
-**Availability:** The complete verbatim correction prompt could not be recovered.
+~~~~text
+**1. Context / Role**
 
-The recovered interaction records establish that the correction addressed:
 
-1. Notification support, including email, SMS, push, templates and retries.
-2. Platform fee income and agent commission accounting.
-3. Domain class and database relationship alignment.
-4. The Phase 1 NFR measurement discrepancy.
-5. The provisional FR-27 completed-payment refund-request workflow.
-6. Normalized biller refusal reasons and their propagation.
 
-The requested output was a corrected design foundation only.
+I have reviewed your initial PayLink Phase 1 design foundation against the official student brief, requirements.md, team alignment document, and the UML and prompt engineering guidelines in Labs 1, 2, and 5.
 
-This is a recovered summary of the actual correction request, not its verbatim text.
+
+
+Although the overall architectural direction is suitable, I identified several mistakes and inconsistencies that need correction before generating the diagrams.
+
+
+
+**2. Task**
+
+
+
+Revise the previous design foundation by correcting the specific issues identified below. Maintain consistency between the requirements, architecture, domain model, database model, and payment lifecycle.
+
+
+
+**3. Input and Identified Issues**
+
+
+
+Issue 1 — Incorrect notification scope:
+
+
+
+Your proposed architecture and adapter model treat email notifications as optional. However, Section 3.1 of the official student brief explicitly includes SMS, email, push messages, retries, and message templates in the Notifications module.
+
+
+
+FR-22 specifically requires SMS and push notifications on payment completion and failure.
+
+
+
+Correct the notification design to support all three channels and message templates. Distinguish required module capabilities from the specific channels used for payment outcome notifications. Preserve the three-retry rule and clarify any remaining ambiguity.
+
+
+
+Issue 2 — Inconsistent platform fee accounting:
+
+
+
+You proposed platform fee credits and commission expenses through an internal platform wallet or ledger account. However, your proposed wallets table requires a user owner, and your domain model does not represent the platform accounting account.
+
+
+
+Section 2.2 of the official brief requires PayLink to record its fee income and applicable agent commission upon successful payment.
+
+
+
+Revise the domain and database foundation to provide a consistent, minimal representation of platform fee income and commission expenses. Do not introduce a fake customer account simply to satisfy a foreign key. Avoid unnecessary banking-grade accounting complexity.
+
+
+
+Issue 3 — Inconsistent domain and database models:
+
+
+
+Your Payment domain class omits several important concepts represented in the proposed payments table, including the initiating actor, inquiry reference, idempotency key, and request fingerprint.
+
+
+
+Review the Payment class, supporting entities, and database tables. Either represent these concepts in the relevant domain or application model or explicitly justify why they belong only to the persistence or infrastructure layer.
+
+
+
+Ensure that relationships, identifiers, optional references, and multiplicities are consistent.
+
+
+
+Issue 4 — Non-functional requirement measurement:
+
+
+
+Section 3.3 states that at least six NFRs must be chosen and measured in Phase 1, while Section 4 describes Phase 1 as requiring measurable NFRs and a minimal application skeleton.
+
+
+
+Your response treats measurement as entirely deferred until Phase 2.
+
+
+
+Explicitly identify this discrepancy as requiring instructor clarification. Separate design targets, measurement methods, any evidence that can realistically be obtained in Phase 1, and measurements requiring the Phase 2 implementation.
+
+
+
+Do not fabricate results.
+
+
+
+Issue 5 — Completed-payment refund requests:
+
+
+
+FR-27 is a Could requirement. The completed-payment refund execution mechanism remains unresolved because Completed is a final payment state.
+
+
+
+However, requirements.md separately describes recording refund requests and allowing authorized support employees to approve or reject them.
+
+
+
+Do not automatically exclude the entire refund-request feature solely because its financial execution is unresolved. Propose a minimal optional RefundRequest entity and request-review workflow, clearly marked as provisional and requiring team approval.
+
+
+
+Do not introduce a Completed-to-Refunded transition or execute a financial refund for a completed payment.
+
+
+
+Keep the required refund-a-failed-payment sequence entirely separate from FR-27.
+
+
+
+Issue 6 — Failure reason:
+
+
+
+Hard case 3 in Section 2.7 requires the customer to receive an SMS with a clear reason when AquaCo refuses a payment.
+
+
+
+Ensure that the normalized biller outcome, payment history, and notification design preserve an appropriate customer-facing refusal reason.
+
+
+
+**4. Constraints**
+
+
+
+Preserve the following working design choices:
+
+- NestJS with JavaScript, PostgreSQL, and a modular monolith following hexagonal architecture principles.
+- The eight proposed business modules.
+- The six proposed design patterns: Adapter, Factory, Strategy, State, Chain of Responsibility, and Observer.
+- All 28 functional requirements and their original priorities.
+- The eight official payment states, nine allowed transitions, and three final states.
+- Immutable ledger entries and exact-decimal financial calculations.
+- Atomic financial operations, PostgreSQL row locking, idempotency, and one hold per qualifying payment.
+- No automatic refund of an Unknown payment.
+- No duplicate financial operations from repeated requests or callbacks.
+- TopUpNet acceptance is not final success.
+- Simulated wallet funding only.
+- No mandatory NetCo integration.
+- PlantUML for all six diagrams.
+
+Unresolved business rules must remain documented as assumptions or questions rather than being presented as approved requirements.
+
+
+
+Do not modify requirements.md, generate implementation code, create diagrams, or make repository changes yet.
+
+
+
+**5. Expected Output**
+
+
+
+Return only the following:
+
+1. A correction table containing each identified issue, whether you agree with the critique, the supporting document section or requirement, and the corrected design decision.
+2. The revised notification architecture and relevant domain classes.
+3. The revised financial accounting model and affected database tables.
+4. The corrected domain-to-database relationships and important multiplicities.
+5. The provisional FR-27 refund-request design and its separation from failed-payment refunds.
+6. The revised Phase 1 NFR measurement interpretation.
+7. Updated requirement traceability for affected functional requirements.
+8. A concise consolidated design baseline to be used consistently when generating the six diagrams.
+9. Remaining unresolved decisions requiring team or instructor clarification.
+
+Do not repeat unaffected sections of your original response.
+
+
+
+Treat these corrections as a genuine human review of your initial AI-generated design, following the iterative prompt refinement methodology taught in Lab 2.
+
+
+
+Stop after providing the corrected design foundation and wait for my review before generating the first PlantUML diagram.
+~~~~
+
+</details>
+
+<details>
+<summary>Complete AI response</summary>
+
+~~~~text
+# **PayLink — Revised Phase 1 Design Foundation**
+
+Revision 2 — Pending approval
+
+Human-reviewed AI-assisted design
+
+## **1. Correction table**
+
+I agree with all six identified issues. The initial architectural direction remains suitable, but the affected parts require correction before diagram generation.
+
+This revision follows Lab 2 §§5.5–6: targeted prompt refinement and verification against correctness, completeness, consistency, simplicity, traceability and testability.&#x20;
+
+Lab 2(1).pdf
+
+
+
+| Issue                                | Verdict | Supporting requirement                                             | Corrected design decision                                                                                                                                                              |
+| ------------------------------------ | ------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Notification scope                | Agree   | Brief §3.1, §2.6, FR-22, FR-23                                     | Support SMS, email and push, including message templates and retry mechanisms. SMS and push are specifically mandatory for payment completion and failure.                             |
+| 2. Platform fee accounting           | Agree   | Brief §2.2, §2.6, FR-5, FR-17, FR-25, FR-28                        | Replace the proposed platform wallet with a dedicated, immutable payment financial record representing fee income and commission expense.                                              |
+| 3. Domain/database inconsistency     | Agree   | FR-8, FR-10, FR-17; Lab 1 relationship and multiplicity guidelines | Add missing business references to Payment and explicitly identify idempotency metadata as application-level information. Align domain attributes, database columns and relationships. |
+| 4. NFR measurement                   | Agree   | Brief §3.3 versus §4                                               | Identify the discrepancy requiring instructor clarification. Separate targets, Phase 1 evidence and full implementation measurements.                                                  |
+| 5. Completed-payment refund requests | Agree   | FR-27; requirements.md §6 and §9; Brief §2.5                       | Introduce a provisional RefundRequest entity and support-review workflow without executing financial refunds or changing Completed payments.                                           |
+| 6. Failure reason                    | Agree   | Brief §2.7, hard case 3; FR-15, FR-20, FR-22                       | Preserve normalized customer-facing refusal reasons throughout integration, payment history and notification generation.                                                               |
+
+**Revision status:** The six critiques are accepted. The corrected technical designs below remain proposals requiring your approval. None of the previously unresolved business decisions is silently considered approved.
+
+## **2. Revised notification architecture and domain classes**
+
+### **2.1 Required notification capabilities**
+
+The initial design incorrectly treated email as optional at the module-capability level.
+
+The official brief §3.1 explicitly includes SMS, email, push, retries and message templates in the Notifications module. However, FR-22 specifically requires SMS and push for payment completion and failure.&#x20;
+
+PayLink Year Work Project - Student Brief(3).pdf
+
+requirements(1).md
+
+
+
+The corrected distinction is:
+
+| Capability                            | Classification                                               |
+| ------------------------------------- | ------------------------------------------------------------ |
+| SMS delivery support                  | Required module capability                                   |
+| Email delivery support                | Required module capability                                   |
+| Push notification support             | Required module capability                                   |
+| Message templates                     | Required module capability                                   |
+| SMS on payment completion             | Must — FR-22                                                 |
+| Push on payment completion            | Must — FR-22                                                 |
+| SMS on confirmed payment failure      | Must — FR-22                                                 |
+| Push on confirmed payment failure     | Must — FR-22                                                 |
+| Email on every payment outcome        | Not explicitly required                                      |
+| Notification retry mechanism          | Should — FR-23; also relevant to mandatory hard-case testing |
+| Three retries followed by Undelivered | Required behavior when retries are implemented               |
+| Production notification providers     | Out of scope; mock adapters are sufficient                   |
+
+Email must therefore be supported, but the circumstances under which email notifications are generated remain configurable or subject to team approval.
+
+### **2.2 Revised Notifications module**
+
+| Component                    | Responsibility                                                               |
+| ---------------------------- | ---------------------------------------------------------------------------- |
+| `NotificationService`        | Coordinate notification creation, scheduling, delivery and retry processing. |
+| `Notification`               | Represent an individual notification and its delivery lifecycle.             |
+| `NotificationTemplate`       | Define reusable, channel-specific message content.                           |
+| `NotificationGateway`        | Provide a normalized outbound delivery contract.                             |
+| `SmsAdapter`                 | Implement simulated SMS delivery.                                            |
+| `EmailAdapter`               | Implement simulated email delivery.                                          |
+| `PushAdapter`                | Implement simulated push delivery.                                           |
+| `NotificationRepository`     | Persist and retrieve notification records.                                   |
+| `NotificationRetryScheduler` | Schedule unsuccessful notifications for another delivery attempt.            |
+
+All three adapters implement the `NotificationGateway` contract.
+
+Message templates can initially be configuration-based rather than stored in a separate database table. The brief requires template support, but does not require administrators to edit templates dynamically.
+
+This avoids adding unnecessary database entities.
+
+### **2.3 Revised Notification entity**
+
+| Attribute          | Purpose                                      |
+| ------------------ | -------------------------------------------- |
+| `id`               | Unique notification identifier               |
+| `paymentId`        | Associated payment                           |
+| `recipientId`      | Intended customer                            |
+| `eventType`        | PaymentCompleted or PaymentFailed            |
+| `channel`          | SMS, Email or Push                           |
+| `templateKey`      | Template used to generate the message        |
+| `messageContent`   | Rendered message content                     |
+| `status`           | Current delivery status                      |
+| `retryCount`       | Number of retries already attempted          |
+| `nextRetryAt`      | Scheduled retry time, if applicable          |
+| `lastErrorCode`    | Most recent delivery failure code            |
+| `lastErrorMessage` | Diagnostic delivery failure information      |
+| `createdAt`        | Creation timestamp                           |
+| `deliveredAt`      | Successful delivery timestamp, if applicable |
+
+**Proposed operations:** `markDelivered()`, `recordFailure()`, `scheduleRetry()`, `markUndelivered()` and `canRetry()`.
+
+Proposed notification statuses:
+
+| Status      | Meaning                                      |
+| ----------- | -------------------------------------------- |
+| Pending     | Awaiting initial delivery or another attempt |
+| Delivered   | Delivery adapter reports success             |
+| Undelivered | Delivery failed after all permitted retries  |
+
+These are notification statuses, not additional payment states.
+
+### **2.4 NotificationTemplate model**
+
+| Attribute      | Purpose                                     |
+| -------------- | ------------------------------------------- |
+| `key`          | Unique template identifier                  |
+| `channel`      | Applicable notification channel             |
+| `eventType`    | Event for which the template is used        |
+| `subject`      | Optional subject for channels such as email |
+| `bodyTemplate` | Message containing supported placeholders   |
+
+The template's principal operation is `render(context)`.
+
+Suggested templates include payment completion and payment failure templates for all three channels. Failure templates must accept a customer-facing reason.
+
+A Notification uses exactly one template when generated. Its rendered content is retained so that a subsequent retry does not unexpectedly change the original message.
+
+### **2.5 Observer pattern and delivery flow**
+
+The existing Observer pattern remains appropriate.
+
+1. Payment Processing commits a confirmed Completed or Failed outcome and a durable event record.
+2. Notifications consumes the committed outcome event.
+3. NotificationService creates the required SMS and push records, using their respective templates.
+4. The appropriate notification adapters attempt delivery independently.
+5. Unsuccessful deliveries are scheduled for retry.
+6. After three unsuccessful retries, the affected notification is marked Undelivered.
+
+A failure in one channel must not prevent delivery through another channel.
+
+The initial attempt is separate from the three retries, giving a maximum of four delivery attempts under the proposed interpretation.
+
+Duplicate outcome events must not create duplicate notification records. The proposed uniqueness constraint is the combination of payment, recipient, event type and channel.
+
+### **2.6 Payment outcome notification rules**
+
+| Payment event                | Notification behavior                                                                                          |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Payment reaches Completed    | Generate SMS and push success notifications.                                                                   |
+| Payment reaches Failed       | Generate SMS and push failure notifications with the appropriate reason.                                       |
+| Payment reaches Refunded     | Do not generate a second failure notification; an additional refund confirmation is optional pending approval. |
+| Payment remains Unknown      | Do not send definitive success or failure notifications.                                                       |
+| Payment reaches Rejected     | Return the rejection reason to the requester; additional notification is not explicitly required by FR-22.     |
+| Duplicate biller callback    | Do not create duplicate payment outcome notifications.                                                         |
+| Notification provider outage | Preserve the payment result and retry the affected notification.                                               |
+
+If failure notification delivery occurs before the hold release has committed, the message must not claim that funds have already been returned.
+
+### **2.7 Preserving the biller refusal reason**
+
+Hard case 3 explicitly requires an SMS containing a clear reason when AquaCo refuses a payment.&#x20;
+
+PayLink Year Work Project - Student Brief(3).pdf
+
+
+
+The normalized `BillerOutcome` value object must therefore be expanded.
+
+| Attribute           | Purpose                                             |
+| ------------------- | --------------------------------------------------- |
+| `outcomeType`       | Confirmed, Refused, Accepted or Indeterminate       |
+| `billerReference`   | External payment reference, when available          |
+| `providerErrorCode` | Original provider-specific error code, if available |
+| `reasonCode`        | Normalized PayLink reason identifier                |
+| `customerMessage`   | Safe, understandable customer-facing explanation    |
+| `occurredAt`        | Outcome timestamp                                   |
+
+The raw provider error code is retained for authorized investigation. Payment Processing and Notifications use the normalized reason rather than interpreting AquaCo's XML error format.
+
+For example, the following mappings are illustrative design proposals, not confirmed AquaCo API codes.
+
+| Provider response                                     | Normalized reason     | Customer-facing message                                                          |
+| ----------------------------------------------------- | --------------------- | -------------------------------------------------------------------------------- |
+| AquaCo refuses an amount above the bill               | `AMOUNT_EXCEEDS_BILL` | Your payment was declined because the amount exceeds the outstanding water bill. |
+| Definitive provider refusal without a recognized code | `BILLER_REFUSED`      | The bill provider declined your payment.                                         |
+| Request times out                                     | `OUTCOME_UNKNOWN`     | Your payment is still being processed.                                           |
+
+The timeout message is a processing update, not a final failure notification.
+
+The normalized refusal reason must be preserved in:
+
+| Location            | Responsibility                                                |
+| ------------------- | ------------------------------------------------------------- |
+| BillerOutcome       | Transfer normalized outcome information from Integration.     |
+| Payment             | Store the latest confirmed failure reason, if applicable.     |
+| PaymentStateChange  | Preserve the reason associated with the transition to Failed. |
+| PaymentFailed event | Carry the safe customer-facing reason to Notifications.       |
+| Notification        | Store the rendered message containing the reason.             |
+| AuditRecord         | Preserve relevant evidence for investigation.                 |
+
+**Remaining ambiguity:** The brief §2.6 explicitly mentions retries for SMS and email, while FR-23 in requirements.md includes SMS, email and push. Applying the same three-retry policy to all three channels is recommended and consistent with the working acceptance criteria; retry intervals and delivery acknowledgement semantics remain unresolved.
+
+## **3. Revised financial accounting model and affected database tables**
+
+### **3.1 Problem with the previous model**
+
+The initial design proposed crediting fee income and recording commission expenses through an internal platform wallet.
+
+However, the Wallet entity and `wallets` table required a user owner. PayLink itself was not represented as a valid wallet owner.
+
+Creating a fictitious customer account to accommodate platform revenue would introduce an incorrect domain relationship and unnecessary authorization concerns.
+
+**Corrected proposal:** Maintain two separate but transactionally consistent financial representations.
+
+| Financial representation | Responsibility                                                                                      |
+| ------------------------ | --------------------------------------------------------------------------------------------------- |
+| Wallet ledger            | Record every movement affecting customer and agent wallet balances.                                 |
+| Payment financial record | Record PayLink's earned service fee and applicable agent commission expense for completed payments. |
+
+This satisfies the financial recording requirement in the official brief §2.2 without introducing a full banking or general-ledger accounting system.&#x20;
+
+PayLink Year Work Project - Student Brief(3).pdf
+
+
+
+### **3.2 Revised financial entities**
+
+| Entity                         | Responsibility                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------------- |
+| `Wallet`                       | Represents a customer or agent wallet.                                                |
+| `LedgerEntry`                  | Immutable record of an available or held balance movement.                            |
+| `FundHold`                     | Tracks money reserved for a particular payment.                                       |
+| `Payment`                      | Maintains the confirmed payment amounts, applicable commission and lifecycle.         |
+| `PaymentFinancialRecord` — new | Records realized platform fee income and commission expense when a payment completes. |
+
+No `PlatformWallet`, artificial user account, company wallet owner or separate banking-account hierarchy is necessary.
+
+### **3.3 PaymentFinancialRecord entity**
+
+| Attribute                 | Purpose                                                           |
+| ------------------------- | ----------------------------------------------------------------- |
+| `id`                      | Unique financial record identifier                                |
+| `paymentId`               | Associated completed payment                                      |
+| `grossFeeIncome`          | Full service fee earned                                           |
+| `commissionExpense`       | Agent commission actually credited                                |
+| `commissionLedgerEntryId` | Reference to the corresponding agent-wallet credit, if applicable |
+| `recordedAt`              | Financial recognition timestamp                                   |
+
+Net fee income is derived rather than independently stored.
+
+\\[ \text{Net Fee Income}=\text{Gross Fee Income}-\text{Commission Expense} \\]
+
+Business invariants:
+
+- A payment can produce at most one PaymentFinancialRecord.
+- Only a Completed payment produces a financial record.
+- Gross fee income equals the confirmed payment's service fee.
+- Commission expense equals the commission credited to the agent wallet.
+- Commission expense is zero when no commission is payable.
+- Positive commission expense requires a matching agent-wallet ledger entry.
+- Once recorded, the financial record is immutable.
+
+The distinction between quoted and realized amounts is important. Payment may contain fee and commission snapshots before completion, but those amounts are not recognized as earned income or paid commission until completion.
+
+### **3.4 Corrected wallet ledger movement types**
+
+The original platform fee and platform commission expense movement types are removed from the customer/agent wallet ledger.
+
+| Movement type           | Available balance change | Held balance change |
+| ----------------------- | ------------------------ | ------------------- |
+| Wallet top-up           | +Amount                  | 0                   |
+| Fund hold               | −Amount                  | +Amount             |
+| Hold capture            | 0                        | −Amount             |
+| Hold release            | +Amount                  | −Amount             |
+| Agent commission credit | +Commission              | 0                   |
+
+Platform fee income and commission expenses are now recorded through PaymentFinancialRecord.
+
+All wallet balance changes continue to produce immutable ledger entries, preserving FR-5 and FR-12.
+
+### **3.5 Financial accounting example**
+
+Consider an agent-assisted electricity payment:
+
+Electricity bill
+
+# **350.00 EGP**
+
+Service fee
+
+# **2.50 EGP**
+
+Total held and captured
+
+# **352.50 EGP**
+
+Agent commission — 40%
+
+# **1.00 EGP**
+
+**Distribution of the completed payment**
+
+Biller principal
+
+**350.00 EGP**
+
+PayLink net fee income
+
+**1.50 EGP**
+
+Agent commission
+
+**1.00 EGP**
+
+**Service fee breakdown**
+
+60%
+
+40%
+
+PayLink earns EGP 2.50 in gross fees, pays EGP 1.00 in commission and retains EGP 1.50 in net fee income.
+
+The resulting records are:
+
+| Record                                  | Financial effect                                            |
+| --------------------------------------- | ----------------------------------------------------------- |
+| Payer wallet ledger — Hold              | Available −352.50; Held +352.50                             |
+| Payer wallet ledger — Capture           | Held −352.50                                                |
+| Agent wallet ledger — Commission credit | Available +1.00                                             |
+| PaymentFinancialRecord                  | Gross fee income 2.50; commission expense 1.00              |
+| Payment                                 | Bill amount 350.00; fee 2.50; total 352.50; commission 1.00 |
+
+All amounts are in EGP.
+
+The biller principal remains recorded on the Payment for reconciliation purposes. No real bank settlement or external transfer of funds is introduced.
+
+### **3.6 Atomic completion transaction**
+
+When a biller definitively confirms success, the following operations must occur within one protected PostgreSQL transaction:
+
+1. Lock the relevant payment, hold and affected wallet records using a consistent locking order.
+2. Validate the permitted transition to Completed.
+3. Capture the existing held funds exactly once.
+4. Append the payer-wallet capture ledger entry.
+5. Credit the agent commission, when applicable, and append its ledger entry.
+6. Create the immutable PaymentFinancialRecord.
+7. Record the Completed state and payment history.
+8. Record financial audit information.
+9. Persist the payment completion event for asynchronous processing.
+10. Commit the transaction.
+
+If any required financial operation fails, all changes within that transaction roll back.
+
+Notifications are delivered after the commit.
+
+Duplicate requests, duplicate callbacks or repeated completion processing must not create additional financial records, captures or commission credits.
+
+### **3.7 Affected database tables**
+
+| Table                             | Revised attributes or constraints                                                                                                          |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `wallets`                         | Retain a mandatory user owner and unique `owner_id`. No platform wallet.                                                                   |
+| `ledger_entries`                  | Retain immutable wallet-specific movements. Remove platform fee and platform expense movement types.                                       |
+| `payments`                        | Retain bill amount, service fee, total amount and calculated commission snapshots.                                                         |
+| `payment_financial_records` — new | PK `id`; unique FK `payment_id`; `gross_fee_income`; `commission_expense`; optional unique FK `commission_ledger_entry_id`; `recorded_at`. |
+| `audit_logs`                      | Support direct references to wallet ledger entries and payment financial records.                                                          |
+| `fund_holds`                      | Preserve unique `payment_id` and capture/release exclusivity.                                                                              |
+
+The fee recognition and commission expense must be auditable, even though they are represented in a single financial record. Audit records should identify the specific action, amount, reason, actor and timestamp.
+
+### **3.8 Financial reporting**
+
+FR-28 can now be supported directly by the proposed financial records.
+
+| Reporting metric    | Source                                        |
+| ------------------- | --------------------------------------------- |
+| Total payments      | Payments                                      |
+| Gross fees earned   | Sum of gross fee income                       |
+| Commissions paid    | Sum of commission expenses                    |
+| Net fee income      | Gross fee income minus commission expense     |
+| Failures per biller | Payment history and associated biller service |
+
+The final reporting timezone and definition of failure counts remain unresolved.
+
+## **4. Corrected domain-to-database relationships**
+
+### **4.1 Revised Payment domain entity**
+
+The original Payment entity omitted important references that were present in the relational model.
+
+The corrected Payment entity contains the following business information.
+
+| Attribute           | Type or meaning                                     | Required?                          |
+| ------------------- | --------------------------------------------------- | ---------------------------------- |
+| `id`                | Internal payment identifier                         | Yes                                |
+| `reference`         | Unique public payment reference                     | Yes                                |
+| `customerId`        | Customer receiving the service                      | Yes                                |
+| `initiatedById`     | User who initiated the payment                      | Yes                                |
+| `payerWalletId`     | Wallet providing funds                              | Yes                                |
+| `agentId`           | Agent participating in the payment                  | Conditional                        |
+| `inquiryId`         | Associated bill inquiry or quote                    | Yes, under proposed quote workflow |
+| `serviceId`         | Selected biller service                             | Yes                                |
+| `billAmount`        | Exact-decimal principal amount                      | Yes                                |
+| `serviceFee`        | Confirmed service fee                               | Yes                                |
+| `totalAmount`       | Bill amount plus fee                                | Yes                                |
+| `commissionAmount`  | Calculated agent commission; zero when inapplicable | Yes                                |
+| `feeRuleVersion`    | Applied pricing configuration version               | Yes, proposed                      |
+| `promotionId`       | Applied promotion, if applicable                    | No                                 |
+| `status`            | One of the eight official payment states            | Yes                                |
+| `billerReference`   | External provider reference, if supplied            | No                                 |
+| `failureReasonCode` | Normalized confirmed failure reason                 | Conditional                        |
+| `failureMessage`    | Safe customer-facing failure explanation            | Conditional                        |
+| `createdAt`         | Payment creation timestamp                          | Yes                                |
+| `completedAt`       | Successful completion timestamp                     | Conditional                        |
+
+Important operations remain:
+
+`holdFunds()`, `markSent()`, `complete()`, `fail()`, `markUnknown()`, `reject()` and `refund()`.
+
+These operations govern legal payment-state behavior. The application service coordinates their associated database transactions and wallet movements.
+
+The `refund()` operation specifically represents Failed → Refunded. It cannot execute a refund for a Completed payment.
+
+### **4.2 Distinction between customer, initiator and payer**
+
+| Concept          | Meaning                                                 |
+| ---------------- | ------------------------------------------------------- |
+| Customer         | Person whose bill or mobile top-up is being paid.       |
+| Initiating actor | Authenticated customer or agent submitting the request. |
+| Paying wallet    | Wallet from which funds are reserved and captured.      |
+| Agent            | Optional participant entitled to commission.            |
+
+For a normal customer payment, the customer and initiating actor are the same user, and `agentId` is absent.
+
+For an agent-assisted payment, the initiating actor is the authorized agent and `agentId` identifies that agent.
+
+The source of the paying wallet for agent-assisted payments remains a business decision. The model deliberately supports either approved arrangement without assuming that one has already been selected.
+
+If the proposed rule that the initiating actor is always the participating agent is approved, `agentId` is technically derivable from `initiatedById` and the actor's role. It may still be retained as a historical association, provided consistency is enforced.
+
+### **4.3 Idempotency metadata**
+
+Idempotency is an application-level concern rather than a responsibility of the core Payment entity.
+
+**Proposed:** Introduce a lightweight `PaymentRequestIdentity` value object in the application layer.
+
+| Attribute            | Responsibility                                                |
+| -------------------- | ------------------------------------------------------------- |
+| `initiatedById`      | Scope the request to its authenticated initiator.             |
+| `idempotencyKey`     | Identify repeated submissions.                                |
+| `requestFingerprint` | Detect reuse of the same key with different request contents. |
+
+Its information is stored alongside the Payment in the `payments` table.
+
+| Application attribute | Database column       |
+| --------------------- | --------------------- |
+| initiatedById         | `initiated_by_id`     |
+| idempotencyKey        | `idempotency_key`     |
+| requestFingerprint    | `request_fingerprint` |
+
+A unique constraint on initiating actor and idempotency key is proposed.
+
+This approach explicitly represents all three concepts without requiring an additional `idempotency_records` table or making the Payment entity responsible for HTTP request handling.
+
+The fingerprint should represent the normalized payment request, including the intended customer, paying wallet, inquiry and other relevant client-confirmed values.
+
+The idempotency check must occur before a repeated request consumes the quote again or performs another financial operation.
+
+The final fingerprint algorithm, key retention policy and original-response semantics require approval.
+
+### **4.4 Corrected domain-to-table mapping**
+
+| Domain or application concept              | Database representation                                                                 |
+| ------------------------------------------ | --------------------------------------------------------------------------------------- |
+| UserAccount                                | `users`                                                                                 |
+| Wallet                                     | `wallets`                                                                               |
+| LedgerEntry                                | `ledger_entries`                                                                        |
+| WalletTopUp                                | `wallet_topups`                                                                         |
+| FundHold                                   | `fund_holds`                                                                            |
+| ServiceCategory                            | `service_categories`                                                                    |
+| Biller                                     | `billers`                                                                               |
+| BillerService                              | `biller_services`                                                                       |
+| BillInquiry                                | `bill_inquiries`                                                                        |
+| Payment                                    | `payments`                                                                              |
+| PaymentRequestIdentity                     | Columns within `payments`                                                               |
+| PaymentStateChange                         | `payment_state_history`                                                                 |
+| PaymentRetry                               | `payment_retries`                                                                       |
+| BillerCallbackRecord                       | `biller_callbacks`                                                                      |
+| BillerOutcome                              | Value object; relevant attributes persisted in payment, history and integration records |
+| FeeRule                                    | `fee_rules`                                                                             |
+| Promotion                                  | `promotions`                                                                            |
+| LimitRule                                  | `limit_rules`                                                                           |
+| PaymentFinancialRecord                     | `payment_financial_records`                                                             |
+| Notification                               | `notifications`                                                                         |
+| NotificationTemplate                       | Configuration-based template definitions                                                |
+| AuditRecord                                | `audit_logs`                                                                            |
+| SettlementRecord                           | `settlement_records`                                                                    |
+| ReconciliationReport                       | `reconciliation_reports`                                                                |
+| ReconciliationDiscrepancy                  | `reconciliation_discrepancies`                                                          |
+| RefundRequest — provisional                | `refund_requests` — provisional                                                         |
+| Durable dispatch and outcome event records | `outbox_events` — proposed infrastructure table                                         |
+
+Not every class requires its own database table.
+
+Interfaces, value objects, enumerations, adapters and design-pattern participants may be represented in the domain or application design without being separate persisted entities.
+
+### **4.5 Corrected relationships and multiplicities**
+
+Following Lab 1, multiplicities must describe actual domain relationships, while foreign keys and uniqueness constraints must enforce the equivalent database structure.&#x20;
+
+Lab 1(1).pdf
+
+
+
+In the following table, multiplicities are expressed in the order Entity A : Entity B.
+
+| Entity A                        | Entity B               | Multiplicity | Relationship                     |
+| ------------------------------- | ---------------------- | ------------ | -------------------------------- |
+| UserAccount                     | Wallet                 | 1 : 0..1     | Association                      |
+| UserAccount — customer          | Payment                | 1 : 0..\*    | Association                      |
+| UserAccount — initiator         | Payment                | 1 : 0..\*    | Association                      |
+| UserAccount — agent             | Payment                | 0..1 : 0..\* | Association                      |
+| Wallet — payer                  | Payment                | 1 : 0..\*    | Association                      |
+| BillerService                   | Payment                | 1 : 0..\*    | Association                      |
+| BillInquiry                     | Payment                | 1 : 0..1     | Association; single-use proposal |
+| Wallet                          | FundHold               | 1 : 0..\*    | Association                      |
+| Payment                         | FundHold               | 1 : 0..1     | Association                      |
+| Wallet                          | LedgerEntry            | 1 : 0..\*    | Association                      |
+| Payment                         | LedgerEntry            | 0..1 : 0..\* | Association                      |
+| WalletTopUp                     | LedgerEntry            | 0..1 : 0..\* | Association                      |
+| Payment                         | PaymentStateChange     | 1 : 1..\*    | Composition                      |
+| Payment                         | PaymentFinancialRecord | 1 : 0..1     | Association                      |
+| LedgerEntry — commission credit | PaymentFinancialRecord | 0..1 : 0..1  | Association                      |
+| Payment                         | PaymentRetry           | 1 : 0..\*    | Association                      |
+| Payment                         | BillerCallbackRecord   | 0..1 : 0..\* | Association                      |
+| Biller                          | BillerCallbackRecord   | 1 : 0..\*    | Association                      |
+| Payment                         | Notification           | 1 : 0..\*    | Association                      |
+| UserAccount — recipient         | Notification           | 1 : 0..\*    | Association                      |
+| Payment                         | RefundRequest          | 1 : 0..\*    | Association; provisional         |
+| UserAccount — requester         | RefundRequest          | 1 : 0..\*    | Association; provisional         |
+| UserAccount — reviewer          | RefundRequest          | 0..1 : 0..\* | Association; provisional         |
+
+Additional constraints:
+
+| Relationship                       | Business invariant                                                                                            |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| UserAccount–Wallet                 | Customers and agents have exactly one wallet under the proposed account model. Staff-only accounts have none. |
+| Payment–BillInquiry                | The inquiry must belong to the same customer and service as the payment.                                      |
+| Payment–FundHold                   | Rejected payments have no hold. Qualifying payments have exactly one historical hold record.                  |
+| Payment–PaymentFinancialRecord     | Completed payments have exactly one financial record. All other payment states have none.                     |
+| FundHold–Wallet                    | The hold's wallet must match the payment's paying wallet.                                                     |
+| PaymentFinancialRecord–LedgerEntry | A positive commission must reference exactly one valid commission credit belonging to the same payment.       |
+| LedgerEntry–Source transaction     | Current ledger movement types must reference exactly one payment or wallet top-up as appropriate.             |
+| RefundRequest–Reviewer             | Pending requests have no reviewer; reviewed requests have exactly one authorized reviewer.                    |
+
+Financial history must be retained even if an account or biller becomes disabled. Composition in the conceptual domain model must not be interpreted as permission to cascade-delete historical financial information.
+
+### **4.6 Additional database corrections**
+
+| Table                       | Additional or revised information                                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `payments`                  | Add or align initiating actor, inquiry, failure reason, request fingerprint, pricing snapshots and completion timestamp. |
+| `payment_state_history`     | Preserve normalized reason code, customer-facing explanation and available diagnostic reference.                         |
+| `biller_callbacks`          | Preserve normalized outcome, provider error code and callback correlation information.                                   |
+| `notifications`             | Add template key, message content, retry scheduling, last delivery error and delivery timestamp.                         |
+| `bill_inquiries`            | Preserve quote ownership, service, applicable amounts and pricing validity.                                              |
+| `audit_logs`                | Support references to financial records and provisional refund requests.                                                 |
+| `payment_retries`           | Enforce unique payment and attempt-number combinations.                                                                  |
+| `payment_financial_records` | Enforce one financial record per payment and a unique applicable commission credit reference.                            |
+
+### **4.7 Revised candidate table count**
+
+| Category                                           | Tables |
+| -------------------------------------------------- | ------ |
+| Previously proposed business and supporting tables | 21     |
+| New payment financial records table                | +1     |
+| Proposed durable outbox table                      | +1     |
+| Provisional refund requests table                  | +1     |
+| Total if all proposals are approved                | **24** |
+
+The core candidate schema now contains 22 tables, increasing to 23 if the outbox design is approved and 24 if the optional refund-request workflow is also approved.
+
+These tables remain distributed across the same eight business modules and shared infrastructure. No ninth business module is introduced.
+
+## **5. Provisional FR-27 refund-request design**
+
+Could — Requires team approval
+
+### **5.1 Correct interpretation**
+
+The initial proposal unnecessarily excluded the entire completed-payment refund-request feature because its financial execution mechanism was unresolved.
+
+The FR-27 acceptance criteria in requirements.md separately describe:
+
+- Recording customer refund requests.
+- Authorized support review.
+- Approval or rejection.
+- Recording the decision for an agreed future processing procedure.
+- Auditing request status changes.
+
+These requirements can be modeled without changing the original Payment lifecycle.&#x20;
+
+requirements(1).md
+
+
+
+**Corrected decision:** Preserve the optional request and review workflow as a provisional design. Defer only the execution of financial refunds for Completed payments.
+
+### **5.2 RefundRequest domain entity**
+
+| Attribute       | Responsibility                             |
+| --------------- | ------------------------------------------ |
+| `id`            | Unique refund-request identifier           |
+| `paymentId`     | Referenced Completed payment               |
+| `requestedById` | Customer submitting the request            |
+| `requestReason` | Customer's explanation                     |
+| `status`        | Current request-review status              |
+| `requestedAt`   | Submission timestamp                       |
+| `reviewedById`  | Authorized support employee, when reviewed |
+| `reviewedAt`    | Review timestamp, when applicable          |
+| `reviewComment` | Approval or rejection explanation          |
+
+Proposed operations:
+
+| Operation     | Responsibility                                           |
+| ------------- | -------------------------------------------------------- |
+| `submit()`    | Create a pending refund request for an eligible payment. |
+| `approve()`   | Record authorized support approval.                      |
+| `reject()`    | Record authorized support rejection.                     |
+| `isPending()` | Determine whether the request remains reviewable.        |
+
+There is deliberately no financial `executeRefund()` operation.
+
+### **5.3 RefundRequest statuses**
+
+| Status   | Meaning                                                                   |
+| -------- | ------------------------------------------------------------------------- |
+| Pending  | Submitted and awaiting support review.                                    |
+| Approved | Support has approved the request; financial execution is not implemented. |
+| Rejected | Support has rejected the request.                                         |
+
+Proposed request-status transitions:
+
+| From    | Event                       | To       |
+| ------- | --------------------------- | -------- |
+| Pending | Authorized support approves | Approved |
+| Pending | Authorized support rejects  | Rejected |
+
+These belong exclusively to the RefundRequest entity. They are not additions to PaymentStatus and must not appear as states in the required payment state diagram.
+
+### **5.4 Proposed request-review workflow**
+
+1. Customer identifies one of their Completed payments.
+2. Payment Processing verifies payment ownership and eligibility.
+3. The system records a Pending RefundRequest.
+4. An authorized support employee retrieves the request and associated payment information.
+5. Support approves or rejects the request.
+6. The system stores the reviewer, timestamp, decision and relevant audit information.
+7. An approved request remains recorded for a future agreed refund-processing procedure.
+
+Throughout this workflow, the original payment remains Completed.
+
+Approval must not trigger a wallet credit, ledger adjustment, commission reversal or biller reversal.
+
+### **5.5 Proposed refund_requests table**
+
+| Column            | Constraint                                                   |
+| ----------------- | ------------------------------------------------------------ |
+| `id`              | Primary key                                                  |
+| `payment_id`      | Mandatory FK to payments                                     |
+| `requested_by_id` | Mandatory FK to users                                        |
+| `request_reason`  | Required                                                     |
+| `status`          | Pending, Approved or Rejected                                |
+| `requested_at`    | Required                                                     |
+| `reviewed_by_id`  | Nullable FK to users                                         |
+| `reviewed_at`     | Nullable until reviewed                                      |
+| `review_comment`  | Optional or required according to the approved review policy |
+
+**Proposed module ownership:** Payment Processing, with authorization provided by Accounts and Wallet.
+
+No new Refunds module is necessary.
+
+A possible additional constraint is to allow no more than one Pending request per payment. Eligibility for subsequent requests, approved request finality and full versus partial refund requests require team clarification.
+
+### **5.6 Separation from failed-payment refunds**
+
+**Failed-payment refund**
+
+Mandatory — FR-11, FR-12
+
+Biller failure is definitively established.
+
+The system releases the existing held funds automatically.
+
+Payment transitions from Failed to Refunded.
+
+No support approval is required.
+
+A wallet ledger entry is created.
+
+**Completed-payment refund request**
+
+Provisional — FR-27
+
+Customer requests review of a successful payment.
+
+Support approves or rejects the request.
+
+Payment remains Completed.
+
+No financial execution is performed.
+
+Request decisions are audited.
+
+### **5.7 Impact on the six diagrams**
+
+| Diagram                          | Treatment of FR-27                                                               |
+| -------------------------------- | -------------------------------------------------------------------------------- |
+| Use-case                         | Include optional Request Refund and Review Refund Request use cases if approved. |
+| Domain class                     | Include provisional RefundRequest and its associations.                          |
+| Pay-a-bill sequence              | No FR-27 processing.                                                             |
+| Refund-a-failed-payment sequence | No FR-27 processing. Exclusively represent automatic release of held funds.      |
+| Payment state                    | No additional states or transitions.                                             |
+| Database ER                      | Include provisional `refund_requests` table if approved.                         |
+
+The request-review workflow partially addresses FR-27. It does not establish that completed-payment financial refunds have been implemented or that the underlying contradiction has been resolved.
+
+## **6. Revised Phase 1 NFR measurement interpretation**
+
+### **6.1 Identified inconsistency in the official brief**
+
+The initial response treated NFR measurement as entirely deferred until Phase 2. That interpretation was insufficient.
+
+| Document section      | Stated requirement                                                                                        |
+| --------------------- | --------------------------------------------------------------------------------------------------------- |
+| Brief §3.3, page 9    | Choose and measure at least six NFRs in Phase 1, with numerical evidence in tests or reports.             |
+| Brief §4, pages 11–12 | Define at least six measurable NFRs and deliver a minimal runnable application with Docker and CI.        |
+| Brief §4, Phase 2     | Implement the working backend, automated hard-case tests, domain coverage and architectural evaluation.   |
+| Team Alignment        | Define measurable targets and measurement methods while acknowledging the implementation-stage ambiguity. |
+
+
+
+PayLink Year Work Project - Student Brief(3).pdf
+
+PayLink Year Work Project - Student Brief(3).pdf
+
+PayLink_Phase1_Team_Alignment(1).md
+
+
+
+**Corrected interpretation:** There is a genuine discrepancy concerning the evidence expected in Phase 1. Instructor clarification is required to determine whether design-level evidence and preliminary technical experiments are sufficient.
+
+It is not appropriate to assume that all measurement can be deferred, nor to claim that an application skeleton satisfies the full operational targets.
+
+### **6.2 Revised NFR verification matrix**
+
+| NFR                 | Required target                                                             | Realistic Phase 1 evidence                                                                                                                                            | Full operational measurement                                                        |
+| ------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| NFR-1 Correctness   | Zero double charges and zero negative balances                              | Review financial invariants, state transitions, uniqueness constraints and transaction boundaries. If permitted, perform isolated PostgreSQL concurrency experiments. | Automated duplicate-payment, duplicate-callback and concurrent-wallet tests.        |
+| NFR-2 Performance   | 100 payments/sec sustained for 1 minute                                     | Record hardware, test workload and benchmark methodology. Application skeleton throughput may be measured as preliminary evidence only.                               | Sustained payment-processing load test against the implemented mock billers.        |
+| NFR-3 Resilience    | Other billers continue working during a biller outage                       | Review adapter isolation, timeout boundaries and independent processing design. If mock adapters exist, perform a limited isolation experiment.                       | Disable one mock biller while submitting payments to the others.                    |
+| NFR-4 Modifiability | Adding a biller changes only Integration and configuration                  | Inspect proposed module dependencies and perform an architecture-level change-impact analysis for an additional biller.                                               | Add a working adapter and inspect the actual Git diff and passing regression tests. |
+| NFR-5 Auditability  | 100% of money movements have an audit record containing who, when and why   | Produce a traceability matrix covering every proposed financial movement and its audit mechanism.                                                                     | Execute actual financial operations and verify their corresponding audit records.   |
+| NFR-6 Testability   | At least 70% domain line coverage in §3.3; above 70% for final deliverables | Verify that CI can execute tests and generate coverage reports where domain code exists.                                                                              | Measure implemented domain-logic coverage through the CI pipeline.                  |
+
+Design reviews and preliminary experiments are useful evidence, but they must not be mislabeled as full operational measurements.
+
+### **6.3 Current measurement status**
+
+| NFR   | Target                                            | Actual measured result                   |
+| ----- | ------------------------------------------------- | ---------------------------------------- |
+| NFR-1 | Zero duplicate charges; zero negative balances    | Not measured                             |
+| NFR-2 | 100 payments/sec for 60 seconds                   | Not measured                             |
+| NFR-3 | Unaffected billers remain operational             | Not measured                             |
+| NFR-4 | Changes confined to Integration and configuration | Not measured against implemented code    |
+| NFR-5 | 100% financial audit coverage                     | Not measured against actual transactions |
+| NFR-6 | At least 70% domain line coverage                 | Not measured                             |
+
+No tests, benchmarks, coverage analysis or technical experiments have been executed as part of this design revision.
+
+### **6.4 Proposed instructor clarification**
+
+> Section 3.3 requires six non-functional requirements to be measured during Phase 1, while Section 4 requires measurable NFRs and a minimal application skeleton. Are design-level verification, documented measurement methods and preliminary technical experiments sufficient for Phase 1, with full operational measurements performed after the Phase 2 implementation?
+
+Until clarified, the team should document all six targets, available preliminary evidence, planned measurement methods and current measurement status.
+
+The NFR targets themselves remain unchanged.
+
+## **7. Updated requirements traceability**
+
+Only requirements affected by the six corrections are included below. All other functional requirements and priorities remain unchanged.
+
+### **7.1 Diagram abbreviations**
+
+| ID | Diagram                          |
+| -- | -------------------------------- |
+| UC | Use-case                         |
+| DC | Domain class                     |
+| PS | Pay-a-bill sequence              |
+| RS | Refund-a-failed-payment sequence |
+| ST | Payment state                    |
+| ER | Database ER                      |
+
+### **7.2 Revised functional traceability matrix**
+
+| FR    | Priority | Responsible modules                                   | Corrected design coverage                                                                                                  | Diagrams                 |
+| ----- | -------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| FR-5  | Must     | Accounts and Wallet                                   | Immutable wallet ledger; separate platform financial records.                                                              | DC, PS, RS, ER           |
+| FR-8  | Must     | Payment Processing, Catalog, Integration, Fees        | Explicit inquiry reference, quote ownership and confirmed pricing.                                                         | UC, DC, PS, ER           |
+| FR-9  | Must     | Payment Processing, Accounts and Wallet, Integration  | Consistent customer, initiator, payer and inquiry associations.                                                            | UC, DC, PS, ST, ER       |
+| FR-10 | Must     | Payment Processing                                    | PaymentRequestIdentity, persisted fingerprint and request uniqueness.                                                      | DC, PS, ER               |
+| FR-11 | Must     | Payment Processing                                    | Preserve official lifecycle; normalized failure reasons; independent RefundRequest statuses.                               | DC, PS, RS, ST, ER       |
+| FR-12 | Must     | Payment Processing, Accounts and Wallet               | Atomic hold capture and release; separation from completed-payment refund requests.                                        | DC, PS, RS, ST, ER       |
+| FR-13 | Must     | Payment Processing, Integration, Reconciliation       | Indeterminate outcomes remain distinct from confirmed refusal.                                                             | DC, PS, ST, ER           |
+| FR-14 | Must     | Integration, Payment Processing                       | Duplicate callbacks cannot repeat financial records, commission credits or outcome notifications.                          | UC, DC, PS, ST, ER       |
+| FR-15 | Must     | Integration, Catalog                                  | Normalized biller outcomes include provider error codes and customer-facing reasons.                                       | UC, DC, PS, ER           |
+| FR-16 | Must     | Fees and Commissions                                  | Preserve confirmed fee and promotion snapshots; recognize income only upon completion.                                     | DC, PS, ER               |
+| FR-17 | Should   | Payment Processing, Fees, Accounts and Wallet         | Explicit agent participation, actual commission ledger credit and platform commission expense.                             | UC, DC, PS, ER           |
+| FR-20 | Must     | Payment Processing                                    | Complete payment history with normalized refusal reasons and relevant diagnostic information.                              | UC, DC, ER               |
+| FR-22 | Must     | Notifications                                         | SMS and push for completion and failure; failure messages include clear reasons. Module also supports email and templates. | UC, DC, PS, RS, ER       |
+| FR-23 | Should   | Notifications                                         | Initial delivery plus three retries; mark Undelivered; isolate delivery failures.                                          | DC, PS, RS, ER           |
+| FR-25 | Must     | Shared audit facility and relevant modules            | Audit wallet movements, platform fee income, commission expenses and provisional refund decisions.                         | DC, PS, RS, ER           |
+| FR-27 | Could    | Payment Processing, Accounts and Wallet authorization | Provisional refund request and review workflow; financial execution unresolved.                                            | UC, DC, ER — provisional |
+| FR-28 | Could    | Payment Processing, Fees, Reconciliation              | Derive realized fee and commission totals from financial records.                                                          | UC, DC, ER               |
+
+### **7.3 Updated hard-case verification**
+
+| Hard case                          | Revised design expectation                                                                                                            |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| HC-1 — Duplicate request           | Same request identity produces one payment and one set of financial operations.                                                       |
+| HC-3 — AquaCo refusal              | Normalize refusal reason, record it in history, release held funds and send SMS and push failure notifications containing the reason. |
+| HC-5 — SMS provider unavailable    | Payment and platform financial records remain committed. SMS is retried independently until delivered or Undelivered.                 |
+| HC-6 — Duplicate TopUpNet callback | No repeated capture, commission credit, financial record or outcome notification. Duplicate delivery is logged.                       |
+| HC-7 — Settlement discrepancy      | Flag the discrepancy without silently changing final payment states or creating compensating financial movements.                     |
+
+### **7.4 Requirements coverage status**
+
+Must
+
+# **19**
+
+Preserved
+
+Should
+
+# **7**
+
+Preserved
+
+Could
+
+# **2**
+
+Preserved
+
+All 28 functional requirements retain their original priorities. FR-27 now has a provisional design for request submission and review rather than being excluded entirely.
+
+## **8. Consolidated design baseline for diagram generation**
+
+This section supersedes the affected portions of the initial foundation. Unaffected decisions remain in place.
+
+### **8.1 Architectural baseline**
+
+| Area                          | Working baseline                                                                                    |
+| ----------------------------- | --------------------------------------------------------------------------------------------------- |
+| Backend                       | NestJS with JavaScript                                                                              |
+| Database                      | PostgreSQL                                                                                          |
+| Architecture                  | Modular monolith with hexagonal ports-and-adapters principles                                       |
+| Business modules              | Eight, unchanged                                                                                    |
+| Design patterns               | Adapter, Factory, Strategy, State, Chain of Responsibility, Observer                                |
+| External billers              | ElectroCo, AquaCo, TopUpNet; NetCo optional                                                         |
+| Wallet funding                | Simulated card and agent cash only                                                                  |
+| Financial representation      | Immutable wallet ledger and immutable payment financial records                                     |
+| Monetary arithmetic           | Exact decimal                                                                                       |
+| Concurrency                   | PostgreSQL row locking and atomic transactions                                                      |
+| Idempotency                   | Request identity, uniqueness constraints, stable provider references and financial-operation guards |
+| Notifications                 | SMS, email, push, message templates and retries                                                     |
+| Payment outcome notifications | SMS and push mandatory                                                                              |
+| Biller refusals               | Normalized reason code, customer-facing explanation and retained diagnostic information             |
+| FR-27                         | Provisional RefundRequest workflow; no completed-payment financial execution                        |
+| Asynchronous processing       | TopUpNet callbacks, durable retries and outcome events                                              |
+| Diagram format                | Editable PlantUML source files                                                                      |
+
+### **8.2 Authoritative payment lifecycle**
+
+The official lifecycle remains completely unchanged.
+
+| From         | Event                                                                 | To           |
+| ------------ | --------------------------------------------------------------------- | ------------ |
+| Initiated    | Checks pass and sufficient funds exist                                | FundsHeld    |
+| Initiated    | Checks fail or insufficient funds                                     | Rejected     |
+| FundsHeld    | Request sent to biller                                                | SentToBiller |
+| SentToBiller | Biller confirms                                                       | Completed    |
+| SentToBiller | Biller refuses                                                        | Failed       |
+| SentToBiller | No answer within timeout                                              | Unknown      |
+| Unknown      | Later confirmation                                                    | Completed    |
+| Unknown      | Later refusal or authoritative reconciliation establishes non-payment | Failed       |
+| Failed       | Hold successfully released                                            | Refunded     |
+
+**8 official states · 9 allowed transitions · 3 final states**
+
+Completed, Rejected and Refunded remain final.
+
+Notification statuses, RefundRequest statuses, FundHold statuses and normalized BillerOutcome types are separate concepts. They must never be incorporated into PaymentStatus.
+
+### **8.3 Mandatory cross-diagram consistency rules**
+
+| Diagram                     | Revised design baseline                                                                                                                                                                                                       |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `01-use-case.puml`          | External actors only. Include notification-provider interactions. Include FR-27 request and review use cases only as provisional functionality if approved.                                                                   |
+| `02-domain-class.puml`      | Include corrected Payment references, PaymentFinancialRecord, NotificationTemplate, normalized BillerOutcome and provisional RefundRequest.                                                                                   |
+| `03-pay-bill-sequence.puml` | Preserve atomic completion, fee recognition, commission credit, clear refusal reasons, idempotency, timeout handling and asynchronous callbacks.                                                                              |
+| `04-refund-sequence.puml`   | Represent confirmed failure, release of held funds, ledger entry, audit and Refunded status. Preserve the failure reason without generating duplicate notifications. No support approval or completed-payment refund request. |
+| `05-payment-state.puml`     | Exactly the official eight states and nine transitions. No additional refund-request or notification states.                                                                                                                  |
+| `06-database-er.puml`       | Reflect revised financial records, payment references, notification information, uniqueness constraints and approved optional tables.                                                                                         |
+| `README.md`                 | Document approved decisions, proposals, unresolved assumptions, traceability and NFR measurement status.                                                                                                                      |
+
+### **8.4 Financial safety rules**
+
+The following invariants must be consistently reflected across the relevant diagrams.
+
+- Every wallet balance change creates an immutable ledger entry.
+- Available and held balances must never become negative.
+- Each qualifying payment creates exactly one hold.
+- A hold can be captured or released once, never both.
+- Unknown payments retain held funds.
+- TopUpNet acceptance is not final success.
+- Completed payments recognize service fee income and applicable agent commission exactly once.
+- Notification failures do not reverse financial transactions.
+- Approval of a RefundRequest does not change payment status or financial records.
+- External biller protocols remain isolated from application and domain logic.
+
+### **8.5 Revised design quantities**
+
+Business modules
+
+# **8**
+
+Unchanged
+
+Design patterns
+
+# **6**
+
+Unchanged
+
+Notification channels
+
+# **3**
+
+Corrected
+
+Core candidate tables
+
+# **22**
+
+24 with both provisional additions
+
+Candidate REST endpoints
+
+# **28**
+
+Existing proposal retained
+
+Functional requirements
+
+# **28/28**
+
+All priorities preserved
+
+The provisional FR-27 workflow could introduce additional submission and review endpoints if approved. These are not necessary to meet the minimum of 20 REST endpoints.
+
+## **9. Remaining unresolved decisions**
+
+The following consolidates the unresolved decisions from the initial proposal and this correction. Proposed resolutions remain subject to human approval.
+
+### **9.1 Decisions requiring instructor clarification**
+
+| ID    | Question                                                                           | Recommended treatment                                                             |
+| ----- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| CL-01 | How should approved refund requests for Completed payments eventually be executed? | Preserve Completed as final. Implement no financial execution until clarified.    |
+| CL-02 | What NFR measurements are expected during Phase 1?                                 | Confirm whether design-level evidence and preliminary experiments are sufficient. |
+| CL-03 | What happens if a payment in FundsHeld definitively cannot be dispatched?          | Do not invent a direct refund or failure transition. Clarify recovery behavior.   |
+| CL-04 | When should an accepted TopUpNet request with no final callback become Unknown?    | Retain SentToBiller after acceptance; clarify the final-outcome timeout.          |
+| CL-05 | Do single-payment and daily limits include the service fee?                        | Keep configurable limit evaluation; obtain clarification on the amount basis.     |
+
+### **9.2 Business decisions requiring team approval**
+
+| ID    | Decision                       | Current proposal                                                                                                    |
+| ----- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| BD-01 | Agent-assisted payment funding | Determine whether the customer's or agent's wallet funds the payment and how customer authorization is established. |
+| BD-02 | Daily limit reset              | Midnight in Africa/Cairo timezone.                                                                                  |
+| BD-03 | Daily limit accounting         | Include qualifying in-flight and completed payments; exclude rejected and definitively refunded payments.           |
+| BD-04 | Velocity rule counting         | Count unique payment attempts, excluding idempotent replays.                                                        |
+| BD-05 | Automatic block trigger        | Reject the sixth qualifying attempt and block the account for ten minutes.                                          |
+| BD-06 | Promotion overlap              | Provisionally allow one active selected-biller promotion.                                                           |
+| BD-07 | Monetary rounding              | Two-decimal posted amounts; agree on exact rounding mode.                                                           |
+| BD-08 | Inquiry validity               | Configurable quote expiry and renewed confirmation when pricing changes.                                            |
+| BD-09 | Inquiry reuse                  | Single-use quote proposal; clarify whether rejected or refunded payments may reuse an inquiry.                      |
+| BD-10 | Mobile top-up inquiry          | Quote based on phone number and requested amount.                                                                   |
+| BD-11 | Partial bill payments          | Clarify supported behavior for each biller.                                                                         |
+| BD-12 | Verification approval          | Confirm required information and authorized approving role.                                                         |
+| BD-13 | FR-27 request eligibility      | Confirm request limits, reasons and whether full or partial amounts may be requested.                               |
+| BD-14 | Email notification triggers    | Support email as required; determine when email delivery should occur.                                              |
+| BD-15 | Additional refund confirmation | Determine whether Refunded generates a separate customer message.                                                   |
+| BD-16 | Daily reporting                | Agree on timezone, gross/net fee reporting and failure-count semantics.                                             |
+| BD-17 | Staff permissions              | Confirm role consolidation and permissions for support, finance and operations.                                     |
+
+### **9.3 Technical decisions requiring team approval**
+
+| ID    | Decision                                  | Current proposal                                                                        |
+| ----- | ----------------------------------------- | --------------------------------------------------------------------------------------- |
+| TD-01 | Module boundaries                         | Preserve the eight-module architecture.                                                 |
+| TD-02 | Account modeling                          | One UserAccount entity with role-based authorization.                                   |
+| TD-03 | Wallet concurrency                        | Pessimistic PostgreSQL row locking with consistent lock ordering.                       |
+| TD-04 | Ledger representation                     | Signed available and held deltas in immutable records.                                  |
+| TD-05 | Platform accounting                       | Immutable PaymentFinancialRecord; no artificial platform wallet.                        |
+| TD-06 | Idempotency                               | Initiating-actor-scoped key and canonical request fingerprint.                          |
+| TD-07 | Idempotency response semantics            | Confirm retention duration and handling of repeated in-progress requests.               |
+| TD-08 | Callback authentication and deduplication | Confirm exact mock callback contract and event identifiers.                             |
+| TD-09 | Dispatch recovery                         | Stable biller references, durable dispatch records and safe status queries.             |
+| TD-10 | Unknown retry intervals                   | Propose absolute offsets of 1, 5 and 15 minutes.                                        |
+| TD-11 | Notification retry intervals              | Three retries for all channels; timing and acknowledgement semantics require approval.  |
+| TD-12 | Message templates                         | Configuration-based templates with persisted rendered messages.                         |
+| TD-13 | Biller error normalization                | Define stable reason codes and safe customer-facing messages inside Biller Integration. |
+| TD-14 | Asynchronous infrastructure               | Internal events and PostgreSQL outbox initially; support Phase 2 evolution.             |
+| TD-15 | Settlement authority                      | Define when settlement evidence conclusively establishes non-payment.                   |
+| TD-16 | Database schema                           | Review 22 core candidate tables and two proposed additions.                             |
+| TD-17 | Performance methodology                   | Agree on workload mix, accepted versus completed throughput and test environment.       |
+| TD-18 | Manual versus automatic blocks            | Store separately so automatic expiry cannot remove a manual block.                      |
+| TD-19 | Pattern implementation                    | Preserve all six selected patterns with justified responsibilities.                     |
+| TD-20 | Notification destinations                 | Confirm simulated SMS, email and push recipient data requirements.                      |
+
+### **9.4 Revision verification summary**
+
+| Verification criterion from Lab 2 | Revision result                                                                            |
+| --------------------------------- | ------------------------------------------------------------------------------------------ |
+| Correctness                       | Notification scope, accounting and refusal-reason handling corrected.                      |
+| Completeness                      | FR-27 request-review capability restored provisionally.                                    |
+| Consistency                       | Payment references, domain relationships and persistence aligned.                          |
+| Simplicity                        | No fake platform user, unnecessary business module or full accounting platform introduced. |
+| Traceability                      | All affected requirements retain their original priorities and diagram mappings.           |
+| Testability                       | NFR targets, preliminary evidence and full operational measurement requirements separated. |
+
+This revision represents a genuine human-reviewed correction of the initial AI-generated design, consistent with Lab 2's iterative refinement methodology and Lab 5's requirement to review and correct design artifacts.&#x20;
+
+Lab 2(1).pdf
+
+Lab 5(1).pdf
+
+
+
+**Suggested prompt-log verdict:** Fixed — the initial AI-generated foundation contained six identified issues involving requirements completeness, financial accounting consistency, domain-to-database mapping, NFR measurement interpretation, optional refund-request scope and failure-reason propagation. The targeted follow-up prompt corrected their design treatment without changing the official payment lifecycle.
+
+**Final status: Revised design foundation awaiting human review.**
+
+No PlantUML diagrams, implementation code, requirements modifications or repository changes have been generated.
+~~~~
 
 </details>
 
@@ -654,24 +4007,972 @@ This is a recovered summary of the actual correction request, not its verbatim t
 - **Associated files** `docs/design/01-use-case.puml`.
 
 <details>
-<summary>Actual prompt — unavailable in full (recovered summary)</summary>
+<summary>Actual prompt</summary>
 
-**Availability:** The complete verbatim original prompt could not be recovered.
+~~~~text
+**1. Context / Role**
 
-The recovered requirements of the original interaction were:
 
-- Generate a PlantUML use-case diagram.
-- Use the accepted Design Foundation Revision 2.
-- Represent external actors and the PayLink system boundary.
-- Preserve coverage of FR-1 through FR-28.
-- Represent the required ElectroCo, AquaCo and TopUpNet billers.
-- Preserve automatic failed-payment refunds.
-- Keep FR-27 provisional.
-- Represent asynchronous TopUpNet behavior.
-- Apply formal UML relationships correctly.
-- Return only the requested PlantUML source.
 
-The above is a summary of the original interaction, not a fabricated replacement prompt.
+You are a software architect assisting with the Phase 1 Design Pack for PayLink, a bill-payment and digital wallet backend.
+
+
+
+I have reviewed your revised design foundation and accept it as the working baseline for diagram generation. Decisions explicitly marked as provisional or unresolved must retain that status.
+
+
+
+We will now generate the first of the six required diagrams using the UML principles from Lab 1, the structured prompting approach from Lab 2, and the augmented design methodology from Lab 5.
+
+
+
+**2. Task**
+
+
+
+Generate a complete UML use-case diagram for PayLink using PlantUML.
+
+
+
+The diagram must represent the system boundary, external actors, their interactions with PayLink, and the functionality described in the project requirements.
+
+
+
+**3. Input**
+
+
+
+Use:
+
+- The attached official PayLink student brief.
+- requirements.md, including FR-1 through FR-28 and their acceptance criteria.
+- The team alignment document.
+- Your initial design foundation and the corrected Revision 2 foundation.
+- The UML and prompt engineering guidelines in the attached labs.
+
+Consider the following human actors:
+
+- Customer.
+- Agent.
+- Administrator.
+- Support Employee.
+
+Consider the following external system actors:
+
+- Biller, with ElectroCo, AquaCo and TopUpNet as specialized actors where appropriate.
+- Mock Notification Provider.
+
+NetCo is optional and should not be presented as a required integration.
+
+
+
+Operations, finance, compliance and security responsibilities must be represented where relevant without silently introducing or approving new authorization roles.
+
+
+
+**4. Constraints**
+
+- Use formal UML use-case notation and valid PlantUML syntax.
+- Place all PayLink use cases inside a clearly named PayLink system boundary.
+- Place external actors outside the system boundary.
+- Cover all mandatory functional requirements and represent Should and Could requirements according to their priorities.
+- Include customer registration, authentication, verification, wallet management, simulated wallet top-up, biller selection, bill inquiry, fee review, payment confirmation, payment processing, transaction history, agent-assisted payments, commissions, administrative configuration, customer support, notifications, auditing and reconciliation.
+- Distinguish simulated wallet top-ups from mobile top-up payments through TopUpNet.
+- Represent asynchronous TopUpNet callbacks appropriately.
+- Represent automatic failed-payment refunds without requiring customer or support approval.
+- Preserve the distinction between automatic failed-payment refunds and the provisional FR-27 completed-payment refund-request workflow.
+- Mark FR-27 request submission and support review as provisional Could functionality. Do not represent financial execution of completed-payment refunds.
+- Do not treat Payment Service, Wallet Service, PostgreSQL, Ledger, Fraud Checker, Retry Scheduler or other internal components as external actors.
+- Do not represent payment states as actors or standalone user goals.
+- Do not create a separate use case for every internal method, database operation or implementation detail. Internal functional requirements may be represented through included behavior, constraints, notes or traceability documentation.
+- Use associations, actor generalization, <\<include>> and <\<extend>> relationships only when their UML semantics are appropriate.
+- An <\<include>> relationship must represent mandatory reused behavior.
+- An <\<extend>> relationship must represent conditional additional behavior at an appropriate extension point.
+- Do not use <\<include>> or <\<extend>> merely to represent chronological order.
+- If a bill inquiry is completed before payment confirmation, represent that relationship accurately instead of implying that every confirmed payment automatically performs another inquiry.
+- Preserve the original payment lifecycle and monetary safety rules.
+- Do not introduce new functional requirements or silently resolve remaining business ambiguities.
+- Group related use cases into logical packages where helpful, while maintaining one PayLink system boundary.
+- Keep the diagram readable, professional and suitable for undergraduate software architecture documentation.
+- Avoid unnecessary colors, decorative elements and excessive relationships.
+
+**5. Expected Output**
+
+
+
+Return one complete PlantUML source code block containing the use-case diagram, beginning with @startuml and ending with @enduml.
+
+
+
+The target filename is:
+
+
+
+/docs/design/01-use-case.puml
+
+
+
+Include appropriate PlantUML comments identifying the functional requirements associated with the use cases and explaining any important provisional assumptions.
+
+
+
+Ensure that FR-1 through FR-28 can be traced to the diagram's use cases, included behavior or documented constraints without forcing every internal requirement into a separate use case.
+
+
+
+Before returning the source code, review the diagram for:
+
+- Correct actor placement.
+- Appropriate system boundaries.
+- Correct UML relationship semantics and arrow directions.
+- Functional requirement coverage.
+- Consistency with the revised design foundation.
+- Readability.
+- PlantUML syntax.
+
+Return only the PlantUML source code. Do not generate any other diagrams, screenshots, backend implementation code or repository changes.
+~~~~
+
+</details>
+
+<details>
+<summary>Complete AI response</summary>
+
+~~~~text
+@startuml
+
+' ============================================================
+' PayLink - Phase 1 Design Pack
+' File: /docs/design/01-use-case.puml
+' Diagram: UML Use-Case Diagram
+' Baseline: Human-reviewed Design Foundation, Revision 2
+'
+' Sources:
+' - PayLink Year Work Project - Student Brief, Sections 2 and 3
+' - requirements.md, FR-1 through FR-28
+' - PayLink_Phase1_Team_Alignment.md
+' - Lab 1: OOP and UML Revision
+' - Lab 2: Prompt Engineering
+' - Lab 5: Augmented Design using Prompts
+'
+' Priority convention:
+' [Must]   = Mandatory functional requirement
+' [Should] = Recommended functional requirement
+' [Could]  = Optional functional requirement
+'
+' Authentication is derived from the official brief Section 2.2.
+' Provisional decisions do not represent approved business rules.
+' ============================================================
+
+title PayLink - Use-Case Diagram
+
+left to right direction
+
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontSize 12
+
+' ============================================================
+' External Human Actors
+' ============================================================
+
+actor Customer as Customer
+actor Agent as Agent
+actor Administrator as Admin
+actor "Support Employee" as Support
+
+' Operations, finance, compliance and security responsibilities
+' are represented through administrative and support use cases.
+' Separate authorization roles have not been approved.
+
+' ============================================================
+' External System Actors
+' ============================================================
+
+actor Biller as Biller
+actor ElectroCo as ElectroCo
+actor AquaCo as AquaCo
+actor TopUpNet as TopUpNet
+
+actor "Mock Notification\nProvider" as NotificationProvider
+
+' Actor generalization:
+' The specialized billers inherit the common Biller interactions.
+
+Biller <|-- ElectroCo
+Biller <|-- AquaCo
+Biller <|-- TopUpNet
+
+' NetCo is an optional integration and is deliberately excluded
+' from the required external actor baseline.
+
+' ============================================================
+' PayLink System Boundary
+' ============================================================
+
+rectangle "PayLink System" {
+
+    ' ========================================================
+    ' 1. Accounts and Wallet Management
+    ' ========================================================
+
+    package "Accounts and Wallet Management" {
+
+        ' FR-1 [Must]
+        usecase "Register Customer\n[Must]" as UC_Register
+
+        ' Official brief Section 2.2 - Login and account identification
+        usecase "Authenticate User" as UC_Login
+
+        ' FR-2 [Should]
+        usecase "Request Verification\nUpgrade [Should]" as UC_Verification
+
+        ' FR-3 [Must]
+        usecase "View Available and\nHeld Wallet Balances\n[Must]" as UC_Balance
+
+        ' FR-3 [Must]
+        usecase "View Wallet\nTransaction History\n[Must]" as UC_WalletHistory
+
+        ' FR-4 [Must]
+        usecase "Fund Wallet Using\nSimulated Card\n[Must]" as UC_CardTopUp
+
+        ' FR-4 [Must]
+        usecase "Fund Customer Wallet\nThrough Agent Cash Deposit\n[Must]" as UC_CashDeposit
+
+        note bottom of UC_Verification
+            Basic accounts may request
+            an upgrade to Verified.
+
+            Verification evidence and the
+            approving role remain unresolved.
+        end note
+
+        note bottom of UC_CashDeposit
+            Wallet funding is simulated.
+
+            Real payment gateways and
+            actual money transfers are
+            outside the project scope.
+        end note
+    }
+
+    ' ========================================================
+    ' 2. Biller Catalog, Inquiry and Payment Processing
+    ' ========================================================
+
+    package "Bill Inquiry and Payment Processing" {
+
+        ' FR-7 [Must]
+        usecase "Browse and Select\nBiller Services [Must]" as UC_BrowseBillers
+
+        ' FR-8, FR-15, FR-16 [Must]
+        usecase "Inquire and Review\nAmount, Fee and Total\n[Must]" as UC_Inquiry
+
+        ' FR-9, FR-10, FR-11, FR-12,
+        ' FR-15, FR-18 [Must]
+        ' FR-19 [Should]
+        usecase "Confirm and Pay Bill\nor Mobile Top-up\nFrom Wallet [Must]" as UC_Pay
+
+        ' FR-17 [Should]
+        usecase "Pay on Behalf\nof Customer [Should]" as UC_AgentPayment
+
+        ' FR-9, FR-11, FR-12,
+        ' FR-13, FR-14, FR-15 [Must]
+        usecase "Resolve Payment\nOutcome [Must]" as UC_Outcome
+
+        ' FR-11, FR-12 [Must]
+        usecase "Automatically Refund\nFailed Payment [Must]" as UC_FailedRefund
+
+        ' FR-9 - Customer retrieves the current payment result
+        ' Supports FR-13 for payments with Unknown outcomes.
+        usecase "View Payment Status" as UC_PaymentStatus
+
+        ' FR-17:
+        ' Agent-assisted payment necessarily reuses the common
+        ' payment-confirmation and wallet-payment behavior.
+        ' The same financial checks and lifecycle apply.
+
+        UC_AgentPayment ..> UC_Pay : <<include>>
+
+        ' FR-11, FR-12:
+        ' Automatic hold release is conditional behavior.
+        ' It extends outcome resolution only when failure
+        ' has been definitively established.
+        '
+        ' Extension direction: extending use case -> base use case.
+
+        UC_FailedRefund ..> UC_Outcome : <<extend>>\n[Confirmed failure]
+
+        note top of UC_Inquiry
+            FR-8, FR-16:
+            Review bill amount, applicable
+            service fee and total before
+            confirming payment.
+
+            A mobile top-up quote is proposed
+            for TopUpNet; its exact inquiry
+            contract remains unresolved.
+        end note
+
+        note bottom of UC_Pay
+            FR-5, FR-10, FR-11, FR-12,
+            FR-18, FR-19, FR-25:
+
+            Preconditions:
+            - Authenticated and authorized requester
+            - Previously reviewed valid inquiry or quote
+
+            Financial constraints:
+            - Enforce idempotency and payment limits
+            - Check blocked accounts and available funds
+            - Apply velocity rule (Should)
+            - Hold funds before contacting the biller
+            - Use exact-decimal calculations
+            - Record immutable ledger and audit entries
+            - Prevent concurrent overspending
+            - Recognize fee income only on completion
+
+            The official payment lifecycle applies.
+        end note
+
+        note bottom of UC_AgentPayment
+            FR-17:
+            Credit 40% of the service fee
+            to the agent wallet only when
+            the payment completes.
+
+            Record the commission expense
+            and wallet ledger credit atomically.
+
+            The paying wallet and customer
+            authorization policy remain open.
+        end note
+
+        note right of UC_Outcome
+            FR-11, FR-13, FR-14:
+
+            Extension point:
+            confirmed failure
+
+            Handle synchronous biller responses,
+            asynchronous TopUpNet callbacks,
+            status queries and authoritative
+            reconciliation outcomes.
+
+            TopUpNet acceptance is not success.
+            Duplicate callbacks are ignored
+            and logged.
+
+            A timeout produces Unknown.
+            Retain held funds and re-query
+            after 1, 5 and 15 minutes.
+
+            After three unresolved queries,
+            await reconciliation.
+        end note
+
+        note bottom of UC_FailedRefund
+            Confirmed failure is required.
+
+            Release the existing hold once
+            and record the ledger movement.
+
+            Failed transitions to Refunded.
+
+            Never automatically refund Unknown.
+            No customer or support approval
+            is required.
+        end note
+
+        ' Inquiry and payment confirmation are deliberately
+        ' separate use cases.
+        '
+        ' There is no include relationship from UC_Pay to
+        ' UC_Inquiry because a previously reviewed inquiry
+        ' is a precondition, not an inquiry that must be
+        ' repeated during every payment confirmation.
+        '
+        ' Outcome resolution may occur during synchronous
+        ' payment processing or later through an independent
+        ' asynchronous interaction.
+        '
+        ' No include relationship is imposed between UC_Pay
+        ' and UC_Outcome because rejected payments need not
+        ' contact a biller and delayed outcomes may arrive
+        ' after the original payment request has returned.
+        '
+        ' Wallet funding (FR-4) is distinct from a mobile
+        ' top-up payment through TopUpNet (FR-9, FR-15).
+    }
+
+    ' ========================================================
+    ' 3. Administration
+    ' ========================================================
+
+    package "Administration" {
+
+        ' FR-6 [Must]
+        usecase "Manage Billers\nand Services [Must]" as UC_ManageBillers
+
+        ' FR-16 [Must]
+        ' FR-24 [Should]
+        usecase "Configure Fees, Promotions\nand Payment Limits\n[Should]" as UC_Configuration
+
+        ' FR-28 [Could]
+        usecase "View Daily Payment and\nFinancial Totals [Could]" as UC_DailyTotals
+
+        note bottom of UC_ManageBillers
+            Add, edit and disable
+            billers and services.
+
+            Disabling a provider does not
+            remove historical records or
+            prevent pending outcome resolution.
+        end note
+
+        note bottom of UC_Configuration
+            Business rules are configurable.
+
+            FR-24 permits fee and limit
+            changes without redeployment.
+
+            FR-16 fee calculation and
+            promotion behavior remain Must.
+
+            Configuration changes are audited.
+        end note
+
+        ' FR-28:
+        ' Daily totals include payment counts, gross service
+        ' fees earned, commissions paid and failures per biller.
+        '
+        ' Net fee income is derived from gross fee income
+        ' minus commission expenses.
+        '
+        ' Reporting timezone and failure-count semantics
+        ' remain unresolved.
+    }
+
+    ' ========================================================
+    ' 4. Customer Support and Optional Refund Requests
+    ' ========================================================
+
+    package "Customer Support" {
+
+        ' FR-20 [Must]
+        usecase "Search Payments and\nView Full History [Must]" as UC_SearchPayment
+
+        ' FR-21 [Should]
+        usecase "Block or Unblock\nCustomer Account [Should]" as UC_BlockAccount
+
+        ' FR-27 [Could] - Provisional
+        usecase "Submit Refund Request\nfor Completed Payment\n[Could - Provisional]" as UC_RequestRefund
+
+        ' FR-27 [Could] - Provisional
+        usecase "Review Refund Request\n[Could - Provisional]" as UC_ReviewRefund
+
+        note bottom of UC_SearchPayment
+            FR-20:
+            Retrieve payment by reference,
+            including amounts, status,
+            lifecycle history, biller outcomes
+            and relevant failure reasons.
+
+            Authorized investigation may
+            access associated audit information.
+        end note
+
+        note bottom of UC_BlockAccount
+            Manual account blocking is distinct
+            from automatic velocity blocking.
+
+            Support actions must be audited.
+        end note
+
+        note bottom of UC_ReviewRefund
+            FR-27 is provisional Could functionality.
+
+            Support may approve or reject
+            a recorded refund request.
+
+            Approval does not execute
+            a financial refund.
+
+            The original payment remains Completed.
+            Request decisions are audited.
+        end note
+
+        ' FR-27 is independent of automatic failed-payment
+        ' refunds under FR-11 and FR-12.
+        '
+        ' Submission and review are separate user goals.
+        ' Neither includes nor extends the other merely
+        ' because review occurs after submission.
+        '
+        ' No completed-payment financial refund use case
+        ' is introduced.
+        '
+        ' No Completed -> Refunded transition is permitted.
+    }
+
+    ' ========================================================
+    ' 5. Notifications
+    ' ========================================================
+
+    package "Notifications" {
+
+        ' FR-22 [Must]
+        ' FR-23 [Should]
+        usecase "Deliver Payment Outcome\nNotifications [Must]" as UC_Notifications
+
+        note bottom of UC_Notifications
+            FR-22:
+            Send SMS and push notifications
+            on confirmed completion or failure.
+
+            Support SMS, email and push
+            with channel-specific templates.
+
+            Failure messages include a clear,
+            customer-facing refusal reason.
+
+            FR-23 (Should):
+            Retry unsuccessful delivery
+            three times, then mark Undelivered.
+
+            Notification failure never reverses
+            a financial transaction.
+        end note
+
+        ' Official brief Section 3.1 requires all three
+        ' notification channels and message templates.
+        '
+        ' FR-22 specifically requires SMS and push for
+        ' payment completion and failure.
+        '
+        ' Email delivery triggers remain unresolved.
+        '
+        ' Notification retries apply to all three channels
+        ' according to requirements.md FR-23 acceptance criteria.
+        ' Retry intervals remain subject to approval.
+        '
+        ' Unknown payments must not generate definitive
+        ' success or failure notifications.
+        '
+        ' Notifications are asynchronous consequences of
+        ' committed payment outcomes, not mandatory synchronous
+        ' steps inside every payment request.
+    }
+
+    ' ========================================================
+    ' 6. Reconciliation
+    ' ========================================================
+
+    package "Reconciliation" {
+
+        ' FR-26 [Should]
+        usecase "Reconcile Daily\nBiller Settlements\n[Should]" as UC_Reconcile
+
+        ' FR-26 [Should]
+        usecase "View Reconciliation\nReports and Discrepancies\n[Should]" as UC_ReconciliationReport
+
+        note bottom of UC_Reconcile
+            Compare PayLink payment records
+            with biller settlement information.
+
+            Flag missing or inconsistent records.
+
+            Authoritative evidence may resolve
+            Unknown payments according to the
+            official payment lifecycle.
+
+            Never silently change a final state.
+        end note
+
+        ' Reconciliation is scheduled internally.
+        ' No external Scheduler actor is introduced.
+        '
+        ' Support reviews discrepancies. Administrative
+        ' access remains subject to approved permissions.
+        '
+        ' Settlement reports are independent of optional
+        ' NetCo daily CSV payment integration.
+    }
+
+    ' ========================================================
+    ' 7. Cross-Cutting Audit Requirements
+    ' ========================================================
+
+    ' FR-25 [Must]
+    ' Audit recording is a mandatory internal responsibility,
+    ' not an independent user goal or external actor.
+    '
+    ' Represent it as a system-wide constraint rather than
+    ' adding include relationships to every financial and
+    ' administrative use case.
+
+    note "System-wide audit constraint [Must - FR-25]\n\nEvery money movement and administrative action\nmust be recorded with who, when and why.\n\nWallet movements, realized fee income,\ncommission expenses and support decisions\nmust remain traceable." as AuditConstraint
+
+    AuditConstraint .. UC_SearchPayment
+}
+
+' ============================================================
+' Customer Associations
+' ============================================================
+
+Customer -right- UC_Register
+Customer -right- UC_Login
+Customer -right- UC_Verification
+Customer -right- UC_Balance
+Customer -right- UC_WalletHistory
+Customer -right- UC_CardTopUp
+Customer -right- UC_CashDeposit
+
+Customer -right- UC_BrowseBillers
+Customer -right- UC_Inquiry
+Customer -right- UC_Pay
+Customer -right- UC_PaymentStatus
+
+Customer -right- UC_RequestRefund
+Customer -right- UC_Notifications
+
+' ============================================================
+' Agent Associations
+' ============================================================
+
+Agent -right- UC_Login
+Agent -right- UC_Balance
+Agent -right- UC_WalletHistory
+Agent -right- UC_CashDeposit
+
+Agent -right- UC_BrowseBillers
+Agent -right- UC_Inquiry
+Agent -right- UC_AgentPayment
+Agent -right- UC_PaymentStatus
+
+' Agent cash deposits credit the identified customer wallet.
+' Agent-assisted payments require an authorized agent.
+' Commission credit is automatic conditional payment behavior,
+' not a separate request initiated by the agent.
+
+' ============================================================
+' Administrator Associations
+' ============================================================
+
+Admin -right- UC_Login
+Admin -right- UC_ManageBillers
+Admin -right- UC_Configuration
+Admin -right- UC_DailyTotals
+Admin -right- UC_ReconciliationReport
+
+' Administrator reconciliation-report access is proposed
+' and remains subject to the final authorization policy.
+
+' ============================================================
+' Support Employee Associations
+' ============================================================
+
+Support -right- UC_Login
+Support -right- UC_SearchPayment
+Support -right- UC_BlockAccount
+Support -right- UC_ReviewRefund
+Support -right- UC_ReconciliationReport
+
+' Support approval applies only to provisional FR-27 requests.
+' Support does not authorize automatic failed-payment refunds.
+
+' ============================================================
+' External Biller Associations
+' ============================================================
+
+' ElectroCo and AquaCo provide live bill inquiries.
+' TopUpNet's precise quote/inquiry contract remains unresolved.
+
+UC_Inquiry -right- ElectroCo
+UC_Inquiry -right- AquaCo
+
+' Common biller interactions inherited by all required billers.
+
+UC_Pay -right- Biller
+UC_Outcome -right- Biller : response / status query
+UC_Reconcile -right- Biller : settlement information
+
+' TopUpNet additionally participates in asynchronous
+' outcome resolution by calling PayLink's callback interface.
+
+UC_Outcome -right- TopUpNet : asynchronous callback
+
+' ============================================================
+' External Notification Provider Association
+' ============================================================
+
+UC_Notifications -right- NotificationProvider
+
+' The mock provider represents SMS, email and push delivery.
+' It is external to PayLink's Notifications module.
+
+' ============================================================
+' Complete Functional Requirement Traceability
+' ============================================================
+'
+' FR-1  [Must]   UC_Register
+'                Customer registration with Basic verification.
+'
+' FR-2  [Should] UC_Verification
+'                Verification upgrade; approval policy unresolved.
+'
+' FR-3  [Must]   UC_Balance, UC_WalletHistory
+'                Separate available and held wallet balances.
+'
+' FR-4  [Must]   UC_CardTopUp, UC_CashDeposit
+'                Simulated card and agent cash wallet funding.
+'
+' FR-5  [Must]   UC_CardTopUp, UC_CashDeposit, UC_Pay,
+'                UC_Outcome, UC_FailedRefund, UC_AgentPayment
+'                Immutable ledger entries for every wallet
+'                balance movement. Balances derive from ledger.
+'
+' FR-6  [Must]   UC_ManageBillers
+'                Add, edit and disable billers and services.
+'
+' FR-7  [Must]   UC_BrowseBillers
+'                Active services and required input fields.
+'
+' FR-8  [Must]   UC_Inquiry
+'                Review bill amount, fee and total before payment.
+'
+' FR-9  [Must]   UC_Pay, UC_Outcome, UC_PaymentStatus
+'                Confirm and process wallet-funded payments.
+'
+' FR-10 [Must]   UC_Pay
+'                Repeated idempotent requests return the
+'                original payment result without duplicate charges.
+'
+' FR-11 [Must]   UC_Pay, UC_Outcome, UC_FailedRefund
+'                Official eight-state, nine-transition lifecycle.
+'
+' FR-12 [Must]   UC_Pay, UC_Outcome, UC_FailedRefund
+'                Hold before dispatch, capture on success,
+'                release on confirmed failure.
+'
+' FR-13 [Must]   UC_Outcome, UC_PaymentStatus, UC_Reconcile
+'                Unknown outcome, status queries and reconciliation.
+'
+' FR-14 [Must]   UC_Outcome
+'                TopUpNet asynchronous callbacks.
+'                Duplicate callbacks ignored and logged.
+'
+' FR-15 [Must]   Biller, ElectroCo, AquaCo, TopUpNet,
+'                UC_Inquiry, UC_Pay, UC_Outcome
+'                Required provider integration contracts.
+'
+' FR-16 [Must]   UC_Inquiry, UC_Pay, UC_Configuration
+'                Fixed, percentage, tiered and promotional fees.
+'                Runtime administrative editing remains Should.
+'
+' FR-17 [Should] UC_AgentPayment, UC_Pay, UC_Outcome
+'                Agent-assisted payment and commission on completion.
+'
+' FR-18 [Must]   UC_Pay
+'                Enforce single-payment and daily limits.
+'                Return a clear rejection reason.
+'
+' FR-19 [Should] UC_Pay
+'                More than five payments within sixty seconds
+'                triggers a ten-minute account block.
+'                Exact counting policy remains unresolved.
+'
+' FR-20 [Must]   UC_SearchPayment
+'                Search by reference and inspect complete history.
+'
+' FR-21 [Should] UC_BlockAccount
+'                Authorized support blocks and unblocks accounts.
+'
+' FR-22 [Must]   UC_Notifications
+'                SMS and push on confirmed completion and failure.
+'                Preserve appropriate customer-facing refusal reasons.
+'
+' FR-23 [Should] UC_Notifications
+'                Three delivery retries, then Undelivered.
+'
+' FR-24 [Should] UC_Configuration
+'                Edit fees and limits without redeployment.
+'
+' FR-25 [Must]   AuditConstraint
+'                Audit every money movement and administrative action.
+'
+' FR-26 [Should] UC_Reconcile, UC_ReconciliationReport
+'                Daily settlement comparison and discrepancy reports.
+'
+' FR-27 [Could]  UC_RequestRefund, UC_ReviewRefund
+'                Provisional completed-payment refund request
+'                submission and review only.
+'                Financial execution remains unresolved.
+'
+' FR-28 [Could]  UC_DailyTotals
+'                Daily payments, fees, commissions and failures.
+'
+' ============================================================
+' Mandatory Business Rules and Design Constraints
+' ============================================================
+'
+' BR-01: Basic daily limit    = 5,000 EGP.
+'        Verified daily limit = 30,000 EGP.
+'
+' BR-02: Single-payment minimum = 5 EGP.
+'        Single-payment maximum = 10,000 EGP.
+'
+' BR-03: Electricity and water fee = 2.50 EGP.
+'
+' BR-04: Mobile top-up fee = 1.5%, minimum 1 EGP.
+'
+' BR-05: Internet fee = 2 EGP up to and including 200 EGP,
+'        otherwise 4 EGP.
+'
+' BR-06: Configurable zero-fee promotional period.
+'
+' BR-07: Agent commission = 40% of applicable service fee,
+'        credited only after successful payment completion.
+'
+' BR-08: More than five payments in sixty seconds causes
+'        a ten-minute account block.
+'
+' BR-09: Live biller request timeout = ten seconds.
+'
+' BR-10: Unknown payment status queries after one, five
+'        and fifteen minutes; then await reconciliation.
+'        Do not blindly resubmit the original payment.
+'
+' BR-11: Three notification retries, then Undelivered.
+'
+' BR-12: All monetary calculations use exact decimals.
+'
+' BR-13: Release held funds only after confirmed failure.
+'
+' BR-14: Business-rule values are configurable.
+'
+' Financial safeguards:
+' - Immutable wallet ledger entries.
+' - Exactly one hold per qualifying payment.
+' - Atomic financial operations.
+' - PostgreSQL row locking and concurrency safety.
+' - No duplicate charges, captures, releases or commissions.
+' - Separate immutable PaymentFinancialRecord for realized
+'   platform fee income and agent commission expense.
+'
+' ============================================================
+' Official Payment Lifecycle - Reference Constraint
+' ============================================================
+'
+' Initiated    -> FundsHeld
+' Initiated    -> Rejected
+' FundsHeld    -> SentToBiller
+' SentToBiller -> Completed
+' SentToBiller -> Failed
+' SentToBiller -> Unknown
+' Unknown      -> Completed
+' Unknown      -> Failed
+' Failed       -> Refunded
+'
+' Final states: Completed, Rejected, Refunded.
+'
+' No additional states or transitions are permitted.
+' Payment states are not actors or independent user goals.
+'
+' ============================================================
+' Non-Functional Requirement Traceability
+' ============================================================
+'
+' NFR-1 Correctness:
+' UC_Pay, UC_Outcome, UC_FailedRefund, UC_CardTopUp,
+' UC_CashDeposit and UC_AgentPayment.
+' Zero double charges and zero negative wallet balances.
+'
+' NFR-2 Performance:
+' UC_Pay and required biller interactions.
+' 100 payments per second sustained for one minute.
+'
+' NFR-3 Resilience:
+' Independent biller interactions and notification delivery.
+' A biller outage must not stop other billers.
+'
+' NFR-4 Modifiability:
+' Generalized Biller actor and provider-specific integrations.
+' Adding a supported biller must affect only the Biller
+' Integration module and configuration.
+'
+' NFR-5 Auditability:
+' AuditConstraint and financial/administrative use cases.
+' 100% of money movements include who, when and why.
+'
+' NFR-6 Testability:
+' Cross-cutting requirement for testable business behavior.
+' At least 70% domain line coverage under Section 3.3;
+' above 70% for the final deliverable.
+'
+' These are design targets, not measured results.
+' Phase 1 measurement expectations require instructor
+' clarification because Sections 3.3 and 4 differ.
+'
+' ============================================================
+' Important Unresolved or Provisional Decisions
+' ============================================================
+'
+' - Completed-payment financial refund execution.
+' - FR-27 request eligibility and repeated-request policy.
+' - Agent-assisted payment funding wallet and authorization.
+' - Verification evidence and approving role.
+' - Payment limit basis: principal or total including fee.
+' - Daily limit timezone and counted payment states.
+' - Velocity rule counting policy.
+' - Promotion overlap policy.
+' - Monetary rounding mode.
+' - Inquiry validity, reuse and partial-payment policies.
+' - TopUpNet quote contract and final-callback deadline.
+' - Absolute versus successive payment retry intervals.
+' - Dispatch recovery when a FundsHeld payment cannot be sent.
+' - Callback authentication and event identifier contracts.
+' - Idempotency key retention and response replay semantics.
+' - Email notification triggers and notification retry timing.
+' - Additional notification following hold release.
+' - Authoritative settlement evidence requirements.
+' - Administrative and support permissions.
+' - Daily financial reporting semantics.
+'
+' None of these decisions is silently approved by this diagram.
+'
+' ============================================================
+' Static Design Review
+' ============================================================
+'
+' [Checked] All external actors are outside the system boundary.
+' [Checked] All use cases are inside one PayLink system boundary.
+' [Checked] Internal services and databases are not actors.
+' [Checked] Actor generalization points toward the parent Biller.
+' [Checked] Include points toward mandatory reused behavior.
+' [Checked] Extend points toward the base outcome use case.
+' [Checked] Confirmed failure is the refund extension condition.
+' [Checked] Inquiry and confirmation are not linked by a
+'           chronological include or extend relationship.
+' [Checked] FR-1 through FR-28 retain their original priorities.
+' [Checked] Simulated wallet funding and mobile top-up are distinct.
+' [Checked] Automatic failed-payment refunds require no approval.
+' [Checked] FR-27 remains provisional and has no financial execution.
+' [Checked] TopUpNet acceptance does not imply payment completion.
+' [Checked] All three notification channels are supported.
+' [Checked] Customer-facing failure reasons are preserved.
+' [Checked] Official payment lifecycle remains unchanged.
+' [Checked] NetCo is not presented as mandatory.
+' [Checked] PlantUML syntax reviewed statically.
+'
+' Rendering and visual inspection remain necessary before
+' accepting and committing this source file, as required
+' by the augmented design methodology in Lab 5.
+'
+' ============================================================
+
+@enduml
+~~~~
 
 </details>
 
@@ -778,6 +5079,380 @@ Before returning the code, verify the actor associations, system boundary, UML r
 The revised diagram must be significantly cleaner and easier to understand while preserving its functional completeness.
 
 Do not claim that the diagram has been rendered or tested unless rendering or testing has actually been performed.
+~~~~
+
+</details>
+
+<details>
+<summary>Complete AI response</summary>
+
+~~~~text
+@startuml
+
+' PayLink - Phase 1 Design Pack
+' File: /docs/design/01-use-case.puml
+' Diagram: Use-Case Diagram (Revised)
+' Baseline: Human-reviewed Design Foundation, Revision 2
+' Sources: Official Student Brief, requirements.md, Team Alignment
+' UML guidance: Labs 1, 2 and 5
+
+title PayLink - Use-Case Diagram
+
+left to right direction
+
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontSize 12
+
+' ==================== Human Actors ====================
+
+actor Customer as Customer
+actor Agent as Agent
+actor Administrator as Admin
+actor "Support Employee" as Support
+
+' ==================== System Boundary ====================
+
+rectangle "PayLink System" {
+
+    package "Accounts and Wallet" {
+
+        usecase "Register Customer" as UC_Register
+        usecase "Authenticate User" as UC_Login
+        usecase "Upgrade Account to\nVerified [Should]" as UC_Verification
+        usecase "View Available and\nHeld Wallet Balances" as UC_Balance
+        usecase "View Wallet\nTransaction History" as UC_History
+        usecase "Fund Wallet Using\nSimulated Card" as UC_CardTopUp
+        usecase "Fund Customer Wallet\nThrough Agent Cash Deposit" as UC_CashDeposit
+
+        note bottom of UC_Verification
+            Successful approval upgrades
+            the account to Verified.
+            Verification evidence and
+            approving role remain unresolved.
+        end note
+    }
+
+    package "Bill Inquiry and Payment Processing" {
+
+        usecase "Browse Biller Services\nand Required Inputs" as UC_Browse
+        usecase "Inquire and Review\nBill Amount, Fee and Total" as UC_Inquiry
+        usecase "Confirm and Pay Bill or\nMobile Top-up From Wallet" as UC_Pay
+        usecase "Pay on Behalf of\nCustomer [Should]" as UC_AgentPay
+        usecase "View Payment Status" as UC_Status
+
+        usecase "Resolve Payment Outcome" as UC_Outcome
+        usecase "Process Asynchronous\nPayment Callback" as UC_Callback
+        usecase "Automatically Refund\nFailed Payment (Release Hold)" as UC_FailedRefund
+
+        ' Agent-assisted payments reuse mandatory payment behavior.
+        UC_AgentPay ..> UC_Pay : <<include>>
+
+        ' Automatic hold release occurs only on confirmed failure.
+        UC_FailedRefund ..> UC_Outcome : <<extend>>\n[Confirmed failure]
+        UC_FailedRefund ..> UC_Callback : <<extend>>\n[New confirmed failure]
+
+        note bottom of UC_Pay
+            Preconditions:
+            Authenticated, authorized requester
+            and previously reviewed inquiry or quote.
+
+            Enforce payment limits, idempotency,
+            fraud checks and fund reservation.
+        end note
+
+        note bottom of UC_Outcome
+            Extension point: confirmed failure.
+
+            Timeout results in Unknown.
+            Retain funds, re-query status,
+            then await reconciliation.
+
+            Never refund Unknown automatically.
+        end note
+
+        note bottom of UC_Callback
+            Extension point: new confirmed failure.
+
+            TopUpNet acceptance is not completion.
+            Duplicate callbacks are ignored
+            and logged.
+        end note
+
+        ' FR-17: Credit 40% of the applicable service fee
+        ' to the agent wallet only on successful completion.
+        ' Agent funding wallet and authorization remain unresolved.
+
+        ' Inquiry and confirmation are separate use cases.
+        ' Payment requires a previously reviewed inquiry or quote,
+        ' not a mandatory repetition of the inquiry operation.
+
+        ' Failed-payment refunds are automatic and mandatory
+        ' when failure is confirmed. No approval is required.
+
+        ' Mobile top-up through TopUpNet is a biller payment,
+        ' not a funding operation for the PayLink wallet.
+    }
+
+    package "Administration" {
+
+        usecase "Manage Billers\nand Services" as UC_ManageBillers
+        usecase "Configure Fees, Promotions\nand Limits [Should]" as UC_Configuration
+        usecase "View Daily Payment and\nFinancial Totals [Could]" as UC_DailyTotals
+
+        ' FR-16 fee and promotion behavior remains Must.
+        ' Runtime administrative configuration is Should (FR-24).
+    }
+
+    package "Customer Support" {
+
+        usecase "Search Payments and\nView Full History" as UC_SearchPayment
+        usecase "Block or Unblock\nAccounts [Should]" as UC_BlockAccount
+
+        usecase "Request Refund for\nCompleted Payment\n[Could - Provisional]" as UC_RequestRefund
+        usecase "Approve or Reject\nRefund Request\n[Could - Provisional]" as UC_ReviewRefund
+
+        note bottom of UC_ReviewRefund
+            FR-27: Request review only.
+            Approval does not execute a refund.
+            The payment remains Completed.
+        end note
+    }
+
+    package "Notifications" {
+
+        usecase "Deliver Payment\nOutcome Notifications" as UC_Notify
+
+        note bottom of UC_Notify
+            SMS and push on completion or failure.
+            Support email and message templates.
+            Include clear failure reasons.
+
+            Three delivery retries, then
+            Undelivered [Should].
+        end note
+
+        ' Notifications do not alter financial outcomes.
+        ' Email delivery triggers and retry intervals remain open.
+        ' Unknown does not generate a definitive outcome message.
+    }
+
+    package "Reconciliation" {
+
+        usecase "Reconcile Daily Biller\nSettlements [Should]" as UC_Reconcile
+        usecase "View Reconciliation Reports\nand Discrepancies [Should]" as UC_ReconciliationReport
+
+        ' Reconciliation runs automatically.
+        ' Authoritative evidence may resolve Unknown payments.
+        ' Inconsistent final outcomes are flagged for review.
+    }
+
+    ' System-wide constraint, deliberately not attached
+    ' to an individual use case.
+
+    note "System-wide financial and audit constraints\n\n- Every balance change is recorded in an immutable ledger.\n- Every money movement and administrative action is audited.\n- Audit records identify who, when and why.\n- Exact-decimal amounts and valid payment transitions apply." as SystemConstraint
+}
+
+' ==================== External System Actors ====================
+
+actor Biller as Biller
+actor ElectroCo as ElectroCo
+actor AquaCo as AquaCo
+actor TopUpNet as TopUpNet
+
+actor "Mock Notification\nProvider" as NotificationProvider
+
+' Specialized billers inherit common Biller interactions.
+
+Biller <|-- ElectroCo
+Biller <|-- AquaCo
+Biller <|-- TopUpNet
+
+' NetCo is optional and excluded from the required actor set.
+
+' ==================== Customer Associations ====================
+
+Customer -right- UC_Register
+Customer -right- UC_Login
+Customer -right- UC_Verification
+Customer -right- UC_Balance
+Customer -right- UC_History
+Customer -right- UC_CardTopUp
+Customer -right- UC_CashDeposit
+
+Customer -right- UC_Browse
+Customer -right- UC_Inquiry
+Customer -right- UC_Pay
+Customer -right- UC_Status
+
+Customer -right- UC_RequestRefund
+Customer -right- UC_Notify
+
+' ==================== Agent Associations ====================
+
+Agent -right- UC_Login
+Agent -right- UC_CashDeposit
+Agent -right- UC_Browse
+Agent -right- UC_Inquiry
+Agent -right- UC_AgentPay
+
+' Agents confirm customer cash deposits and perform
+' authorized customer-assisted payments.
+' Additional wallet-access permissions remain unapproved.
+
+' ==================== Administrator Associations ====================
+
+Admin -right- UC_Login
+Admin -right- UC_ManageBillers
+Admin -right- UC_Configuration
+Admin -right- UC_DailyTotals
+
+' Administrator access to reconciliation reports is not
+' included because its authorization remains unresolved.
+
+' ==================== Support Associations ====================
+
+Support -right- UC_Login
+Support -right- UC_SearchPayment
+Support -right- UC_BlockAccount
+Support -right- UC_ReviewRefund
+Support -right- UC_ReconciliationReport
+
+' Support reviews reconciliation discrepancies as described
+' in the official brief, Section 2.7, hard case 7.
+' Support approval applies only to provisional FR-27 requests.
+
+' ==================== Biller Associations ====================
+
+UC_Inquiry -right- ElectroCo
+UC_Inquiry -right- AquaCo
+
+UC_Pay -right- Biller
+UC_Outcome -right- Biller : response / status query
+UC_Reconcile -right- Biller : settlement information
+
+UC_Callback -right- TopUpNet : asynchronous callback
+
+' TopUpNet has a dedicated callback interaction.
+' New definitive callback outcomes follow the official
+' payment lifecycle and common financial safety rules.
+' Its proposed mobile top-up quote contract remains open.
+
+' ==================== Notification Associations ====================
+
+UC_Notify -right- NotificationProvider
+
+' Provider supports simulated SMS, email and push delivery.
+
+' ==================== Functional Requirements Traceability ====================
+'
+' FR-1  [Must]   UC_Register
+'                Registration with Basic verification.
+'
+' FR-2  [Should] UC_Verification
+'                Successful upgrade to Verified.
+'
+' FR-3  [Must]   UC_Balance, UC_History
+'                Available/held balances and transaction history.
+'
+' FR-4  [Must]   UC_CardTopUp, UC_CashDeposit
+'                Simulated wallet funding.
+'
+' FR-5  [Must]   SystemConstraint
+'                Ledger-based accounting for all wallet movements.
+'
+' FR-6  [Must]   UC_ManageBillers
+'                Add, edit and disable billers and services.
+'
+' FR-7  [Must]   UC_Browse
+'                Available services and required input fields.
+'
+' FR-8  [Must]   UC_Inquiry
+'                Bill amount, service fee and total review.
+'
+' FR-9  [Must]   UC_Pay, UC_Outcome, UC_Callback, UC_Status
+'                Wallet-funded payment processing and outcomes.
+'
+' FR-10 [Must]   UC_Pay
+'                Idempotent requests return the original result.
+'
+' FR-11 [Must]   UC_Pay, UC_Outcome, UC_Callback, UC_FailedRefund
+'                Eight official states and nine allowed transitions.
+'
+' FR-12 [Must]   UC_Pay, UC_FailedRefund
+'                Hold before submission; release on confirmed failure.
+'
+' FR-13 [Must]   UC_Outcome, UC_Status, UC_Reconcile
+'                Unknown outcomes, status queries and reconciliation.
+'
+' FR-14 [Must]   UC_Callback
+'                Asynchronous TopUpNet callbacks and deduplication.
+'
+' FR-15 [Must]   Biller, ElectroCo, AquaCo, TopUpNet,
+'                UC_Inquiry, UC_Pay, UC_Outcome, UC_Callback
+'                Required biller integrations.
+'
+' FR-16 [Must]   UC_Inquiry, UC_Pay
+'                Fixed, percentage, tiered and promotional fees.
+'
+' FR-17 [Should] UC_AgentPay, UC_Outcome, UC_Callback
+'                Agent-assisted payments and commission on completion.
+'
+' FR-18 [Must]   UC_Pay
+'                Single-payment and daily limits with rejection reasons.
+'
+' FR-19 [Should] UC_Pay
+'                Velocity checks and temporary account blocking.
+'
+' FR-20 [Must]   UC_SearchPayment
+'                Payment search and complete history.
+'
+' FR-21 [Should] UC_BlockAccount
+'                Authorized support blocking and unblocking.
+'
+' FR-22 [Must]   UC_Notify
+'                SMS and push on completion and confirmed failure.
+'
+' FR-23 [Should] UC_Notify
+'                Three retries, then Undelivered.
+'
+' FR-24 [Should] UC_Configuration
+'                Runtime fee and limit configuration.
+'
+' FR-25 [Must]   SystemConstraint
+'                System-wide financial and administrative auditing.
+'
+' FR-26 [Should] UC_Reconcile, UC_ReconciliationReport
+'                Daily reconciliation and discrepancy reporting.
+'
+' FR-27 [Could]  UC_RequestRefund, UC_ReviewRefund
+'                Provisional request submission and review only.
+'
+' FR-28 [Could]  UC_DailyTotals
+'                Daily payments, fees, commissions and failures.
+'
+' ==================== Design Clarifications ====================
+'
+' - Unmarked functional use cases represent Must requirements
+'   or supporting behavior derived from the official brief.
+' - Authentication is required by Section 2.2 of the brief.
+' - Fraud checks include the Should-priority velocity rule.
+' - Automatic failed-payment refunds follow Failed -> Refunded.
+' - Completed, Rejected and Refunded remain final payment states.
+' - FR-27 does not introduce financial refund execution.
+' - Operations, finance, compliance and security responsibilities
+'   are represented through auditing, reporting, reconciliation
+'   and support functionality without introducing new roles.
+' - Remaining authorization and business-rule ambiguities retain
+'   their unresolved status in the design foundation.
+' - Detailed accounting, concurrency, state transitions,
+'   integration contracts, NFRs and database constraints belong
+'   in the subsequent diagrams and design README.
+'
+' Review status: Static source and UML consistency review only.
+' Rendering and visual inspection have not been performed.
+
+@enduml
 ~~~~
 
 </details>
@@ -1010,6 +5685,912 @@ Do not generate any other diagrams at this stage.
 
 </details>
 
+<details>
+<summary>Complete AI response</summary>
+
+~~~~text
+@startuml
+
+' PayLink - Phase 1 Design Pack
+' File: /docs/design/02-domain-class.puml
+' Diagram: UML Domain Class Diagram
+' Baseline: Design Foundation Revision 2 and accepted use-case diagram
+' Sources: Official Student Brief, requirements.md, Team Alignment
+' UML guidance: Labs 1, 2 and 5
+'
+' Entity references are represented through labeled associations
+' rather than duplicating every foreign key as a class attribute.
+' Interfaces represent conceptual JavaScript contracts.
+' Provisional decisions remain subject to approval.
+
+title PayLink - Domain Class Diagram
+
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 12
+
+hide empty members
+
+' ==================== 1. Accounts and Wallet ====================
+
+package "Accounts and Wallet" {
+
+    class UserAccount <<entity>> {
+        - id: UUID
+        - identifier: String
+        - role: Role
+        - verificationLevel: VerificationLevel
+        - manualBlocked: Boolean
+        - blockedUntil: DateTime [0..1]
+        - createdAt: DateTime
+        --
+        + upgradeVerification(): void
+        + blockManually(): void
+        + unblockManually(): void
+        + blockTemporarily(until: DateTime): void
+        + isBlocked(): Boolean
+    }
+
+    enum Role {
+        Customer
+        Agent
+        Administrator
+        Support
+    }
+
+    enum VerificationLevel {
+        Basic
+        Verified
+    }
+
+    class Wallet <<entity>> {
+        - id: UUID
+        - currency: String
+        - /availableBalance: Money
+        - /heldBalance: Money
+        --
+        + getAvailableBalance(): Money
+        + getHeldBalance(): Money
+        + hasSufficientFunds(amount: Money): Boolean
+        + holdFunds(amount: Money): void
+        + captureFunds(hold: FundHold): void
+        + releaseFunds(hold: FundHold): void
+        + creditFunds(amount: Money): void
+    }
+
+    class LedgerEntry <<immutable entity>> {
+        - id: UUID
+        - operationKey: String
+        - movementType: LedgerMovementType
+        - amount: Money
+        - availableDelta: Money
+        - heldDelta: Money
+        - transactionReference: String
+        - createdAt: DateTime
+    }
+
+    enum LedgerMovementType {
+        WalletTopUp
+        FundHold
+        HoldCapture
+        HoldRelease
+        CommissionCredit
+    }
+
+    class WalletTopUp <<entity>> {
+        - id: UUID
+        - reference: String
+        - amount: Money
+        - method: TopUpMethod
+        - status: TopUpStatus
+        - createdAt: DateTime
+        --
+        + confirm(): void
+        + reject(): void
+    }
+
+    enum TopUpMethod {
+        SimulatedCard
+        AgentCash
+    }
+
+    enum TopUpStatus {
+        Pending
+        Confirmed
+        Rejected
+    }
+
+    class FundHold <<entity>> {
+        - id: UUID
+        - amount: Money
+        - status: HoldStatus
+        - createdAt: DateTime
+        - resolvedAt: DateTime [0..1]
+        --
+        + capture(): void
+        + release(): void
+        + isActive(): Boolean
+    }
+
+    enum HoldStatus {
+        Active
+        Captured
+        Released
+    }
+
+    UserAccount "1" -- "0..1" Wallet : owns
+    Wallet "1" -- "0..*" LedgerEntry : records
+    Wallet "1" -- "0..*" WalletTopUp : receives
+    Wallet "1" -- "0..*" FundHold : reserves
+    UserAccount "0..1" -- "0..*" WalletTopUp : confirming agent
+    WalletTopUp "0..1" -- "0..*" LedgerEntry : funding movements
+
+    note bottom of Wallet
+        Customers and agents each own exactly one wallet.
+        Staff-only accounts own none.
+
+        Available and held balances are derived
+        from immutable ledger entries.
+        Neither balance may become negative.
+    end note
+
+    note bottom of FundHold
+        A hold may be captured or released once,
+        never both.
+    end note
+
+    ' Verification evidence and approving role remain unresolved.
+    ' Manual and temporary account blocking are independent.
+    ' Ledger movement rules:
+    ' WalletTopUp:      available +A, held 0
+    ' FundHold:         available -A, held +A
+    ' HoldCapture:     available 0,  held -A
+    ' HoldRelease:     available +A, held -A
+    ' CommissionCredit: available +C, held 0
+    '
+    ' Wallet operations append ledger movements.
+    ' They do not directly overwrite stored balances.
+}
+
+' ==================== 2. Biller Catalog ====================
+
+package "Biller Catalog" {
+
+    class ServiceCategory <<entity>> {
+        - id: UUID
+        - name: String
+        - active: Boolean
+        --
+        + enable(): void
+        + disable(): void
+    }
+
+    class Biller <<entity>> {
+        - id: UUID
+        - code: String
+        - name: String
+        - adapterCode: String
+        - active: Boolean
+        --
+        + enable(): void
+        + disable(): void
+    }
+
+    class BillerService <<entity>> {
+        - id: UUID
+        - name: String
+        - requiredInputFields: List<String>
+        - minAmount: Money [0..1]
+        - maxAmount: Money [0..1]
+        - active: Boolean
+        --
+        + validateInput(values: Map): Boolean
+        + validateAmount(amount: Money): Boolean
+        + enable(): void
+        + disable(): void
+    }
+
+    Biller "1" -- "0..*" BillerService : offers
+    ServiceCategory "1" -- "0..*" BillerService : categorizes
+
+    ' Disabling a biller or service prevents new transactions.
+    ' Historical records and pending outcome resolution are retained.
+}
+
+' ==================== 3. Payment Processing ====================
+
+package "Payment Processing" {
+
+    class BillInquiry <<entity>> {
+        - id: UUID
+        - accountReference: String
+        - billAmount: Money
+        - quotedFee: Money
+        - totalAmount: Money
+        - customerName: String [0..1]
+        - createdAt: DateTime
+        - expiresAt: DateTime [0..1]
+        --
+        + isValid(at: DateTime): Boolean
+        + calculateTotal(): Money
+    }
+
+    class Payment <<entity>> {
+        - id: UUID
+        - reference: String
+        - billAmount: Money
+        - serviceFee: Money
+        - totalAmount: Money
+        - commissionAmount: Money
+        - feeRuleVersion: String
+        - status: PaymentStatus
+        - billerReference: String [0..1]
+        - failureReasonCode: String [0..1]
+        - failureMessage: String [0..1]
+        - createdAt: DateTime
+        - completedAt: DateTime [0..1]
+        --
+        + holdFunds(): void
+        + markSent(): void
+        + complete(outcome: BillerOutcome): void
+        + fail(outcome: BillerOutcome): void
+        + markUnknown(): void
+        + reject(reason: String): void
+        + refund(): void
+        + isFinal(): Boolean
+    }
+
+    enum PaymentStatus {
+        Initiated
+        FundsHeld
+        SentToBiller
+        Completed
+        Failed
+        Unknown
+        Rejected
+        Refunded
+    }
+
+    class PaymentStateChange <<immutable entity>> {
+        - id: UUID
+        - previousState: PaymentStatus [0..1]
+        - newState: PaymentStatus
+        - reasonCode: String [0..1]
+        - reason: String
+        - customerMessage: String [0..1]
+        - providerErrorCode: String [0..1]
+        - createdAt: DateTime
+    }
+
+    class PaymentRetry <<entity>> {
+        - id: UUID
+        - attemptNumber: Integer
+        - scheduledAt: DateTime
+        - executedAt: DateTime [0..1]
+        - result: BillerOutcome [0..1]
+        --
+        + schedule(at: DateTime): void
+        + recordResult(outcome: BillerOutcome): void
+    }
+
+    class RefundRequest <<provisional entity>> {
+        - id: UUID
+        - requestReason: String
+        - status: RefundRequestStatus
+        - requestedAt: DateTime
+        - reviewedAt: DateTime [0..1]
+        - reviewComment: String [0..1]
+        --
+        + submit(): void
+        + approve(reviewer: UserAccount): void
+        + reject(reviewer: UserAccount): void
+        + isPending(): Boolean
+    }
+
+    enum RefundRequestStatus {
+        Pending
+        Approved
+        Rejected
+    }
+
+    class PaymentRequestIdentity <<application value object>> {
+        - initiatedById: UUID
+        - idempotencyKey: String
+        - requestFingerprint: String
+        --
+        + matchesRequest(fingerprint: String): Boolean
+    }
+
+    interface PaymentState {
+        + transition(event: String): PaymentStatus
+        + isFinal(): Boolean
+    }
+
+    Payment "1" *-- "1..*" PaymentStateChange : lifecycle history
+    Payment "1" -- "0..*" PaymentRetry : status queries
+    Payment "1" -- "0..*" RefundRequest : refund requests
+    BillInquiry "1" -- "0..1" Payment : confirmed quote
+    Payment "1" *-- "1" PaymentRequestIdentity : request identity
+
+    ' State pattern: Payment delegates state-dependent behavior.
+    Payment ..> PaymentState : delegates transition rules
+
+    note right of Payment
+        Total = bill amount + service fee.
+
+        Completed, Rejected and Refunded are final.
+        Unknown retains held funds.
+        TopUpNet acceptance is not completion.
+
+        State changes and related financial
+        movements are coordinated atomically.
+    end note
+
+    note bottom of BillInquiry
+        Single-use inquiry policy is proposed.
+        Quote expiry, reuse and TopUpNet's
+        quote contract remain unresolved.
+    end note
+
+    note bottom of RefundRequest
+        FR-27 [Could - Provisional]
+
+        Only concerns completed payments.
+        Support approval records a decision,
+        not a financial refund.
+
+        The original payment remains Completed.
+    end note
+
+    ' Official payment transitions - Section 2.5:
+    ' Initiated    -> FundsHeld
+    ' Initiated    -> Rejected
+    ' FundsHeld    -> SentToBiller
+    ' SentToBiller -> Completed
+    ' SentToBiller -> Failed
+    ' SentToBiller -> Unknown
+    ' Unknown      -> Completed
+    ' Unknown      -> Failed
+    ' Failed       -> Refunded
+    '
+    ' PaymentState implementations enforce only these transitions.
+    ' Individual concrete state classes are omitted for readability.
+    '
+    ' Payment.refund() exclusively represents Failed -> Refunded.
+    ' PaymentStateChange includes the initial Initiated record,
+    ' whose previousState is absent.
+    '
+    ' PaymentRequestIdentity is application metadata persisted
+    ' alongside the payment, not a separate business entity.
+    ' Its initiator must match the Payment initiating actor.
+    ' Same actor/key and different fingerprint is a conflict.
+    '
+    ' Retry intervals: 1, 5 and 15 minutes.
+    ' Absolute versus successive timing remains unresolved.
+}
+
+' ==================== 4. Biller Integration ====================
+
+package "Biller Integration" {
+
+    class BillerOutcome <<value object>> {
+        - outcomeType: BillerOutcomeType
+        - billerReference: String [0..1]
+        - providerErrorCode: String [0..1]
+        - reasonCode: String [0..1]
+        - customerMessage: String [0..1]
+        - occurredAt: DateTime
+        --
+        + isDefinitive(): Boolean
+    }
+
+    enum BillerOutcomeType {
+        Confirmed
+        Refused
+        Accepted
+        Indeterminate
+    }
+
+    class BillerCallbackRecord <<entity>> {
+        - id: UUID
+        - externalEventId: String [0..1]
+        - externalReference: String [0..1]
+        - outcome: BillerOutcome [0..1]
+        - processingResult: String
+        - receivedAt: DateTime
+        --
+        + recordProcessingResult(result: String): void
+    }
+
+    interface BillerGateway {
+        + inquire(service: BillerService, inputs: Map): BillInquiry
+        + submitPayment(reference: String, inquiry: BillInquiry, amount: Money): BillerOutcome
+        + queryStatus(reference: String): BillerOutcome
+    }
+
+    class ElectroCoAdapter <<adapter>>
+    class AquaCoAdapter <<adapter>>
+    class TopUpNetAdapter <<adapter>>
+
+    ' Adapter pattern: concrete adapters realize a common port.
+    ElectroCoAdapter ..|> BillerGateway
+    AquaCoAdapter ..|> BillerGateway
+    TopUpNetAdapter ..|> BillerGateway
+
+    BillerGateway ..> BillerOutcome : returns
+    BillerCallbackRecord ..> BillerOutcome : records
+
+    ' Factory pattern: BillerAdapterFactory resolves the correct
+    ' gateway using the configured adapter code.
+    ' Factory implementation is omitted from this domain diagram.
+    '
+    ' ElectroCo: REST JSON, synchronous confirmation.
+    ' AquaCo: SOAP-style XML, normalized refusal reasons.
+    ' TopUpNet: REST JSON, acceptance followed by callbacks.
+    '
+    ' TopUpNet inquiry/quote and status-query contracts remain open.
+    ' Callback authentication and deduplication fields are unresolved.
+    ' Duplicate callbacks are ignored financially and logged.
+    '
+    ' BillerOutcomeType is not PaymentStatus.
+    ' Provider protocols remain confined to integration adapters.
+    ' NetCo is optional and excluded from the required adapter set.
+}
+
+' ==================== 5. Fees and Commissions ====================
+
+package "Fees and Commissions" {
+
+    class FeeRule <<entity>> {
+        - id: UUID
+        - version: String
+        - strategyType: String
+        - configuredValues: Map
+        --
+        + calculateFee(amount: Money): Money
+        + validateConfiguration(): Boolean
+    }
+
+    class Promotion <<entity>> {
+        - id: UUID
+        - startDate: DateTime
+        - endDate: DateTime
+        - active: Boolean
+        --
+        + isApplicable(at: DateTime): Boolean
+    }
+
+    class PaymentFinancialRecord <<immutable entity>> {
+        - id: UUID
+        - grossFeeIncome: Money
+        - commissionExpense: Money
+        - /netFeeIncome: Money
+        - recordedAt: DateTime
+        --
+        + calculateNetFeeIncome(): Money
+    }
+
+    interface FeeStrategy {
+        + calculate(amount: Money): Money
+    }
+
+    class FixedFeeStrategy <<strategy>> {
+        - fixedFee: Money
+    }
+
+    class PercentageFeeStrategy <<strategy>> {
+        - percentage: Decimal
+        - minimumFee: Money
+    }
+
+    class TieredFeeStrategy <<strategy>> {
+        - threshold: Money
+        - lowerTierFee: Money
+        - upperTierFee: Money
+    }
+
+    class ZeroFeeStrategy <<strategy>>
+
+    FixedFeeStrategy ..|> FeeStrategy
+    PercentageFeeStrategy ..|> FeeStrategy
+    TieredFeeStrategy ..|> FeeStrategy
+    ZeroFeeStrategy ..|> FeeStrategy
+
+    FeeRule ..> FeeStrategy : delegates calculation
+    Promotion ..> ZeroFeeStrategy : applies
+
+    note bottom of PaymentFinancialRecord
+        Exactly one record per Completed payment.
+        No record for other payment states.
+
+        Net income = gross fee - commission expense.
+        Positive commission requires a matching
+        agent-wallet ledger credit.
+
+        No platform wallet or artificial user.
+    end note
+
+    ' Fixed fees: electricity and water = 2.50 EGP.
+    ' Percentage fee: mobile = 1.5%, minimum 1 EGP.
+    ' Tiered internet fee: 2 EGP up to 200 EGP, otherwise 4 EGP.
+    ' Active applicable promotion: zero fee.
+    ' Commission: 40% of applicable service fee on completion.
+    '
+    ' Fee rules and promotional settings are configurable.
+    ' Promotion overlap and monetary rounding remain unresolved.
+}
+
+' ==================== 6. Fraud Checks ====================
+
+package "Fraud Checks" {
+
+    class LimitRule <<entity>> {
+        - id: UUID
+        - version: String
+        - verificationLevel: VerificationLevel
+        - dailyLimit: Money
+        - minimumAmount: Money
+        - maximumAmount: Money
+        --
+        + validateSingleAmount(amount: Money): Boolean
+        + validateDailyAmount(amount: Money, used: Money): Boolean
+        + validateConfiguration(): Boolean
+    }
+
+    interface FraudRule {
+        + check(context: PaymentCheckContext): FraudDecision
+    }
+
+    class BlockedAccountRule <<rule>>
+    class SinglePaymentLimitRule <<rule>>
+    class DailyLimitRule <<rule>>
+    class VelocityRule <<rule>> {
+        - threshold: Integer
+        - windowSeconds: Integer
+        - blockDurationMinutes: Integer
+    }
+
+    BlockedAccountRule ..|> FraudRule
+    SinglePaymentLimitRule ..|> FraudRule
+    DailyLimitRule ..|> FraudRule
+    VelocityRule ..|> FraudRule
+
+    BlockedAccountRule ..> UserAccount : checks account
+    SinglePaymentLimitRule ..> LimitRule : checks amount
+    DailyLimitRule ..> LimitRule : checks daily limit
+
+    ' Chain of Responsibility:
+    ' Application-level orchestration executes the fraud-rule chain.
+    ' PaymentCheckContext supplies account and payment-usage data.
+    ' FraudDecision represents approval or rejection with a reason.
+    ' These lightweight application contracts are omitted as classes.
+    '
+    ' Basic daily limit: 5,000 EGP.
+    ' Verified daily limit: 30,000 EGP.
+    ' Single-payment range: 5 to 10,000 EGP.
+    ' More than 5 payments in 60 seconds: block for 10 minutes.
+    '
+    ' Daily-limit amount basis, timezone, counted states
+    ' and velocity counting policy remain unresolved.
+}
+
+' ==================== 7. Notifications ====================
+
+package "Notifications" {
+
+    class Notification <<entity>> {
+        - id: UUID
+        - eventType: String
+        - channel: NotificationChannel
+        - messageContent: String
+        - renderedSubject: String [0..1]
+        - status: NotificationStatus
+        - retryCount: Integer
+        - nextRetryAt: DateTime [0..1]
+        - lastErrorCode: String [0..1]
+        - lastErrorMessage: String [0..1]
+        - createdAt: DateTime
+        - deliveredAt: DateTime [0..1]
+        --
+        + markDelivered(): void
+        + recordFailure(code: String, message: String): void
+        + scheduleRetry(at: DateTime): void
+        + canRetry(): Boolean
+        + markUndelivered(): void
+    }
+
+    class NotificationTemplate <<configuration model>> {
+        - key: String
+        - channel: NotificationChannel
+        - eventType: String
+        - subject: String [0..1]
+        - bodyTemplate: String
+        --
+        + render(context: Map): String
+    }
+
+    enum NotificationChannel {
+        SMS
+        Email
+        Push
+    }
+
+    enum NotificationStatus {
+        Pending
+        Delivered
+        Undelivered
+    }
+
+    interface NotificationGateway {
+        + deliver(notification: Notification): Boolean
+    }
+
+    NotificationTemplate "1" -- "0..*" Notification : generates
+    Notification ..> NotificationGateway : delivery contract
+
+    note bottom of Notification
+        SMS and push on completion
+        and confirmed failure.
+
+        Failure messages retain a clear reason.
+        Support email and message templates.
+
+        Three retries, then Undelivered.
+        Delivery failure never reverses payment.
+    end note
+
+    ' Observer pattern:
+    ' Notifications reacts to committed PaymentCompleted
+    ' and PaymentFailed events independently of payment processing.
+    '
+    ' SMS, Email and Push adapters realize NotificationGateway.
+    ' Concrete notification adapters are omitted for readability.
+    '
+    ' Templates are configuration-based, not mandatory DB entities.
+    ' A notification retains its rendered content for retries.
+    ' Template channel must match notification channel.
+    '
+    ' Email triggers, retry intervals and acknowledgement
+    ' semantics remain unresolved.
+}
+
+' ==================== 8. Reconciliation ====================
+
+package "Reconciliation" {
+
+    class SettlementRecord <<entity>> {
+        - id: UUID
+        - externalReference: String
+        - amount: Money
+        - outcome: BillerOutcomeType
+        - settlementDate: Date
+    }
+
+    class ReconciliationReport <<entity>> {
+        - id: UUID
+        - reportDate: Date
+        - generatedAt: DateTime
+        --
+        + addDiscrepancy(discrepancy: ReconciliationDiscrepancy): void
+        + calculateSummary(): Map
+    }
+
+    class ReconciliationDiscrepancy <<entity>> {
+        - id: UUID
+        - discrepancyType: String
+        - reviewStatus: String
+        - description: String
+        --
+        + markReviewed(): void
+    }
+
+    ReconciliationReport "1" *-- "0..*" ReconciliationDiscrepancy : contains
+
+    SettlementRecord "0..1" -- "0..*" ReconciliationDiscrepancy : settlement evidence
+
+    ' A discrepancy may reference a local payment, a settlement
+    ' record, or both. At least one reference must be present.
+    '
+    ' Only authoritative evidence may resolve Unknown payments.
+    ' Reconciliation does not silently overwrite final states.
+}
+
+' ==================== Cross-Cutting Concepts ====================
+
+package "Shared Domain Concepts" {
+
+    class Money <<immutable value object>> {
+        - amount: Decimal
+        - currency: String
+        --
+        + add(other: Money): Money
+        + subtract(other: Money): Money
+        + multiply(factor: Decimal): Money
+        + compareTo(other: Money): Integer
+        + isNegative(): Boolean
+    }
+
+    class AuditRecord <<immutable entity>> {
+        - id: UUID
+        - actorType: String
+        - action: String
+        - reason: String
+        - entityReference: String
+        - timestamp: DateTime
+    }
+
+    note bottom of Money
+        EGP with exact-decimal arithmetic.
+        No floating-point money calculations.
+
+        Signed ledger deltas are supported.
+        Final rounding policy remains open.
+    end note
+}
+
+' ==================== Cross-Module Associations ====================
+
+' Payment participants:
+' Distinct associations deliberately represent different roles.
+' All references identify existing authorized domain objects.
+
+UserAccount "1" -- "0..*" Payment : customer
+UserAccount "1" -- "0..*" Payment : initiating actor
+UserAccount "0..1" -- "0..*" Payment : participating agent
+Wallet "1" -- "0..*" Payment : paying wallet
+
+' Agent-assisted funding wallet and customer authorization
+' remain unresolved. Customer and payer are not assumed identical.
+
+' Inquiry and service ownership.
+
+UserAccount "1" -- "0..*" BillInquiry : customer
+BillerService "1" -- "0..*" BillInquiry : inquiries
+BillerService "1" -- "0..*" Payment : payment target
+
+' Payment must reference an inquiry for the same customer and service.
+
+' Financial relationships.
+
+Payment "1" -- "0..1" FundHold : reserved funds
+Payment "0..1" -- "0..*" LedgerEntry : financial movements
+Payment "1" -- "0..1" PaymentFinancialRecord : realized fee and commission
+LedgerEntry "0..1" -- "0..1" PaymentFinancialRecord : commission credit
+
+' Rejected payments have no hold.
+' Successfully reserved payments retain one historical hold record.
+' The hold's wallet must match the payment's paying wallet.
+' Ledger entries reference their corresponding payment or top-up.
+' A positive commission expense references exactly one matching
+' commission-credit entry for the participating agent's wallet.
+
+' Pricing and promotion relationships.
+
+ServiceCategory "1" -- "0..*" FeeRule : pricing rules
+Biller "1" -- "0..*" Promotion : promotional periods
+FeeRule "1" -- "0..*" Payment : applied fee rule
+Promotion "0..1" -- "0..*" Payment : applied promotion
+
+' Historical rule versions and confirmed prices are preserved.
+' CommissionAmount is calculated; PaymentFinancialRecord records
+' commission actually credited and fee income actually recognized.
+
+' Payment outcome and integration relationships.
+
+Payment "0..1" -- "0..*" BillerCallbackRecord : correlated payment
+Biller "1" -- "0..*" BillerCallbackRecord : callback source
+Payment ..> BillerOutcome : processes normalized result
+
+' Invalid or unmatched callbacks may have no associated payment.
+
+' Refund request relationships - provisional FR-27.
+
+UserAccount "1" -- "0..*" RefundRequest : requesting customer
+UserAccount "0..1" -- "0..*" RefundRequest : reviewing support employee
+
+' Requester must own the referenced Completed payment.
+' Pending requests have no reviewer.
+' Approved or Rejected requests require an authorized reviewer.
+' Repeated requests and eligibility policies remain unresolved.
+
+' Notification relationships.
+
+Payment "1" -- "0..*" Notification : outcome messages
+UserAccount "1" -- "0..*" Notification : recipient
+
+' Notification uniqueness is based on payment, recipient,
+' event type and channel to avoid duplicate outcome messages.
+
+' Reconciliation relationships.
+
+Biller "1" -- "0..*" SettlementRecord : settlement data
+Biller "1" -- "0..*" ReconciliationReport : daily reports
+Payment "0..1" -- "0..*" ReconciliationDiscrepancy : local payment
+
+' Audit relationships.
+
+UserAccount "0..1" -- "0..*" AuditRecord : responsible user
+LedgerEntry "0..1" -- "1..*" AuditRecord : movement audit
+PaymentFinancialRecord "0..1" -- "1..*" AuditRecord : financial audit
+RefundRequest "0..1" -- "1..*" AuditRecord : request audit
+
+' A system-generated audit record need not reference a human actor.
+' Every money movement and administrative action records who,
+' when and why. Other audited entities use entityReference.
+'
+' Financial, lifecycle and audit records survive deactivation.
+' Composition represents conceptual lifecycle ownership,
+' not permission for unrestricted database cascade deletion.
+
+' ==================== Functional Requirement Traceability ====================
+'
+' FR-1  [Must]   UserAccount, Role, VerificationLevel
+' FR-2  [Should] UserAccount.upgradeVerification()
+' FR-3  [Must]   Wallet, LedgerEntry
+' FR-4  [Must]   WalletTopUp, TopUpMethod, Wallet, LedgerEntry
+' FR-5  [Must]   LedgerEntry, LedgerMovementType, derived balances
+' FR-6  [Must]   Biller, BillerService, ServiceCategory
+' FR-7  [Must]   BillerService.requiredInputFields
+' FR-8  [Must]   BillInquiry, FeeRule, Money, BillerGateway
+' FR-9  [Must]   Payment, Wallet, FundHold, BillerGateway
+' FR-10 [Must]   PaymentRequestIdentity, LedgerEntry.operationKey
+' FR-11 [Must]   Payment, PaymentStatus, PaymentState, PaymentStateChange
+' FR-12 [Must]   FundHold, Wallet, LedgerEntry
+' FR-13 [Must]   PaymentRetry, BillerOutcome, PaymentStatus
+' FR-14 [Must]   BillerCallbackRecord, TopUpNetAdapter, BillerOutcome
+' FR-15 [Must]   BillerGateway and three required biller adapters
+' FR-16 [Must]   FeeRule, Promotion, FeeStrategy implementations
+' FR-17 [Should] Payment agent association, PaymentFinancialRecord,
+'                Wallet, CommissionCredit ledger movement
+' FR-18 [Must]   LimitRule, SinglePaymentLimitRule, DailyLimitRule
+' FR-19 [Should] VelocityRule, UserAccount.blockedUntil
+' FR-20 [Must]   Payment, PaymentStateChange, PaymentRetry,
+'                BillerCallbackRecord, LedgerEntry
+' FR-21 [Should] UserAccount manual blocking operations
+' FR-22 [Must]   Notification, NotificationTemplate,
+'                NotificationChannel, NotificationGateway
+' FR-23 [Should] Notification retry operations and status
+' FR-24 [Should] FeeRule, Promotion, LimitRule, AuditRecord
+' FR-25 [Must]   AuditRecord, LedgerEntry, PaymentFinancialRecord
+' FR-26 [Should] SettlementRecord, ReconciliationReport,
+'                ReconciliationDiscrepancy
+' FR-27 [Could]  RefundRequest, RefundRequestStatus - Provisional
+' FR-28 [Could]  Payment, PaymentStateChange, PaymentFinancialRecord
+'
+' ==================== Architecture and Consistency ====================
+'
+' Eight business modules are preserved.
+' Shared Domain Concepts is not an additional business module.
+'
+' Selected patterns:
+' 1. Adapter: BillerGateway and concrete biller adapters.
+' 2. Factory: configuration-driven adapter resolution.
+' 3. Strategy: FeeStrategy implementations.
+' 4. State: Payment and PaymentState contract.
+' 5. Chain of Responsibility: FraudRule implementations.
+' 6. Observer: payment outcome events and Notifications.
+'
+' Factories, event subscribers, schedulers, application services,
+' repositories and concrete state implementations are omitted
+' where they would obscure the domain model.
+'
+' PostgreSQL row locking, transaction boundaries, database keys
+' and durable asynchronous processing belong in subsequent
+' sequence diagrams, the ER diagram and design README.
+'
+' All monetary operations remain atomic and idempotent.
+' No automatic refund of Unknown payments is permitted.
+' No completed-payment financial refund execution is introduced.
+'
+' Review status: Static source and UML consistency review only.
+' Rendering and visual inspection have not been performed.
+
+@enduml
+~~~~
+
+</details>
+
 ## 8. Design domain class diagram correction
 
 - **Date** 2026-11-24
@@ -1167,6 +6748,1095 @@ Stop after returning the corrected domain class diagram.
 
 </details>
 
+<details>
+<summary>Complete AI response</summary>
+
+~~~~text
+@startuml
+
+' PayLink - Phase 1 Design Pack
+' File: /docs/design/02-domain-class.puml
+' Diagram: Revised UML Domain Class Diagram
+' Baseline: Design Foundation Revision 2 and accepted use-case diagram
+' Sources: Official Student Brief, requirements.md, Team Alignment
+' UML guidance: Labs 1, 2 and 5
+'
+' Entity references are represented by labeled associations.
+' Interfaces represent conceptual contracts for JavaScript.
+' Provisional decisions remain subject to human approval.
+
+title PayLink - Domain Class Diagram
+
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 12
+
+hide empty members
+
+' ==================== 1. Accounts and Wallet ====================
+
+package "Accounts and Wallet" {
+
+    class UserAccount <<entity>> {
+        - id: UUID
+        - identifier: String
+        - role: Role
+        - verificationLevel: VerificationLevel
+        - manualBlocked: Boolean
+        - blockedUntil: DateTime [0..1]
+        - createdAt: DateTime
+        --
+        + upgradeVerification(): void
+        + blockManually(): void
+        + unblockManually(): void
+        + blockTemporarily(until: DateTime): void
+        + isBlocked(): Boolean
+    }
+
+    enum Role {
+        Customer
+        Agent
+        Administrator
+        Support
+    }
+
+    enum VerificationLevel {
+        Basic
+        Verified
+    }
+
+    class Wallet <<entity>> {
+        - id: UUID
+        - currency: String
+        - /availableBalance: Money
+        - /heldBalance: Money
+        --
+        + getAvailableBalance(): Money
+        + getHeldBalance(): Money
+        + hasSufficientFunds(amount: Money): Boolean
+        + holdFunds(amount: Money): void
+        + captureFunds(hold: FundHold): void
+        + releaseFunds(hold: FundHold): void
+        + creditFunds(amount: Money): void
+    }
+
+    class LedgerEntry <<immutable entity>> {
+        - id: UUID
+        - operationKey: String
+        - movementType: LedgerMovementType
+        - amount: Money
+        - availableDelta: Money
+        - heldDelta: Money
+        - transactionReference: String
+        - createdAt: DateTime
+    }
+
+    enum LedgerMovementType {
+        WalletTopUp
+        FundHold
+        HoldCapture
+        HoldRelease
+        CommissionCredit
+    }
+
+    class WalletTopUp <<entity>> {
+        - id: UUID
+        - reference: String
+        - amount: Money
+        - method: TopUpMethod
+        - status: TopUpStatus
+        - createdAt: DateTime
+        --
+        + confirm(): void
+        + reject(): void
+    }
+
+    enum TopUpMethod {
+        SimulatedCard
+        AgentCash
+    }
+
+    enum TopUpStatus {
+        Pending
+        Confirmed
+        Rejected
+    }
+
+    class FundHold <<entity>> {
+        - id: UUID
+        - amount: Money
+        - status: HoldStatus
+        - createdAt: DateTime
+        - resolvedAt: DateTime [0..1]
+        --
+        + capture(): void
+        + release(): void
+        + isActive(): Boolean
+    }
+
+    enum HoldStatus {
+        Active
+        Captured
+        Released
+    }
+
+    UserAccount "1" -- "0..1" Wallet : owns
+    Wallet "1" -- "0..*" LedgerEntry : records
+    Wallet "1" -- "0..*" WalletTopUp : receives
+    Wallet "1" -- "0..*" FundHold : reserves
+    UserAccount "0..1" -- "0..*" WalletTopUp : confirming agent
+    WalletTopUp "0..1" -- "0..*" LedgerEntry : funding movements
+
+    note bottom of Wallet
+        Customers and agents own exactly one wallet.
+        Staff-only accounts own none.
+
+        Balances derive from immutable ledger entries.
+        Available and held balances cannot be negative.
+    end note
+
+    note bottom of FundHold
+        One hold per qualifying payment.
+        Capture or release once, never both.
+    end note
+
+    ' Verification evidence and approving role remain unresolved.
+    ' Manual and temporary account blocks are independent.
+    ' Successful top-up confirmation and its ledger credit are atomic.
+    ' AgentCash requires an authorized confirming agent.
+    '
+    ' Ledger movements (availableDelta, heldDelta):
+    ' WalletTopUp:      (+A,  0)
+    ' FundHold:         (-A, +A)
+    ' HoldCapture:      ( 0, -A)
+    ' HoldRelease:      (+A, -A)
+    ' CommissionCredit: (+C,  0)
+    '
+    ' Wallet funding is simulated, not a real payment integration.
+}
+
+' ==================== 2. Biller Catalog ====================
+
+package "Biller Catalog" {
+
+    class ServiceCategory <<entity>> {
+        - id: UUID
+        - name: String
+        - active: Boolean
+        --
+        + enable(): void
+        + disable(): void
+    }
+
+    class Biller <<entity>> {
+        - id: UUID
+        - code: String
+        - name: String
+        - adapterCode: String
+        - active: Boolean
+        --
+        + enable(): void
+        + disable(): void
+    }
+
+    class BillerService <<entity>> {
+        - id: UUID
+        - name: String
+        - requiredInputFields: List<String>
+        - minAmount: Money [0..1]
+        - maxAmount: Money [0..1]
+        - active: Boolean
+        --
+        + validateInput(values: Map): Boolean
+        + validateAmount(amount: Money): Boolean
+        + enable(): void
+        + disable(): void
+    }
+
+    Biller "1" -- "0..*" BillerService : offers
+    ServiceCategory "1" -- "0..*" BillerService : categorizes
+
+    ' Disabled billers and services cannot receive new payments.
+    ' Existing financial records and pending outcome resolution remain available.
+}
+
+' ==================== 3. Payment Processing ====================
+
+package "Payment Processing" {
+
+    class BillInquiry <<entity>> {
+        - id: UUID
+        - accountReference: String
+        - accountInputs: Map
+        - billerInquiryReference: String [0..1]
+        - billAmount: Money
+        - quotedFee: Money
+        - /totalAmount: Money
+        - customerName: String [0..1]
+        - createdAt: DateTime
+        - expiresAt: DateTime [0..1]
+        --
+        + isValid(at: DateTime): Boolean
+        + calculateTotal(): Money
+    }
+
+    class Payment <<entity>> {
+        - id: UUID
+        - reference: String
+        - billAmount: Money
+        - serviceFee: Money
+        - totalAmount: Money
+        - commissionAmount: Money
+        - feeRuleVersion: String
+        - commissionPolicyVersion: String [0..1]
+        - /status: PaymentStatus
+        - billerReference: String [0..1]
+        - failureReasonCode: String [0..1]
+        - failureMessage: String [0..1]
+        - createdAt: DateTime
+        - completedAt: DateTime [0..1]
+        --
+        + holdFunds(): void
+        + markSent(): void
+        + complete(outcome: BillerOutcome): void
+        + fail(outcome: BillerOutcome): void
+        + markUnknown(): void
+        + reject(reason: String): void
+        + refund(): void
+        + isFinal(): Boolean
+    }
+
+    enum PaymentStatus {
+        Initiated
+        FundsHeld
+        SentToBiller
+        Completed
+        Failed
+        Unknown
+        Rejected
+        Refunded
+    }
+
+    interface PaymentState <<state contract>> {
+        + getStatus(): PaymentStatus
+        + transition(event: String): PaymentStatus
+        + isFinal(): Boolean
+    }
+
+    class PaymentStateChange <<immutable entity>> {
+        - id: UUID
+        - previousState: PaymentStatus [0..1]
+        - newState: PaymentStatus
+        - reasonCode: String [0..1]
+        - reason: String
+        - customerMessage: String [0..1]
+        - providerErrorCode: String [0..1]
+        - createdAt: DateTime
+    }
+
+    class PaymentRetry <<entity>> {
+        - id: UUID
+        - attemptNumber: Integer
+        - scheduledAt: DateTime
+        - executedAt: DateTime [0..1]
+        - result: BillerOutcome [0..1]
+        --
+        + schedule(at: DateTime): void
+        + recordResult(outcome: BillerOutcome): void
+    }
+
+    class RefundRequest <<provisional entity>> {
+        - id: UUID
+        - requestReason: String
+        - status: RefundRequestStatus
+        - requestedAt: DateTime
+        - reviewedAt: DateTime [0..1]
+        - reviewComment: String [0..1]
+        --
+        + submit(): void
+        + approve(reviewer: UserAccount): void
+        + reject(reviewer: UserAccount): void
+        + isPending(): Boolean
+    }
+
+    enum RefundRequestStatus {
+        Pending
+        Approved
+        Rejected
+    }
+
+    package "Payment Application" {
+
+        class PaymentRequestIdentity <<application value object>> {
+            - initiatedById: UUID
+            - idempotencyKey: String
+            - requestFingerprint: String
+            --
+            + matchesRequest(fingerprint: String): Boolean
+        }
+
+        class PaymentService <<application service>> {
+            + inquireBill(customer: UserAccount, service: BillerService, inputs: Map): BillInquiry
+            + initiatePayment(inquiry: BillInquiry, identity: PaymentRequestIdentity): Payment
+            + processBillerOutcome(payment: Payment, outcome: BillerOutcome): void
+            + refundFailedPayment(payment: Payment): void
+        }
+    }
+
+    Payment "1" *-- "1..*" PaymentStateChange : lifecycle history
+    Payment "1" -- "0..*" PaymentRetry : status queries
+    Payment "1" -- "0..*" RefundRequest : refund requests
+    BillInquiry "1" -- "0..1" Payment : confirmed quote
+
+    ' State pattern: each Payment delegates state-dependent
+    ' behavior to exactly one current PaymentState implementation.
+    ' Stateless state implementations may be shared.
+
+    Payment "0..*" --> "1" PaymentState : currentState
+    PaymentState ..> PaymentStatus : identifies
+
+    ' Exactly eight concrete state implementations are intended:
+    ' InitiatedState, FundsHeldState, SentToBillerState,
+    ' CompletedState, FailedState, UnknownState,
+    ' RejectedState and RefundedState.
+    '
+    ' They realize PaymentState but are omitted visually to
+    ' avoid eight additional classes with repetitive structure.
+    '
+    ' Payment.status is derived from currentState.getStatus().
+    ' The persisted status is the state identifier used to
+    ' reconstruct currentState, not a second mutable status.
+    '
+    ' Public Payment operations validate their business guards,
+    ' delegate transition validation and replace currentState
+    ' only when the requested transition is permitted.
+
+    ' Application-level idempotency association.
+    ' Navigation is from request metadata toward Payment only.
+
+    PaymentRequestIdentity "1" --> "1" Payment : identifies persisted request
+
+    PaymentService ..> PaymentRequestIdentity : validates idempotency
+    PaymentService ..> Payment : coordinates
+    PaymentService ..> BillInquiry : constructs
+
+    note right of Payment
+        Total = bill amount + service fee.
+
+        Completed, Rejected and Refunded are final.
+        Unknown retains held funds.
+        TopUpNet acceptance is not completion.
+
+        State changes and financial movements
+        are coordinated atomically.
+    end note
+
+    note bottom of BillInquiry
+        Single-use inquiry policy is proposed.
+        Quote expiry, reuse and TopUpNet's
+        quote contract remain unresolved.
+    end note
+
+    note bottom of RefundRequest
+        FR-27 [Could - Provisional]
+
+        Approval records a review decision only.
+        The original payment remains Completed.
+        No financial refund is executed.
+    end note
+
+    ' Official payment lifecycle - Student Brief Section 2.5:
+    ' Initiated    -> FundsHeld
+    ' Initiated    -> Rejected
+    ' FundsHeld    -> SentToBiller
+    ' SentToBiller -> Completed
+    ' SentToBiller -> Failed
+    ' SentToBiller -> Unknown
+    ' Unknown      -> Completed
+    ' Unknown      -> Failed
+    ' Failed       -> Refunded
+    '
+    ' No other payment transitions are permitted.
+    ' Payment.refund() exclusively means Failed -> Refunded.
+    ' The initial history record has no previousState.
+    '
+    ' Request identity is validated before payment creation,
+    ' quote consumption or financial operations.
+    ' Each persisted payment has one request identity.
+    ' An incoming request identity may exist before its Payment.
+    '
+    ' Identity metadata is persisted alongside Payment but is
+    ' not owned or processed by the core Payment entity.
+    ' The identity initiator must match the payment initiator.
+    ' Same actor/key with a different fingerprint is a conflict.
+    '
+    ' Retry intervals: 1, 5 and 15 minutes.
+    ' Absolute versus successive timing remains unresolved.
+}
+
+' ==================== 4. Biller Integration ====================
+
+package "Biller Integration" {
+
+    class BillDetails <<immutable value object>> {
+        - accountReference: String
+        - billAmount: Money
+        - customerName: String [0..1]
+        - billerInquiryReference: String [0..1]
+    }
+
+    class BillerOutcome <<immutable value object>> {
+        - outcomeType: BillerOutcomeType
+        - billerReference: String [0..1]
+        - providerErrorCode: String [0..1]
+        - reasonCode: String [0..1]
+        - customerMessage: String [0..1]
+        - occurredAt: DateTime
+        --
+        + isDefinitive(): Boolean
+    }
+
+    enum BillerOutcomeType {
+        Confirmed
+        Refused
+        Accepted
+        Indeterminate
+    }
+
+    class BillerCallbackRecord <<entity>> {
+        - id: UUID
+        - externalEventId: String [0..1]
+        - externalReference: String [0..1]
+        - outcome: BillerOutcome [0..1]
+        - processingResult: String
+        - receivedAt: DateTime
+        --
+        + recordProcessingResult(result: String): void
+    }
+
+    interface BillerGateway <<outbound port>> {
+        + inquire(service: BillerService, inputs: Map): BillDetails
+        + submitPayment(reference: String, service: BillerService, inputs: Map, billPrincipal: Money, billerInquiryReference: String [0..1]): BillerOutcome
+        + queryStatus(reference: String): BillerOutcome
+    }
+
+    class ElectroCoAdapter <<adapter>>
+    class AquaCoAdapter <<adapter>>
+    class TopUpNetAdapter <<adapter>>
+
+    ElectroCoAdapter ..|> BillerGateway
+    AquaCoAdapter ..|> BillerGateway
+    TopUpNetAdapter ..|> BillerGateway
+
+    BillerGateway ..> BillDetails : returns inquiry data
+    BillerGateway ..> BillerOutcome : returns payment outcome
+
+    note bottom of BillerGateway
+        Biller inquiry returns normalized bill details.
+        PayLink calculates its own fees and total.
+
+        Submit only the bill principal.
+        Never submit the service fee to the biller.
+    end note
+
+    ' Adapter pattern: isolates provider-specific protocols.
+    ' Factory pattern: BillerAdapterFactory resolves adapters
+    ' using configured adapter codes; omitted for readability.
+    '
+    ' ElectroCo: REST JSON.
+    ' AquaCo: SOAP-style XML over HTTP.
+    ' TopUpNet: REST JSON with asynchronous callbacks.
+    '
+    ' Failed inquiries produce a normalized inquiry error,
+    ' not a successful BillDetails or payable quote.
+    '
+    ' TopUpNet's inquiry/quote, status-query contract and
+    ' final-callback deadline remain unresolved.
+    '
+    ' Duplicate callbacks are ignored financially and logged.
+    ' Invalid or unmatched callbacks remain recordable.
+    ' Callback authentication and correlation fields remain open.
+    ' NetCo remains optional.
+}
+
+' ==================== 5. Fees and Commissions ====================
+
+package "Fees and Commissions" {
+
+    class FeeRule <<entity>> {
+        - id: UUID
+        - version: String
+        - strategyType: String
+        - configuredValues: Map
+        --
+        + calculateFee(amount: Money): Money
+        + validateConfiguration(): Boolean
+    }
+
+    class Promotion <<entity>> {
+        - id: UUID
+        - startDate: DateTime
+        - endDate: DateTime
+        - active: Boolean
+        --
+        + isApplicable(at: DateTime): Boolean
+    }
+
+    interface FeeStrategy {
+        + calculate(amount: Money): Money
+    }
+
+    class FixedFeeStrategy <<strategy>> {
+        - fixedFee: Money
+    }
+
+    class PercentageFeeStrategy <<strategy>> {
+        - percentage: Decimal
+        - minimumFee: Money
+    }
+
+    class TieredFeeStrategy <<strategy>> {
+        - threshold: Money
+        - lowerTierFee: Money
+        - upperTierFee: Money
+    }
+
+    class ZeroFeeStrategy <<strategy>>
+
+    class CommissionPolicy <<configuration model>> {
+        - version: String
+        - commissionRate: Decimal
+        --
+        + calculateCommission(serviceFee: Money): Money
+        + validateConfiguration(): Boolean
+    }
+
+    class PaymentFinancialRecord <<immutable entity>> {
+        - id: UUID
+        - grossFeeIncome: Money
+        - commissionExpense: Money
+        - /netFeeIncome: Money
+        - recordedAt: DateTime
+        --
+        + calculateNetFeeIncome(): Money
+    }
+
+    FixedFeeStrategy ..|> FeeStrategy
+    PercentageFeeStrategy ..|> FeeStrategy
+    TieredFeeStrategy ..|> FeeStrategy
+    ZeroFeeStrategy ..|> FeeStrategy
+
+    FeeRule ..> FeeStrategy : delegates calculation
+    Promotion ..> ZeroFeeStrategy : applies
+
+    note bottom of CommissionPolicy
+        Default configurable commission: 40%
+        of the applicable service fee.
+
+        Calculates commission only.
+        Does not credit the agent wallet.
+    end note
+
+    note bottom of PaymentFinancialRecord
+        Exactly one record per Completed payment.
+        No record for other payment states.
+
+        Net income = gross fee - commission expense.
+
+        Positive commission requires a matching
+        agent-wallet ledger credit.
+    end note
+
+    ' Strategy pattern: fixed, percentage, tiered and zero fees.
+    '
+    ' Electricity and water: fixed 2.50 EGP.
+    ' Mobile top-up: 1.5%, minimum 1 EGP.
+    ' Internet: 2 EGP up to 200 EGP, otherwise 4 EGP.
+    ' Applicable active promotion: zero fee.
+    '
+    ' CommissionPolicy calculates the commission for eligible
+    ' agent-assisted payments. Other payments have zero commission.
+    '
+    ' Payment preserves the calculated commission snapshot.
+    ' Actual agent credit and financial recognition occur
+    ' atomically only on confirmed completion.
+    '
+    ' CommissionPolicy is configurable; a separate database
+    ' table is not required solely for this conceptual class.
+    ' Promotion overlap and monetary rounding remain unresolved.
+}
+
+' ==================== 6. Fraud Checks ====================
+
+package "Fraud Checks" {
+
+    class LimitRule <<entity>> {
+        - id: UUID
+        - version: String
+        - verificationLevel: VerificationLevel
+        - dailyLimit: Money
+        - minimumAmount: Money
+        - maximumAmount: Money
+        --
+        + validateSingleAmount(amount: Money): Boolean
+        + validateDailyAmount(amount: Money, used: Money): Boolean
+        + validateConfiguration(): Boolean
+    }
+
+    interface FraudRule {
+        + check(context: PaymentCheckContext): FraudDecision
+    }
+
+    class BlockedAccountRule <<rule>>
+    class SinglePaymentLimitRule <<rule>>
+    class DailyLimitRule <<rule>>
+
+    class VelocityRule <<rule>> {
+        - threshold: Integer
+        - windowSeconds: Integer
+        - blockDurationMinutes: Integer
+    }
+
+    BlockedAccountRule ..|> FraudRule
+    SinglePaymentLimitRule ..|> FraudRule
+    DailyLimitRule ..|> FraudRule
+    VelocityRule ..|> FraudRule
+
+    BlockedAccountRule ..> UserAccount : checks account
+    SinglePaymentLimitRule ..> LimitRule : checks amount
+    DailyLimitRule ..> LimitRule : checks daily limit
+
+    ' Chain of Responsibility: application orchestration
+    ' evaluates the fraud-rule chain before reserving funds.
+    '
+    ' PaymentCheckContext supplies account and usage information.
+    ' FraudDecision represents approval or rejection with a reason.
+    ' These lightweight contracts are omitted visually.
+    '
+    ' Basic daily limit: 5,000 EGP.
+    ' Verified daily limit: 30,000 EGP.
+    ' Single-payment range: 5 to 10,000 EGP.
+    ' More than 5 payments in 60 seconds: block for 10 minutes.
+    '
+    ' Amount basis, daily timezone, counted payment states
+    ' and velocity counting policy remain unresolved.
+}
+
+' ==================== 7. Notifications ====================
+
+package "Notifications" {
+
+    class Notification <<entity>> {
+        - id: UUID
+        - eventType: String
+        - channel: NotificationChannel
+        - messageContent: String
+        - renderedSubject: String [0..1]
+        - status: NotificationStatus
+        - retryCount: Integer
+        - nextRetryAt: DateTime [0..1]
+        - lastErrorCode: String [0..1]
+        - lastErrorMessage: String [0..1]
+        - createdAt: DateTime
+        - deliveredAt: DateTime [0..1]
+        --
+        + markDelivered(): void
+        + recordFailure(code: String, message: String): void
+        + scheduleRetry(at: DateTime): void
+        + canRetry(): Boolean
+        + markUndelivered(): void
+    }
+
+    class NotificationTemplate <<configuration model>> {
+        - key: String
+        - channel: NotificationChannel
+        - eventType: String
+        - subject: String [0..1]
+        - bodyTemplate: String
+        --
+        + render(context: Map): String
+    }
+
+    enum NotificationChannel {
+        SMS
+        Email
+        Push
+    }
+
+    enum NotificationStatus {
+        Pending
+        Delivered
+        Undelivered
+    }
+
+    interface NotificationGateway <<outbound port>> {
+        + deliver(notification: Notification): Boolean
+    }
+
+    class NotificationService <<application service>> {
+        + handlePaymentCompleted(paymentId: UUID, recipientId: UUID): void
+        + handlePaymentFailed(paymentId: UUID, recipientId: UUID, reason: String): void
+        + sendNotification(notification: Notification): void
+        + retryNotification(notification: Notification): void
+    }
+
+    NotificationTemplate "1" -- "0..*" Notification : generates
+
+    NotificationService ..> Notification : manages delivery
+    NotificationService ..> NotificationTemplate : renders messages
+    NotificationService ..> NotificationGateway : delivers through
+
+    note bottom of Notification
+        SMS and push on completion
+        and confirmed failure.
+
+        Support email and message templates.
+        Preserve customer-facing failure reasons.
+
+        Three retries, then Undelivered.
+        Delivery failure never reverses payment.
+    end note
+
+    ' Observer pattern: NotificationService subscribes to
+    ' committed PaymentCompleted and PaymentFailed events.
+    '
+    ' The Notification entity manages status and retry invariants.
+    ' It does not communicate with delivery infrastructure.
+    '
+    ' NotificationService invokes the gateway and records
+    ' normalized delivery results on Notification.
+    '
+    ' SMS, Email and Push adapters realize NotificationGateway.
+    ' Concrete notification adapters are omitted visually.
+    '
+    ' Templates are configuration-based.
+    ' Rendered messages are retained for consistent retries.
+    ' Template channel and event type must match Notification.
+    '
+    ' Deduplicate by payment, recipient, event type and channel.
+    ' Initial attempt plus three retries.
+    ' Unknown payments generate no definitive outcome message.
+    ' Email triggers and retry timing remain unresolved.
+}
+
+' ==================== 8. Reconciliation ====================
+
+package "Reconciliation" {
+
+    class SettlementRecord <<entity>> {
+        - id: UUID
+        - externalReference: String
+        - amount: Money
+        - outcome: BillerOutcomeType
+        - settlementDate: Date
+    }
+
+    class ReconciliationReport <<entity>> {
+        - id: UUID
+        - reportDate: Date
+        - generatedAt: DateTime
+        --
+        + addResult(result: ReconciliationResult): void
+        + calculateSummary(): Map
+        + getDiscrepancies(): List<ReconciliationResult>
+    }
+
+    class ReconciliationResult <<entity>> {
+        - id: UUID
+        - resultType: ReconciliationResultType
+        - description: String
+        - reviewedAt: DateTime [0..1]
+        --
+        + isMatched(): Boolean
+        + isDiscrepancy(): Boolean
+        + markReviewed(): void
+    }
+
+    enum ReconciliationResultType {
+        Matched
+        MissingSettlementRecord
+        MissingLocalPayment
+        AmountMismatch
+        StatusMismatch
+        AmountAndStatusMismatch
+    }
+
+    ReconciliationReport "1" -- "0..*" ReconciliationResult : contains
+    SettlementRecord "0..1" -- "0..*" ReconciliationResult : settlement evidence
+
+    note bottom of ReconciliationResult
+        Matched: payment and settlement agree.
+
+        MissingSettlementRecord: payment only.
+        MissingLocalPayment: settlement only.
+        Mismatch: both records exist but disagree.
+
+        At least one reference is required.
+    end note
+
+    ' ReconciliationResult replaces the discrepancy-only entity.
+    ' Successful matches and discrepancies are both persisted.
+    ' Discrepancies are results whose type is not Matched.
+    '
+    ' Local and settlement records must belong to the report's biller.
+    ' Matched results require agreement on identity, amount and status.
+    ' Amount comparison uses the bill principal, not PayLink's fee.
+    '
+    ' Reconciliation status is represented by recorded results,
+    ' not by an additional PaymentStatus value.
+    '
+    ' Only authoritative evidence may resolve Unknown payments
+    ' through Payment Processing and the official lifecycle.
+    ' Reconciliation never silently changes final payment states.
+    '
+    ' Settlement completeness and authority remain unresolved.
+    ' Absence from an incomplete file is not proof of failure.
+}
+
+' ==================== Shared Domain Concepts ====================
+
+package "Shared Domain Concepts" {
+
+    class Money <<immutable value object>> {
+        - amount: Decimal
+        - currency: String
+        --
+        + add(other: Money): Money
+        + subtract(other: Money): Money
+        + multiply(factor: Decimal): Money
+        + compareTo(other: Money): Integer
+        + isNegative(): Boolean
+    }
+
+    class AuditRecord <<immutable entity>> {
+        - id: UUID
+        - actorType: String
+        - action: String
+        - reason: String
+        - entityReference: String
+        - timestamp: DateTime
+    }
+
+    note bottom of Money
+        EGP with exact-decimal arithmetic.
+        Signed ledger deltas are supported.
+
+        Floating-point money is prohibited.
+        Rounding policy remains unresolved.
+    end note
+}
+
+' ==================== Cross-Module Associations ====================
+
+' Payment participants: distinct roles and responsibilities.
+
+UserAccount "1" -- "0..*" Payment : customer
+UserAccount "1" -- "0..*" Payment : initiating actor
+UserAccount "0..1" -- "0..*" Payment : participating agent
+Wallet "1" -- "0..*" Payment : paying wallet
+
+' Customer and initiating actor coincide for ordinary payments.
+' Agent-assisted funding wallet and authorization remain unresolved.
+
+' Inquiry ownership and selected biller service.
+
+UserAccount "1" -- "0..*" BillInquiry : customer
+BillerService "1" -- "0..*" BillInquiry : inquiries
+BillerService "1" -- "0..*" Payment : payment target
+
+' Payment and inquiry must identify the same customer and service.
+' Confirmed monetary amounts must match the reviewed quote.
+
+' Financial relationships.
+
+Payment "1" -- "0..1" FundHold : reserved funds
+Payment "0..1" -- "0..*" LedgerEntry : financial movements
+Payment "1" -- "0..1" PaymentFinancialRecord : realized financial record
+LedgerEntry "0..1" -- "0..1" PaymentFinancialRecord : commission credit
+
+' Rejected payments have no hold.
+' FundsHeld and subsequent states retain one historical hold.
+' The hold's wallet must match the payment's paying wallet.
+'
+' Each ledger movement references its payment or wallet top-up.
+' Positive commission expense requires one matching commission
+' credit for the participating agent's wallet and same payment.
+' No artificial platform wallet or customer exists.
+
+' Fee and promotion relationships.
+
+ServiceCategory "1" -- "0..*" FeeRule : pricing rules
+Biller "1" -- "0..*" Promotion : promotional periods
+FeeRule "1" -- "0..*" Payment : applied fee rule
+Promotion "0..1" -- "0..*" Payment : applied promotion
+
+' Historical pricing versions and monetary snapshots are preserved.
+
+' Biller callback relationships.
+
+Payment "0..1" -- "0..*" BillerCallbackRecord : correlated payment
+Biller "1" -- "0..*" BillerCallbackRecord : callback source
+
+Payment ..> BillerOutcome : validates normalized outcome
+
+' Invalid or unmatched callbacks may have no associated payment.
+
+' Provisional completed-payment refund request relationships.
+
+UserAccount "1" -- "0..*" RefundRequest : requesting customer
+UserAccount "0..1" -- "0..*" RefundRequest : reviewing support employee
+
+' Requester must own the referenced Completed payment.
+' Pending requests have no reviewer.
+' Approved or Rejected requests have one authorized reviewer.
+' Eligibility and repeated-request policies remain unresolved.
+' No wallet movement follows approval.
+
+' Notification relationships.
+
+Payment "1" -- "0..*" Notification : outcome messages
+UserAccount "1" -- "0..*" Notification : recipient
+
+' Reconciliation relationships.
+
+Biller "1" -- "0..*" SettlementRecord : settlement data
+Biller "1" -- "0..*" ReconciliationReport : daily reports
+Payment "0..1" -- "0..*" ReconciliationResult : local payment
+
+' Both Payment and SettlementRecord are individually optional
+' on ReconciliationResult, but cannot both be absent.
+
+' Audit relationships.
+
+UserAccount "0..1" -- "0..*" AuditRecord : responsible user
+LedgerEntry "0..1" -- "1..*" AuditRecord : movement audit
+PaymentFinancialRecord "0..1" -- "1..*" AuditRecord : financial audit
+RefundRequest "0..1" -- "1..*" AuditRecord : request audit
+
+' System-generated audit records may have no human actor.
+' Audit records identify who, when and why.
+' Other audited entities are identified by entityReference.
+'
+' Financial and audit records survive account/biller deactivation.
+' Payment history composition denotes conceptual ownership,
+' not permission for unrestricted cascading deletion.
+
+' ==================== Application Dependencies ====================
+
+PaymentService ..> BillerGateway : obtains bill details and submits principal
+PaymentService ..> FeeRule : calculates service fee
+PaymentService ..> Promotion : evaluates promotional fee
+PaymentService ..> CommissionPolicy : calculates agent commission
+PaymentService ..> Wallet : coordinates financial movements
+PaymentService ..> FundHold : coordinates reservation
+PaymentService ..> FraudRule : evaluates payment eligibility
+PaymentService ..> PaymentFinancialRecord : recognizes realized amounts
+
+' PaymentService combines normalized BillDetails with PayLink
+' fee calculations to construct BillInquiry.
+'
+' BillerGateway does not construct customer payment quotes,
+' calculate PayLink fees or receive the total wallet charge.
+'
+' Application services coordinate financial transactions,
+' persistence, authorization and durable outcome events.
+' Domain entities do not depend on infrastructure implementations.
+'
+' PaymentService operation signatures are conceptual;
+' authentication context and complete request parameters
+' will be refined in application and API design.
+
+' ==================== Functional Requirements Traceability ====================
+'
+' FR-1  [Must]   UserAccount, Role, VerificationLevel
+' FR-2  [Should] UserAccount.upgradeVerification()
+' FR-3  [Must]   Wallet, LedgerEntry, derived balances
+' FR-4  [Must]   WalletTopUp, TopUpMethod, Wallet, LedgerEntry
+' FR-5  [Must]   LedgerEntry, LedgerMovementType
+' FR-6  [Must]   Biller, BillerService, ServiceCategory
+' FR-7  [Must]   BillerService.requiredInputFields
+' FR-8  [Must]   BillDetails, BillInquiry, PaymentService, FeeRule
+' FR-9  [Must]   Payment, Wallet, FundHold, BillerGateway
+' FR-10 [Must]   PaymentRequestIdentity, PaymentService,
+'                LedgerEntry.operationKey
+' FR-11 [Must]   Payment, PaymentStatus, PaymentState,
+'                PaymentStateChange
+' FR-12 [Must]   FundHold, Wallet, LedgerEntry
+' FR-13 [Must]   PaymentRetry, BillerOutcome, PaymentStatus
+' FR-14 [Must]   BillerCallbackRecord, TopUpNetAdapter,
+'                PaymentService
+' FR-15 [Must]   BillerGateway and three required adapters
+' FR-16 [Must]   FeeRule, Promotion, FeeStrategy implementations
+' FR-17 [Should] CommissionPolicy, Payment agent association,
+'                PaymentFinancialRecord, CommissionCredit
+' FR-18 [Must]   LimitRule, SinglePaymentLimitRule, DailyLimitRule
+' FR-19 [Should] VelocityRule, UserAccount.blockedUntil
+' FR-20 [Must]   Payment, PaymentStateChange, PaymentRetry,
+'                BillerCallbackRecord, LedgerEntry
+' FR-21 [Should] UserAccount manual blocking operations
+' FR-22 [Must]   Notification, NotificationTemplate,
+'                NotificationService, NotificationGateway
+' FR-23 [Should] Notification retry operations and status
+' FR-24 [Should] FeeRule, Promotion, LimitRule, AuditRecord
+' FR-25 [Must]   AuditRecord, LedgerEntry, PaymentFinancialRecord
+' FR-26 [Should] SettlementRecord, ReconciliationReport,
+'                ReconciliationResult, ReconciliationResultType
+' FR-27 [Could]  RefundRequest, RefundRequestStatus - Provisional
+' FR-28 [Could]  Payment, PaymentStateChange, PaymentFinancialRecord
+'
+' ==================== Architecture and Consistency ====================
+'
+' Architecture: NestJS with JavaScript, PostgreSQL,
+' modular monolith with hexagonal ports-and-adapters principles.
+'
+' Eight business modules are preserved.
+' Shared Domain Concepts is not an additional business module.
+' Payment Application is a layer within Payment Processing.
+'
+' Selected design patterns:
+' 1. Adapter: BillerGateway and concrete biller adapters.
+' 2. Factory: configuration-driven adapter resolution.
+' 3. Strategy: FeeStrategy implementations.
+' 4. State: Payment delegates to its current PaymentState.
+' 5. Chain of Responsibility: FraudRule implementations.
+' 6. Observer: committed outcome events and NotificationService.
+'
+' Financial invariants:
+' - Exact-decimal monetary arithmetic.
+' - Immutable ledger entries and financial records.
+' - Atomic holds, captures, releases and commission credits.
+' - PostgreSQL row locking and concurrency safety.
+' - Idempotent requests, callbacks and financial operations.
+' - No automatic refund of Unknown payments.
+' - No completed-payment financial refund execution.
+'
+' Revision notes:
+' - Notification delivery moved to NotificationService.
+' - BillDetails separates external inquiry data from PayLink quotes.
+' - BillerGateway submits principal rather than total wallet charge.
+' - Request identity remains application-owned metadata.
+' - Payment has one current state and a derived status.
+' - ReconciliationResult records matches and discrepancies.
+' - CommissionPolicy explicitly calculates configurable commission.
+'
+' ER design alignment:
+' ReconciliationResult supersedes the previous discrepancy-only
+' persistence concept. A reconciliation_results table should
+' support both matched records and discrepancies.
+' CommissionPolicy may be represented through configuration.
+'
+' Remaining unresolved decisions retain their status in
+' Design Foundation Revision 2.
+'
+' Review status: Static source and UML consistency review only.
+' Rendering and executable testing have not been performed.
+
+@enduml
+~~~~
+
+</details>
+
 ## 9. Design payment state diagram
 
 - **Date** 2026-11-24
@@ -1300,6 +7970,250 @@ Before returning the source, verify:
 Do not claim that rendering or executable testing has been performed unless it actually has.
 
 Do not generate any other diagrams or implementation code.
+~~~~
+
+</details>
+
+<details>
+<summary>Complete AI response</summary>
+
+~~~~text
+@startuml
+
+' PayLink - Phase 1 Design Pack
+' File: /docs/design/05-payment-state.puml
+' Diagram: UML Payment State Machine
+' Baseline: Official Student Brief Section 2.5,
+' Design Foundation Revision 2 and accepted domain class diagram.
+' UML guidance: Labs 1, 2 and 5.
+
+title PayLink - Payment Lifecycle
+
+skinparam shadowing false
+skinparam defaultFontSize 12
+
+' ==================== Official Payment States ====================
+
+state Initiated
+state FundsHeld
+state SentToBiller
+state Completed
+state Failed
+state Unknown
+state Rejected
+state Refunded
+
+Initiated : No funds held
+FundsHeld : Total payment amount reserved
+SentToBiller : Funds remain held
+Unknown : Outcome unresolved; funds remain held
+Failed : Confirmed failure; hold awaits release
+
+Completed : Final state
+Completed : Hold captured and financial records committed
+
+Rejected : Final state
+Rejected : No funds held or charged
+
+Refunded : Final state
+Refunded : Held funds returned to paying wallet
+
+' ==================== Initial Pseudostate ====================
+
+[*] --> Initiated : Payment created
+
+' ==================== Nine Official Transitions ====================
+
+' Transition 1 - FR-5, FR-9, FR-12, FR-18, FR-19, FR-25
+
+Initiated --> FundsHeld : Validation completed\n[Fraud checks pass and sufficient funds]\n/ Reserve total amount; record ledger and audit
+
+' Transition 2 - FR-9, FR-18, FR-19
+
+Initiated --> Rejected : Validation completed\n[Fraud checks fail or insufficient funds]\n/ Record rejection reason
+
+' Transition 3 - FR-9, FR-11, FR-12
+
+FundsHeld --> SentToBiller : Payment request sent\n[Active fund hold exists]\n/ Submit bill principal using unique reference
+
+' Transition 4 - FR-5, FR-9, FR-11, FR-17, FR-25
+
+SentToBiller --> Completed : Biller confirms success\n[Definitive confirmation and active hold]\n/ Capture hold; recognize fee income;\ncredit applicable commission; record ledger and audit
+
+' Transition 5 - FR-9, FR-11, FR-12, FR-22
+
+SentToBiller --> Failed : Biller refuses payment\n[Definitive refusal]\n/ Record normalized failure reason
+
+' Transition 6 - FR-11, FR-13
+
+SentToBiller --> Unknown : after (10 seconds)\n[Live biller request receives no answer]\n/ Retain hold; schedule status queries
+
+' Transition 7 - FR-5, FR-11, FR-13, FR-14, FR-17, FR-25, FR-26
+
+Unknown --> Completed : Later confirmation\n[Authoritative success evidence and active hold]\n/ Capture hold; recognize fee income;\ncredit applicable commission; record ledger and audit
+
+' Transition 8 - FR-11, FR-12, FR-13, FR-14, FR-26
+
+Unknown --> Failed : Later refusal or reconciliation\n[Non-payment definitively established]\n/ Record normalized failure reason
+
+' Transition 9 - FR-5, FR-11, FR-12, FR-25
+
+Failed --> Refunded : Hold release succeeds\n[Active hold and confirmed failure]\n/ Restore available funds; record ledger and audit
+
+' ==================== Final Pseudostate Connections ====================
+
+Completed --> [*]
+Rejected --> [*]
+Refunded --> [*]
+
+' These termination connections do not represent additional
+' business-state transitions or changes to PaymentStatus.
+
+' ==================== Important Constraints ====================
+
+note left of FundsHeld
+    Reserve bill amount plus service fee.
+
+    Available balance decreases.
+    Held balance increases by the same amount.
+
+    Funds must be held before biller contact.
+
+    Unresolved: recovery when a payment
+    definitively cannot be dispatched.
+    No additional transition is assumed.
+end note
+
+note right of SentToBiller
+    TopUpNet initial acceptance is not success.
+
+    Provisional behavior:
+    Remain SentToBiller awaiting the final callback.
+
+    The final-callback deadline remains unresolved.
+
+    Definitive callbacks may resolve
+    SentToBiller or Unknown.
+
+    Duplicate callbacks and idempotent replays
+    cause no additional financial effects or
+    state transitions. Duplicates are logged.
+end note
+
+note right of Unknown
+    Re-query payment status up to three times:
+    after 1, 5 and 15 minutes.
+
+    Do not resubmit the financial payment.
+
+    Inconclusive queries leave the state unchanged.
+    After all three, await reconciliation.
+
+    Absolute versus successive retry timing
+    remains unresolved.
+
+    Never release funds while the outcome
+    remains uncertain.
+end note
+
+note left of Completed
+    Capture the existing hold exactly once.
+    Do not deduct available funds again.
+
+    Create one PaymentFinancialRecord.
+    Credit applicable agent commission once.
+
+    Commit financial movements, state history
+    and corresponding audit records atomically.
+end note
+
+note right of Failed
+    Confirmed failure is not an unknown outcome.
+
+    Preserve the customer-facing refusal reason.
+
+    Release held funds automatically.
+    No customer or support approval is required.
+
+    If release fails, remain Failed and
+    retry safely without duplicate credit.
+end note
+
+note bottom of Refunded
+    Held balance decreases.
+    Available balance increases by the same amount.
+
+    Release, ledger entry, audit record and
+    Refunded transition are committed atomically.
+end note
+
+' ==================== Cross-Cutting Behavior ====================
+'
+' All monetary calculations use exact-decimal Money values.
+' Wallet balances are derived from immutable ledger entries.
+' Available and held balances must never become negative.
+' One hold per qualifying payment; capture or release, never both.
+'
+' Hold reservation, successful completion and hold release
+' each require atomic financial and lifecycle operations.
+' PostgreSQL locking and operation-level idempotency protect
+' concurrent payments and repeated outcome processing.
+'
+' Payment delegates transition validation to its current
+' PaymentState implementation. PaymentStatus is derived from it.
+' Persist each successful transition in PaymentStateChange,
+' including the initial Initiated history record.
+'
+' Notifications:
+' - Publish completion or confirmed-failure events after commit.
+' - Send SMS and push independently of financial processing.
+' - Failure messages include the normalized refusal reason.
+' - Do not claim funds were returned before release commits.
+' - Notification failure never reverses payment completion.
+' - Unknown does not generate a definitive outcome notification.
+'
+' FR-27 completed-payment refund requests remain a separate
+' provisional workflow and cannot change PaymentStatus.
+'
+' Reconciliation may resolve Unknown using authoritative evidence.
+' Conflicting evidence concerning final payments is reported
+' as a discrepancy, not applied as an unauthorized transition.
+'
+' ==================== Requirement Traceability ====================
+'
+' FR-5  [Must]   Ledger-recorded holds, captures and releases.
+' FR-9  [Must]   Wallet-funded payment lifecycle.
+' FR-10 [Must]   Idempotent requests and financial effects.
+' FR-11 [Must]   Eight official states and nine transitions.
+' FR-12 [Must]   Reserve funds before dispatch; release on failure.
+' FR-13 [Must]   Timeout, Unknown, status queries and reconciliation.
+' FR-14 [Must]   Asynchronous callbacks and duplicate handling.
+' FR-17 [Should] Agent commission credited only on completion.
+' FR-18 [Must]   Payment-limit validation and rejection reasons.
+' FR-19 [Should] Velocity checks and temporary blocking.
+' FR-22 [Must]   Independent completion and failure notifications.
+' FR-25 [Must]   Audited financial movements.
+' FR-26 [Should] Authoritative settlement outcomes.
+'
+' ==================== Static Review ====================
+'
+' Named payment states: 8
+' Business-state transitions: 9
+' Initial pseudostate connections: 1
+' Termination pseudostate connections: 3
+'
+' Final states: Completed, Rejected, Refunded.
+'
+' No self-transitions.
+' No Unknown -> Refunded transition.
+' No Completed -> Refunded transition.
+' No additional payment states.
+' No financial execution of FR-27.
+'
+' Review status: Static source and UML consistency review only.
+' Rendering and executable testing have not been performed.
+
+@enduml
 ~~~~
 
 </details>
@@ -1551,6 +8465,1126 @@ Do not generate the separate refund sequence diagram, ER diagram or backend impl
 
 </details>
 
+<details>
+<summary>Complete AI response</summary>
+
+~~~~text
+@startuml
+
+' PayLink - Phase 1 Design Pack
+' File: /docs/design/03-pay-bill-sequence.puml
+' Diagram: UML Sequence Diagram - Pay a Bill
+' Baseline: Design Foundation Revision 2 and accepted diagrams
+' Sources: Official Student Brief Sections 2.2, 2.4-2.7,
+' requirements.md, Team Alignment and Labs 1, 2 and 5.
+'
+' Application participants represent conceptual JavaScript contracts.
+' Durable work and dispatch coordination are proposed mechanisms.
+' Unresolved business and integration policies remain unapproved.
+
+title PayLink - Pay a Bill
+
+skinparam shadowing false
+skinparam defaultFontSize 12
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+
+hide footbox
+autonumber
+
+' ==================== Participants ====================
+
+actor "Customer or\nAuthorized Agent" as Requester
+
+boundary "PaymentController\nREST Inbound Adapter" as API
+
+control "PaymentService" as PS
+
+participant "Biller Catalog" as Catalog
+participant "FeeRule / FeeStrategy\nCommissionPolicy" as Fees
+participant "Fraud Checks" as Fraud
+
+participant "Payment /\nPaymentState" as Payment
+participant "Wallet /\nFundHold" as Wallet
+
+participant "BillerAdapterFactory" as Factory
+participant "Selected BillerGateway\n(Adapter)" as Gateway
+
+participant "External Biller" as Biller
+
+database "Persistence Boundary\nPostgreSQL" as DB
+
+control "Durable Work /\nRetry Scheduler" as Work
+
+participant "Reconciliation" as Reconciliation
+
+control "NotificationService" as Notify
+participant "NotificationGateway" as NotificationGateway
+
+' Audit records, immutable ledger entries and durable events
+' are persisted through the persistence boundary.
+' PaymentService coordinates the transaction boundaries.
+' External protocols remain hidden behind BillerGateway.
+
+' ============================================================
+' 1. Authentication and Bill Inquiry
+' ============================================================
+
+== Bill Inquiry and Fee Review ==
+
+Requester -> API : Authenticate and select biller service
+API -> API : Validate authentication and authorization
+
+break Authentication or authorization fails
+    API --> Requester : Access denied
+end
+
+Requester -> API : Submit bill inquiry(serviceId, accountInputs)
+API -> PS : inquireBill(customer, serviceId, accountInputs)
+
+PS -> Catalog : Retrieve active biller service
+Catalog --> PS : Service configuration and required inputs
+
+PS -> Catalog : Validate service and supplied inputs
+Catalog --> PS : Validation result
+
+break Invalid inputs or inactive service
+    PS --> API : Clear validation error
+    API --> Requester : Inquiry rejected
+end
+
+PS -> Factory : Resolve adapter(adapterCode)
+Factory --> PS : Selected BillerGateway
+
+PS -> Gateway : inquire(service, accountInputs)
+Gateway -> Biller : Provider-specific bill inquiry
+Biller --> Gateway : Inquiry response or error
+Gateway --> PS : Normalized BillDetails or inquiry error
+
+note over PS,Gateway
+    BillDetails contains external bill information,
+    not PayLink fees or quote validity.
+
+    TopUpNet's exact inquiry or quote contract
+    remains provisional.
+end note
+
+break Inquiry fails
+    PS --> API : Customer-facing inquiry error
+    API --> Requester : Unable to retrieve bill details
+    note over PS,DB
+        No Payment or FundHold is created.
+    end note
+end
+
+PS -> Fees : Calculate applicable service fee(billPrincipal)
+Fees -> Fees : Evaluate applicable promotion
+Fees -> Fees : Select and execute FeeStrategy
+Fees --> PS : Service fee and pricing snapshot
+
+PS -> PS : Construct BillInquiry\nTotal = principal + service fee
+
+PS -> DB : Persist BillInquiry and pricing snapshot
+DB --> PS : Inquiry saved
+
+PS --> API : BillInquiry
+API --> Requester : Display principal, fee and total
+
+note over Requester,PS
+    Explicit confirmation is required.
+    No money is reserved during inquiry.
+
+    Quote expiry, reuse and reconfirmation
+    policies remain unresolved.
+end note
+
+' ============================================================
+' 2. Payment Confirmation and Idempotency
+' ============================================================
+
+== Explicit Payment Confirmation ==
+
+Requester -> API : Confirm payment(inquiryId, idempotencyKey)
+
+API -> API : Revalidate authenticated initiating actor
+
+break Authentication fails or key is missing
+    API --> Requester : Request rejected
+end
+
+API -> PS : initiatePayment(inquiryId, requestIdentity)
+
+PS -> PS : Construct PaymentRequestIdentity\nNormalize request fingerprint
+
+note over PS,DB
+    Proposed idempotency scope:
+    authenticated initiating actor + key.
+
+    Request identity is application metadata,
+    not part of Payment's domain responsibility.
+end note
+
+PS -> DB : BEGIN reservation transaction
+
+PS -> DB : Atomically serialize actor/key access\nand look up existing request identity
+
+DB --> PS : Existing payment and fingerprint, or no match
+
+break Idempotency key already exists
+
+    alt Same request fingerprint
+        PS -> DB : Read existing committed payment result
+        DB --> PS : Payment reference and current result
+
+        PS -> DB : COMMIT read-only path
+
+        PS --> API : Existing result or in-progress response
+        API --> Requester : Original payment reference and result
+
+    else Different request fingerprint
+        PS -> DB : ROLLBACK
+
+        PS --> API : Idempotency conflict
+        API --> Requester : Key already used for a different request
+    end
+
+end
+
+note over PS,DB
+    Enforce a unique persisted actor/key combination.
+    Concurrent duplicates must wait for or reuse
+    the existing committed payment.
+
+    No duplicate quote consumption, reservation,
+    payment creation or biller submission.
+end note
+
+PS -> DB : Lock and load confirmed BillInquiry
+DB --> PS : Inquiry, ownership and pricing snapshot
+
+PS -> PS : Validate quote ownership and confirmed amounts\nApply approved quote-validity rules
+
+break Quote or request authorization is invalid
+    PS -> DB : ROLLBACK
+    PS --> API : Invalid quote or authorization error
+    API --> Requester : Payment cannot be initiated
+end
+
+note over PS,Catalog
+    Use the previously reviewed inquiry.
+    Do not automatically repeat the external inquiry.
+end note
+
+opt Eligible agent-assisted payment
+    PS -> Fees : calculateCommission(serviceFee)
+    Fees --> PS : Calculated commission and policy version
+end
+
+note over PS,Fees
+    Default agent commission = 40% of service fee.
+
+    Calculate and preserve the commission snapshot.
+    No wallet credit occurs at this stage.
+
+    Agent funding wallet and customer authorization
+    policies remain unresolved.
+end note
+
+PS -> Payment : Create payment in Initiated
+
+Payment -> Payment : Initialize current PaymentState
+
+PS -> DB : Persist Payment and request identity\nRecord initial PaymentStateChange
+
+' The unique payment insertion and initial state record
+' occur once within the reservation transaction.
+
+' ============================================================
+' 3. Fraud Checks and Atomic Fund Reservation
+' ============================================================
+
+== Validate and Reserve Wallet Funds ==
+
+PS -> DB : Lock applicable account and limit subjects\nLock paying wallet in consistent order
+
+DB --> PS : Locked account and wallet context
+
+PS -> DB : Load applicable limits, payment usage,\nvelocity history and immutable ledger entries
+
+DB --> PS : Current validation context and ledger movements
+
+PS -> Wallet : Derive available and held balances
+Wallet --> PS : Available balance and held balance
+
+PS -> Catalog : Validate current service availability\nand applicable service amount limits
+
+Catalog --> PS : Service validation result
+
+PS -> Fraud : Evaluate fraud-rule chain\n(account, payment, limits, usage)
+
+Fraud -> Fraud : Check blocked account
+Fraud -> Fraud : Check single-payment limits
+Fraud -> Fraud : Check daily payment limit
+Fraud -> Fraud : Check velocity rule
+
+Fraud --> PS : FraudDecision and rejection reason
+
+PS -> Wallet : hasSufficientFunds(totalAmount)
+Wallet --> PS : Sufficient or insufficient funds
+
+note over Fraud,Wallet
+    Basic daily limit: EGP 5,000.
+    Verified daily limit: EGP 30,000.
+    Single-payment range: EGP 5 to EGP 10,000.
+
+    More than 5 payments within 60 seconds
+    triggers a 10-minute account block.
+
+    Limit amount basis, daily reset, counted states
+    and velocity-counting policy remain unresolved.
+end note
+
+opt Velocity rule requires temporary blocking
+    PS -> DB : Record temporary account block and audit
+end
+
+break Fraud or service checks fail, or funds are insufficient
+
+    PS -> Payment : reject(reason)
+    Payment -> Payment : Validate Initiated -> Rejected
+
+    PS -> DB : Persist Rejected state,\nrejection reason and state history
+
+    PS -> DB : COMMIT rejection transaction
+
+    PS --> API : Rejected with clear reason
+    API --> Requester : Payment rejected
+
+    note over Payment,Wallet
+        No FundHold is created.
+        No money is deducted.
+        No biller payment request is submitted.
+    end note
+
+end
+
+PS -> Wallet : holdFunds(totalAmount)
+
+PS -> Payment : holdFunds()
+Payment -> Payment : Validate Initiated -> FundsHeld
+
+PS -> DB : Persist one active FundHold
+
+PS -> DB : Append immutable FundHold ledger entry\nAvailable delta = -totalAmount\nHeld delta = +totalAmount
+
+PS -> DB : Persist FundsHeld and state history
+
+PS -> DB : Record financial audit\nand durable dispatch work
+
+PS -> DB : COMMIT reservation transaction
+
+DB --> PS : Reservation committed
+
+note over Payment,DB
+    Hold amount = bill principal + service fee.
+
+    Reservation, ledger entry, state history,
+    audit and dispatch work commit atomically.
+
+    Row locking serializes competing wallet reservations
+    and applicable account-level limit checks.
+
+    No external network call occurs while
+    financial transaction locks are held.
+end note
+
+' ============================================================
+' 4. Dispatch and Independent Outcome Processing
+' ============================================================
+
+== Biller Submission and Outcome Processing ==
+
+note over PS,Work
+    The following interaction operands are independent.
+
+    The original request, callbacks, retries,
+    reconciliation and notification processing
+    may overlap in time.
+
+    Returning the original response does not
+    wait for later asynchronous interactions.
+end note
+
+par Original request and biller dispatch
+
+    PS -> Factory : Resolve configured payment adapter
+    Factory --> PS : Selected BillerGateway
+
+    PS -> Work : Claim committed dispatch work
+
+    Work -> DB : Atomically claim dispatch attempt
+    DB --> Work : Dispatch claim result
+
+    alt Dispatch successfully claimed
+
+        Work --> PS : Dispatch authorized
+
+        PS -> Gateway : submitPayment(reference, service,\naccountInputs, billPrincipal, inquiryReference)
+
+        note over Gateway,Biller
+            Submit only the bill principal.
+
+            Use the stable unique payment reference.
+            PayLink's service fee is not sent to the biller.
+        end note
+
+        Gateway ->> Biller : Submit financial payment once
+
+        alt Request dispatch confirmed
+
+            Gateway -> PS : Request-sent signal\n(reference)
+
+            note over PS,Gateway
+                The request-sent signal is a proposed
+                internal dispatch coordination mechanism.
+
+                Early responses are buffered.
+                Early callbacks may be recorded durably.
+
+                No outcome may bypass SentToBiller.
+            end note
+
+            group Atomic dispatch-state transaction
+
+                PS -> DB : BEGIN
+                PS -> DB : Lock payment and dispatch record
+
+                PS -> Payment : markSent()
+                Payment -> Payment : Validate FundsHeld -> SentToBiller
+
+                PS -> DB : Persist SentToBiller,\nstate history and dispatch evidence
+
+                PS -> DB : COMMIT
+
+            end
+
+            alt Definitive response received
+
+                Biller --> Gateway : Confirmed or refused
+
+                Gateway --> PS : Normalized BillerOutcome\nwith provider reference and refusal reason
+
+                PS -> DB : Persist durable outcome work
+                DB --> PS : Outcome work committed
+
+                PS ->> Work : Signal outcome availability
+
+                PS -> Work : Await committed initial outcome result
+                Work --> PS : Completed, Failed or Refunded
+
+                PS --> API : Committed result and reference
+                API --> Requester : Payment result\nand clear failure reason if applicable
+
+            else No answer within configured 10-second timeout
+
+                Gateway --> PS : Indeterminate outcome (timeout)
+
+                PS -> DB : Persist durable timeout outcome work
+                DB --> PS : Outcome work committed
+
+                PS ->> Work : Signal timeout outcome
+
+                PS -> Work : Await committed timeout processing
+                Work --> PS : Current committed payment result
+
+                PS --> API : Reference and processing status\n(Unknown if unresolved)
+
+                API --> Requester : Payment is being processed
+
+            else TopUpNet returns initial acceptance
+
+                Biller --> Gateway : Accepted
+
+                Gateway --> PS : BillerOutcome(Accepted)
+
+                PS -> DB : Record acceptance evidence\nwithout completing the payment
+
+                DB --> PS : Acceptance recorded
+
+                PS -> DB : Read current committed payment state
+                DB --> PS : Current state and payment reference
+
+                PS --> API : Processing response and reference
+                API --> Requester : Awaiting final payment outcome
+
+                note over Payment,Gateway
+                    Provisional behavior:
+                    Accepted remains SentToBiller.
+
+                    Funds remain held.
+                    Do not wait for the callback.
+
+                    A racing definitive callback may
+                    already have resolved the payment.
+
+                    Final-callback deadline remains unresolved.
+                end note
+
+            end
+
+        else Dispatch cannot be confirmed
+
+            Gateway --> PS : Dispatch failure or uncertain dispatch
+
+            PS -> DB : Record dispatch failure or uncertainty
+            PS ->> Work : Retain unresolved dispatch work
+
+            PS --> API : Unresolved payment reference
+            API --> Requester : Payment requires further processing
+
+            note over Payment,Work
+                Retain FundsHeld until the dispatch
+                situation is safely established.
+
+                Definitive inability to dispatch and
+                crash recovery remain unresolved.
+
+                No direct FundsHeld-to-Failed or
+                FundsHeld-to-Refunded transition.
+
+                Never blindly resubmit the payment.
+            end note
+
+        end
+
+    else Dispatch already claimed or processed
+
+        Work --> PS : Existing dispatch result
+
+        PS -> DB : Read current committed payment result
+        DB --> PS : Existing payment reference and status
+
+        PS --> API : Existing result or processing status
+        API --> Requester : Payment reference and status
+
+    end
+
+else Independent asynchronous outcome sources
+
+    loop As callback, retry or reconciliation events occur
+
+        alt TopUpNet sends asynchronous callback
+
+            Biller ->> API : Payment callback(reference, eventId, outcome)
+
+            API -> PS : Handle asynchronous callback
+
+            PS -> Gateway : Validate and normalize callback
+            Gateway --> PS : Validation result and normalized outcome
+
+            group Atomic callback-ingestion transaction
+
+                PS -> DB : BEGIN
+
+                PS -> DB : Correlate payment and atomically\ncheck callback identity
+
+                DB --> PS : Correlation and deduplication result
+
+                alt Invalid or unmatched callback
+
+                    PS -> DB : Record BillerCallbackRecord\nwith rejection or unmatched result
+
+                    PS -> DB : Record diagnostic audit
+                    PS -> DB : COMMIT
+
+                    PS --> API : Callback rejected or unprocessed
+                    API --> Biller : Appropriate callback response
+
+                else Duplicate callback
+
+                    PS -> DB : Log duplicate callback receipt
+
+                    PS -> DB : COMMIT
+
+                    PS --> API : Duplicate acknowledged
+                    API --> Biller : Acknowledgment
+
+                    note over PS,DB
+                        No repeated state transition,
+                        capture, release, commission
+                        or outcome notification.
+                    end note
+
+                else New valid correlated callback
+
+                    PS -> DB : Persist BillerCallbackRecord\nand durable normalized outcome work
+
+                    PS -> DB : COMMIT
+
+                    PS ->> Work : Signal callback outcome availability
+
+                    PS --> API : Callback recorded
+                    API --> Biller : Acknowledgment
+
+                end
+
+            end
+
+            ' Exact callback authentication, event identity and
+            ' acknowledgment contracts remain unresolved.
+            '
+            ' Callback deduplication is enforced atomically.
+            ' A callback can be recorded before SentToBiller,
+            ' but finalization must wait for valid dispatch evidence.
+            '
+            ' Its final processing result is recorded by the
+            ' common outcome-finalization transaction below.
+
+        else Scheduled Unknown-payment status query is due
+
+            Work -> DB : Read current payment status\nand claim due PaymentRetry
+
+            DB --> Work : Current state and retry attempt
+
+            opt Payment is Unknown and retry budget remains
+
+                Work -> PS : Execute scheduled status query
+
+                PS -> Factory : Resolve original biller adapter
+                Factory --> PS : Selected BillerGateway
+
+                PS -> Gateway : queryStatus(originalPaymentReference)
+
+                Gateway -> Biller : Query original payment status
+                Biller --> Gateway : Status result or inconclusive response
+
+                Gateway --> PS : Normalized BillerOutcome
+
+                PS -> DB : Persist retry result\nand durable outcome work
+
+                DB --> PS : Retry result committed
+
+                PS ->> Work : Signal status-query outcome
+
+                note over Gateway,Biller
+                    This is a status query,
+                    not another financial submission.
+                end note
+
+            end
+
+            ' Claim retry attempts uniquely per payment.
+            ' Do not start further queries after resolution.
+            ' A result from an already-running query is still
+            ' subject to the shared outcome-state guards.
+
+        else Authoritative settlement evidence becomes available
+
+            Reconciliation -> DB : Read local payments and settlement records
+
+            DB --> Reconciliation : Comparison data
+
+            Reconciliation -> Reconciliation : Compare reference, principal and status
+
+            Reconciliation -> DB : Persist ReconciliationResult
+
+            alt Unknown payment with authoritative outcome evidence
+
+                Reconciliation -> DB : Persist durable normalized outcome work
+
+                DB --> Reconciliation : Outcome work committed
+
+                Reconciliation ->> Work : Signal reconciliation outcome
+
+            else Conflicting final state or inconclusive evidence
+
+                Reconciliation -> DB : Record discrepancy or unresolved result
+
+                note over Reconciliation,DB
+                    Do not silently change a final state.
+
+                    Missing data in an incomplete settlement
+                    file does not establish non-payment.
+                end note
+
+            end
+
+        end
+
+    end
+
+else Shared outcome finalization
+
+    loop Committed outcome work becomes available
+
+        Work -> DB : Claim outcome work
+        DB --> Work : Payment reference and normalized outcome
+
+        Work -> PS : processBillerOutcome(payment, outcome)
+
+        group Atomic outcome-finalization transaction
+
+            PS -> DB : BEGIN
+
+            PS -> DB : Lock payment and relevant outcome record
+
+            DB --> PS : Current state, dispatch evidence\nand processing information
+
+            alt Payment is FundsHeld and dispatch is not finalized
+
+                PS -> DB : Defer outcome processing
+                PS -> DB : COMMIT
+
+                note over PS,Work
+                    Retain durable outcome work.
+
+                    Resume only when the required
+                    SentToBiller transition is committed.
+
+                    Dispatch recovery remains unresolved.
+                end note
+
+            else Duplicate, stale or already-resolved outcome
+
+                PS -> DB : Record ignored outcome and audit
+
+                PS -> DB : Mark outcome work processed\nand update callback result if applicable
+
+                PS -> DB : COMMIT
+
+                note over Payment,DB
+                    No additional financial movements.
+                    Conflicting definitive evidence is
+                    retained for reconciliation or investigation.
+                end note
+
+            else Definitive success from SentToBiller or Unknown
+
+                PS -> DB : Lock active hold and affected wallets\nin consistent order
+
+                DB --> PS : Active hold and wallet context
+
+                PS -> Payment : Validate completion guards
+
+                PS -> Wallet : captureFunds(activeHold)
+
+                PS -> DB : Mark FundHold Captured
+
+                PS -> DB : Append immutable HoldCapture ledger entry\nAvailable delta = 0\nHeld delta = -totalAmount
+
+                opt Eligible agent-assisted payment with positive commission
+
+                    PS -> Wallet : creditFunds(calculatedCommission)
+
+                    PS -> DB : Append CommissionCredit ledger entry\nto participating agent's wallet
+
+                end
+
+                PS -> DB : Create immutable PaymentFinancialRecord\nGross fee income = serviceFee\nCommission expense = actual credited commission
+
+                PS -> Payment : complete(outcome)
+
+                Payment -> Payment : Delegate transition validation\nSentToBiller or Unknown -> Completed
+
+                PS -> DB : Persist Completed and state history
+
+                PS -> DB : Record fee, capture and commission audits
+
+                PS -> DB : Persist durable PaymentCompleted event
+
+                PS -> DB : Mark outcome work processed\nand update callback result if applicable
+
+                PS -> DB : COMMIT completion transaction
+
+                DB --> PS : Completed committed
+
+                PS --> Work : Committed completion result
+
+                PS ->> Work : Signal committed PaymentCompleted event
+
+                note over Wallet,DB
+                    Capture existing held funds once.
+
+                    Do not deduct available balance again.
+
+                    Exactly one PaymentFinancialRecord.
+                    Exactly one applicable commission credit.
+                    No artificial platform wallet.
+                end note
+
+            else Definitive refusal from SentToBiller or Unknown
+
+                PS -> Payment : fail(outcome)
+
+                Payment -> Payment : Delegate transition validation\nSentToBiller or Unknown -> Failed
+
+                PS -> DB : Persist Failed, normalized reason,\nprovider error information and state history
+
+                PS -> DB : Record failure audit
+
+                PS -> DB : Persist durable PaymentFailed event\nand automatic hold-release work
+
+                PS -> DB : Mark outcome work processed\nand update callback result if applicable
+
+                PS -> DB : COMMIT failure transaction
+
+                DB --> PS : Failed committed
+
+                PS --> Work : Committed failure result
+
+                PS ->> Work : Signal committed PaymentFailed event
+
+                ref over PS,Payment,Wallet,DB
+                    Automatic Failed-Payment Refund
+                    /docs/design/04-refund-sequence.puml
+
+                    Release the existing hold atomically.
+                    Failed -> Refunded only after successful release.
+                    No customer or support approval.
+                end ref
+
+                note over Payment,DB
+                    If hold release cannot commit,
+                    retain Failed and retry safely.
+
+                    Never report Refunded before
+                    the release transaction commits.
+                end note
+
+            else Initial live-request timeout while SentToBiller
+
+                PS -> Payment : markUnknown()
+
+                Payment -> Payment : Validate SentToBiller -> Unknown
+
+                PS -> DB : Persist Unknown and state history
+
+                PS -> DB : Persist status-query scheduling work
+
+                PS -> DB : Mark timeout work processed
+
+                PS -> DB : COMMIT timeout transaction
+
+                DB --> PS : Unknown committed
+
+                PS --> Work : Processing result (Unknown)
+
+                PS ->> Work : Schedule status queries
+
+                note over Payment,Work
+                    Retain the full active hold.
+
+                    Query after 1, 5 and 15 minutes,
+                    up to three attempts.
+
+                    Absolute versus successive timing
+                    remains unresolved.
+
+                    No automatic refund.
+                end note
+
+            else Inconclusive status query while Unknown
+
+                PS -> DB : Record inconclusive retry result
+
+                alt Fewer than three status queries completed
+
+                    PS -> DB : Schedule next status query
+
+                else Three status queries completed
+
+                    PS -> DB : Mark retry work exhausted
+
+                    note over Payment,Work
+                        Remain Unknown.
+                        Retain held funds.
+                        Await reconciliation or a definitive callback.
+                    end note
+
+                end
+
+                PS -> DB : Mark outcome work processed
+                PS -> DB : COMMIT
+
+                PS --> Work : Unresolved outcome
+
+            else Non-definitive acceptance or other non-transitioning event
+
+                PS -> DB : Record relevant outcome information
+
+                PS -> DB : Mark outcome work processed\nand update callback result if applicable
+
+                PS -> DB : COMMIT
+
+                PS --> Work : Payment state unchanged
+
+            end
+
+        end
+
+        note over PS,DB
+            If a required transaction operation fails,
+            roll back its financial and state changes.
+
+            Retain unfinished durable work for safe recovery.
+
+            Payment-row locking and guarded transitions
+            serialize callback, retry and reconciliation outcomes.
+        end note
+
+    end
+
+else Independent payment outcome notifications
+
+    loop Committed PaymentCompleted or PaymentFailed events
+
+        Work -> DB : Read committed durable outcome event
+        DB --> Work : Event, payment reference and recipient
+
+        Work ->> Notify : Publish committed payment outcome event
+
+        Notify -> DB : Atomically create or retrieve notifications\nusing unique event and channel identity
+
+        DB --> Notify : Notification records
+
+        note over Notify,NotificationGateway
+            SMS and push are mandatory on
+            completion and confirmed failure.
+
+            Email and message templates are supported.
+            Email delivery triggers remain unresolved.
+
+            Duplicate events do not create
+            duplicate notification records.
+        end note
+
+        loop Each required notification channel independently
+
+            Notify -> Notify : Render channel-specific NotificationTemplate
+
+            Notify -> DB : Persist rendered notification content
+
+            note over Notify
+                Failure messages include the
+                customer-facing refusal reason.
+
+                Do not claim funds were returned
+                unless the hold release has committed.
+            end note
+
+            loop Initial attempt and up to three retries while Pending
+
+                Notify -> NotificationGateway : deliver(notification)
+
+                NotificationGateway --> Notify : Delivery result
+
+                alt Delivery succeeds
+
+                    Notify -> Notify : Notification.markDelivered()
+
+                    Notify -> DB : Persist Delivered status
+
+                else Delivery fails and retries remain
+
+                    Notify -> Notify : Record delivery failure\nand scheduleRetry()
+
+                    Notify -> DB : Persist retry status and diagnostics
+
+                    Notify ->> Work : Schedule next notification attempt
+
+                else Third retry fails
+
+                    Notify -> Notify : Notification.markUndelivered()
+
+                    Notify -> DB : Persist Undelivered and failure details
+
+                end
+
+            end
+
+        end
+
+        note over Payment,Notify
+            Notification delivery happens after
+            financial and outcome transactions commit.
+
+            Delivery failure never reverses a payment.
+
+            Unknown payments generate no definitive
+            success or failure notification.
+        end note
+
+    end
+
+end
+
+' ============================================================
+' 5. Financial and Architectural Constraints
+' ============================================================
+'
+' All monetary values use exact-decimal Money.
+'
+' Wallet balances are derived from immutable ledger entries.
+' Reservation, capture, release and commission movements
+' must not overwrite independently stored wallet balances.
+'
+' Financial movement, corresponding audit, applicable
+' state history and durable event records commit atomically.
+'
+' Consistent locking order must be shared by reservation,
+' completion and failed-payment refund operations.
+'
+' Unique request identity, hold-per-payment, financial
+' operation and financial-record constraints prevent duplicates.
+'
+' No external network operation occurs inside a financial
+' database transaction.
+'
+' Durable dispatch coordination is a proposed design.
+' The crash gap between external submission and durable
+' dispatch confirmation remains subject to clarification.
+' Stable references alone do not guarantee provider idempotency.
+'
+' An outcome arriving before SentToBiller must not bypass
+' the official dispatch transition.
+'
+' PaymentService coordinates application behavior.
+' Payment delegates lifecycle rules to current PaymentState.
+' BillerGateway isolates external provider protocols.
+' CommissionPolicy calculates but does not credit commission.
+' NotificationService manages delivery through its outbound port.
+'
+' Selected design patterns:
+' - Adapter: BillerGateway implementations.
+' - Factory: BillerAdapterFactory.
+' - Strategy: FeeStrategy and promotional fee calculation.
+' - State: Payment and PaymentState.
+' - Chain of Responsibility: fraud-rule evaluation.
+' - Observer: committed payment outcome events.
+'
+' ============================================================
+' Official Payment Lifecycle Traceability
+' ============================================================
+'
+' 1. Initiated    -> FundsHeld
+'    Atomic successful validation and reservation.
+'
+' 2. Initiated    -> Rejected
+'    Failed validation or insufficient available funds.
+'
+' 3. FundsHeld    -> SentToBiller
+'    Confirmed external request dispatch.
+'
+' 4. SentToBiller -> Completed
+'    Definitive success and atomic financial finalization.
+'
+' 5. SentToBiller -> Failed
+'    Definitive refusal with normalized failure reason.
+'
+' 6. SentToBiller -> Unknown
+'    Live request timeout without an answer.
+'
+' 7. Unknown      -> Completed
+'    Later authoritative success confirmation.
+'
+' 8. Unknown      -> Failed
+'    Later definitive refusal or authoritative non-payment.
+'
+' 9. Failed       -> Refunded
+'    Successful hold release in the referenced refund interaction.
+'
+' Completed, Rejected and Refunded remain final.
+'
+' Accepted is a BillerOutcomeType, not a PaymentStatus.
+' Unknown never transitions directly to Refunded.
+'
+' FR-27 is a separate provisional request-review workflow.
+' No completed-payment financial refund is introduced.
+'
+' ============================================================
+' Functional Requirement Traceability
+' ============================================================
+'
+' FR-3  [Must]   Ledger-derived available and held balances.
+' FR-5  [Must]   Immutable ledger movements.
+' FR-7  [Must]   Active biller service and required inputs.
+' FR-8  [Must]   Bill inquiry, fee calculation and quote review.
+' FR-9  [Must]   Explicitly confirmed wallet-funded payment.
+' FR-10 [Must]   Atomic request identity and duplicate handling.
+' FR-11 [Must]   Official eight-state, nine-transition lifecycle.
+' FR-12 [Must]   Hold before dispatch; capture or release safely.
+' FR-13 [Must]   Timeout, Unknown and three status queries.
+' FR-14 [Must]   Asynchronous TopUpNet callback processing.
+' FR-15 [Must]   Selected adapter for required biller integrations.
+' FR-16 [Must]   FeeStrategy and promotional fee calculation.
+' FR-17 [Should] Agent commission only on confirmed completion.
+' FR-18 [Must]   Single-payment and daily limit enforcement.
+' FR-19 [Should] Velocity checks and temporary account blocking.
+' FR-20 [Must]   Persisted lifecycle and outcome history.
+' FR-22 [Must]   SMS and push outcome notifications.
+' FR-23 [Should] Three notification retries, then Undelivered.
+' FR-25 [Must]   Atomic financial movements and audit records.
+' FR-26 [Should] Settlement comparison and authoritative outcomes.
+'
+' ============================================================
+' Hard Case Coverage - Student Brief Section 2.7
+' ============================================================
+'
+' HC-1: Same payment request twice.
+'       Return existing payment without duplicate charge.
+'
+' HC-2: ElectroCo responds after 12 seconds.
+'       Transition to Unknown at the configured timeout;
+'       retain funds and process later definitive evidence.
+'
+' HC-3: AquaCo refuses with an error code.
+'       Preserve clear refusal reason and release the hold.
+'
+' HC-4: Concurrent payments exceed available wallet funds.
+'       Atomic locking permits only affordable reservations.
+'
+' HC-5: SMS provider unavailable.
+'       Financial completion remains committed.
+'       Retry delivery and mark Undelivered if exhausted.
+'
+' HC-6: Duplicate TopUpNet success callback.
+'       Ignore and log duplicate without repeated effects.
+'
+' HC-7: Settlement reports payment inconsistent with Failed.
+'       Record discrepancy without silently changing the state.
+'
+' HC-8: New biller integration.
+'       Resolve through adapter configuration and factory.
+'
+' ============================================================
+' Unresolved Decisions
+' ============================================================
+'
+' - Agent-assisted paying wallet and authorization.
+' - Quote validity, reuse and TopUpNet inquiry contract.
+' - Daily-limit basis, timezone and counted payment states.
+' - Velocity-counting and blocking policy.
+' - Monetary rounding and promotion overlap.
+' - Idempotency retention and precise response replay semantics.
+' - Durable dispatch recovery and definitive dispatch failure.
+' - Provider callback authentication and deduplication identity.
+' - TopUpNet final-callback deadline.
+' - Absolute versus successive retry intervals.
+' - Authoritative settlement evidence requirements.
+' - Email notification triggers and notification retry timing.
+'
+' These decisions remain provisional or unresolved according
+' to Design Foundation Revision 2.
+'
+' Review status:
+' Static chronological, architectural, lifecycle and UML review.
+' Rendering and executable testing have not been performed.
+
+@enduml
+~~~~
+
+</details>
+
 ## 11. Design pay-a-bill sequence simplification
 
 - **Date** 2026-11-24
@@ -1622,6 +9656,369 @@ Do not claim successful rendering unless it has actually been verified.
 
 </details>
 
+<details>
+<summary>Complete AI response</summary>
+
+~~~~text
+@startuml
+
+' PayLink - Phase 1 Design Pack
+' File: /docs/design/03-pay-bill-sequence.puml
+' Diagram: UML Sequence Diagram - Pay a Bill
+' Baseline: Design Foundation Revision 2 and accepted diagrams
+' Sources: Official Student Brief Sections 2.2, 2.4-2.7
+' UML guidance: Labs 1, 2 and 5
+
+title PayLink - Pay a Bill
+
+skinparam shadowing false
+skinparam defaultFontSize 12
+
+hide footbox
+autonumber
+
+actor "Customer or\nAuthorized Agent" as User
+boundary "PaymentController" as API
+control "PaymentService" as PS
+participant "Biller Catalog" as Catalog
+participant "Fees and\nCommissions" as Fees
+participant "Fraud Checks" as Fraud
+participant "Payment / Wallet\nDomain Objects" as Domain
+participant "Biller Integration\nFactory + Gateway" as Integration
+participant "External Biller" as Biller
+database "PostgreSQL\nPersistence" as DB
+control "Durable Work /\nRetry Scheduler" as Work
+control "NotificationService" as Notify
+
+' Combined lifelines simplify presentation without merging
+' the responsibilities of the underlying classes.
+' Audit and durable event persistence are included in DB operations.
+
+== 1. Bill Inquiry and Fee Review ==
+
+User -> API : Select biller and submit required inputs
+API -> API : Authenticate and authorize requester
+API -> PS : inquireBill(customer, service, inputs)
+
+PS -> Catalog : Validate active service and required inputs
+
+break Unauthorized requester or invalid service/input
+    API --> User : Return clear validation error
+end
+
+PS -> Integration : Resolve adapter and inquire(service, inputs)
+Integration -> Biller : Request bill details
+Biller --> Integration : Inquiry response
+Integration --> PS : BillDetails or normalized error
+
+break Inquiry fails
+    PS --> API : Inquiry error
+    API --> User : Display clear error
+end
+
+PS -> Fees : Calculate fee using FeeStrategy and promotion
+Fees --> PS : Applicable service fee
+
+PS -> DB : Save BillInquiry(principal, fee, total)
+PS --> API : Customer payment quote
+API --> User : Display principal, fee and total
+
+note over User,PS
+    Explicit confirmation is required.
+    No funds are held during inquiry.
+    TopUpNet quote contract remains provisional.
+end note
+
+== 2. Confirmation and Idempotency ==
+
+User -> API : Confirm payment(inquiryId, idempotencyKey)
+API -> PS : Authorized request and initiating actor
+PS -> PS : Construct PaymentRequestIdentity and fingerprint
+
+group Atomic validation and reservation transaction
+
+    PS -> DB : BEGIN; serialize actor/key access\nCheck existing request identity
+
+    break Existing idempotency key
+        PS -> DB : Compare fingerprint; close transaction
+        alt Same fingerprint
+            PS --> API : Existing payment result or processing status
+        else Different fingerprint
+            PS --> API : Idempotency conflict
+        end
+        API --> User : Return result without new charge
+    end
+
+    PS -> DB : Lock and validate existing inquiry
+    break Invalid quote or unauthorized payment
+        PS -> DB : ROLLBACK
+        API --> User : Reject confirmation
+    end
+
+    PS -> Fees : Calculate applicable agent commission
+    PS -> DB : Create Initiated payment and initial history once
+
+    PS -> DB : Lock applicable accounts and paying wallet\nLoad ledger balances and payment usage
+
+    PS -> Fraud : Evaluate account, service, payment limits\nand velocity-rule chain
+    PS -> Domain : Check available funds against total amount
+
+    note over Fraud,Domain
+        Basic daily limit: 5,000 EGP.
+        Verified daily limit: 30,000 EGP.
+        Single payment: 5 to 10,000 EGP.
+        More than 5 payments in 60 seconds:
+        block account for 10 minutes.
+    end note
+
+    break Checks fail or funds are insufficient
+        PS -> Domain : reject(reason)
+        PS -> DB : Save Rejected, history and any required\naccount block/audit; COMMIT
+        API --> User : Rejected with clear reason
+    end
+
+    PS -> Domain : Reserve total; transition to FundsHeld
+    PS -> DB : Save one FundHold, ledger, history,\naudit and durable dispatch work; COMMIT
+
+end
+
+note over Domain,DB
+    Total = principal + service fee.
+    Hold: available -total, held +total.
+    Row locking prevents overspending
+    and concurrent daily-limit violations.
+end note
+
+== 3. Biller Submission ==
+
+PS -> DB : Atomically claim committed dispatch work
+
+break Dispatch already claimed
+    PS --> API : Existing payment result
+    API --> User : Payment reference and status
+end
+
+PS -> Integration : Resolve adapter and submitPayment(reference, principal)
+Integration ->> Biller : Submit financial payment once
+
+Integration --> PS : Dispatch evidence or uncertainty
+
+break Dispatch cannot be confirmed
+    PS -> DB : Record unresolved dispatch; retain hold
+    API --> User : Payment requires further processing
+end
+
+group Atomic dispatch-state update
+    PS -> Domain : markSent()
+    PS -> DB : Commit SentToBiller and dispatch history
+end
+
+note over PS,Biller
+    Submit principal only, using a stable reference.
+    No network calls inside financial transactions.
+    Buffer early outcomes until SentToBiller commits.
+    Dispatch recovery remains unresolved.
+end note
+
+== 4. Initial and Subsequent Payment Outcomes ==
+
+' Each iteration represents an actual outcome interaction.
+' Callbacks, retries and reconciliation can occur independently
+' after the original confirmation request has returned.
+
+loop Initial response or later outcome interaction
+
+    alt Initial biller response or timeout
+        Integration --> PS : Confirmed, Refused, Accepted\nor Indeterminate after 10 seconds
+
+    else Asynchronous TopUpNet callback
+        Biller ->> API : Callback(reference, eventId, outcome)
+        API -> PS : Process callback
+        PS -> Integration : Authenticate and normalize callback
+        PS -> DB : Atomically correlate, deduplicate,\nrecord callback and valid outcome work
+        API --> Biller : Appropriate callback acknowledgment
+
+        note over PS,DB
+            Invalid or unmatched callbacks are recorded.
+            Duplicate callbacks are ignored and logged.
+            Only new valid outcomes reach finalization.
+        end note
+
+    else Scheduled status query while Unknown
+        Work ->> PS : Execute next uniquely claimed retry
+        PS -> Integration : queryStatus(originalReference)
+        Integration -> Biller : Query original payment status
+        Biller --> Integration : Status or inconclusive response
+        Integration --> PS : Normalized BillerOutcome
+
+    else Authoritative reconciliation outcome
+        Work ->> PS : Committed reconciliation evidence
+    end
+
+    opt New valid outcome requiring processing
+
+        group Shared atomic outcome finalization
+
+            PS -> DB : BEGIN; lock payment and outcome record
+
+            alt Dispatch state not yet committed
+                PS -> DB : Defer durable outcome; COMMIT
+
+            else Duplicate, stale or already-resolved outcome
+                PS -> DB : Log ignored/conflicting outcome; COMMIT
+
+            else Definitive success from SentToBiller or Unknown
+
+                PS -> DB : Lock active hold and affected wallets
+                PS -> Domain : Capture hold; credit applicable commission;\ncomplete(outcome)
+
+                PS -> DB : Save capture and commission ledger entries,\nPaymentFinancialRecord, Completed history,\naudit and durable PaymentCompleted event; COMMIT
+
+                note over Domain,DB
+                    Capture: available unchanged, held -total.
+                    Gross fee income = service fee.
+                    Agent commission = configured rate (default 40%).
+                    Capture and commission credit occur once.
+                end note
+
+            else Definitive refusal from SentToBiller or Unknown
+
+                PS -> Domain : fail(outcome)
+                PS -> DB : Save Failed, normalized refusal reason,\nhistory, audit, PaymentFailed event\nand durable hold-release work; COMMIT
+
+            else Initial live-request timeout while SentToBiller
+
+                PS -> Domain : markUnknown()
+                PS -> DB : Save Unknown and history;\nschedule status queries; COMMIT
+
+            else TopUpNet initial acceptance
+
+                PS -> DB : Record acceptance; retain current state; COMMIT
+
+            else Inconclusive status query while Unknown
+
+                PS -> DB : Record retry result; schedule next query\nor mark retry budget exhausted; COMMIT
+
+            end
+
+        end
+
+        note over PS,DB
+            Callback, retry and reconciliation outcomes
+            share payment locking and transition guards.
+            Failed transactions roll back atomically.
+            No duplicate financial effects.
+        end note
+
+    end
+
+    opt Original confirmation response is still outstanding
+        PS --> API : Current committed status, reference and reason
+        API --> User : Payment result or processing status
+    end
+
+end
+
+note over Integration,Work
+    TopUpNet acceptance remains SentToBiller.
+    Final-callback deadline is unresolved.
+
+    Unknown retains all held funds.
+    Query after 1, 5 and 15 minutes; maximum 3 attempts.
+    If unresolved, await reconciliation.
+
+    Never resubmit payment when querying status.
+    Never automatically refund Unknown.
+end note
+
+== 5. Independent Post-Commit Processing ==
+
+par Automatic failed-payment refund
+
+    opt Committed Failed payment requires hold release
+        Work ->> PS : Process durable hold-release work
+
+        ref over PS,Domain,DB
+            Automatic Failed-Payment Refund
+            04-refund-sequence.puml
+            Failed -> Refunded after atomic hold release
+        end ref
+    end
+
+else Payment outcome notifications
+
+    Work ->> Notify : Publish committed PaymentCompleted\nor PaymentFailed event
+    Notify -> DB : Deduplicate notifications and retain rendered templates
+
+    loop Each required channel independently
+        Notify -> Notify : Deliver through NotificationGateway\nInitial attempt + up to 3 retries
+        Notify -> DB : Record Delivered or Undelivered
+    end
+
+end
+
+note over Work,Notify
+    Mandatory SMS and push; email supported.
+    Failure messages contain a clear refusal reason.
+    Do not claim refund before hold release commits.
+    Notification failure never reverses payment.
+end note
+
+' ==================== Financial and Lifecycle Rules ====================
+'
+' Payment delegates transitions to its current PaymentState.
+' Official transitions covered:
+' Initiated -> FundsHeld / Rejected
+' FundsHeld -> SentToBiller
+' SentToBiller -> Completed / Failed / Unknown
+' Unknown -> Completed / Failed
+' Failed -> Refunded (referenced refund interaction)
+'
+' Final states: Completed, Rejected, Refunded.
+' Accepted is a biller outcome, not a payment state.
+' FR-27 completed-payment refund requests are excluded.
+'
+' Financial movements, state history, audit and applicable
+' durable events commit atomically. Ledger entries are immutable.
+' Completion uses the existing hold and commission snapshot.
+' One PaymentFinancialRecord per Completed payment.
+' Consistent lock ordering and uniqueness constraints apply.
+' Outcome work is marked processed in the relevant transaction.
+' Reconciliation flags conflicting final states, never overwrites them.
+'
+' Provisional/unresolved:
+' Agent funding wallet and authorization; quote validity/reuse;
+' limit amount basis, daily reset and velocity counting;
+' rounding and promotion overlap; idempotency retention/replay;
+' dispatch crash recovery; callback identity/authentication;
+' absolute versus successive retry intervals; settlement authority;
+' email triggers and notification retry timing.
+'
+' ==================== FR Traceability ====================
+'
+' FR-3, FR-5:    Ledger-derived balances and immutable movements.
+' FR-7, FR-8:    Service validation, inquiry and fee review.
+' FR-9, FR-10:   Confirmation, payment processing and idempotency.
+' FR-11, FR-12:  Official lifecycle, reservation and refund.
+' FR-13, FR-14:  Timeout, status queries and async callbacks.
+' FR-15, FR-16:  Biller adapters, fee strategies and promotions.
+' FR-17:        Commission calculation and successful credit.
+' FR-18, FR-19:  Payment limits and velocity checks.
+' FR-20:        Payment history and outcome reasons.
+' FR-22, FR-23:  Outcome notifications and delivery retries.
+' FR-25, FR-26:  Atomic auditing and reconciliation.
+'
+' FR-17, FR-19, FR-23 and FR-26 retain Should priority.
+' Other traced requirements retain Must priority.
+'
+' Review: Static UML and lifecycle review only.
+' Rendered dimensions and executable behavior are unverified.
+
+@enduml
+~~~~
+
+</details>
+
 ## 12. Design pay-a-bill sequence ordering correction
 
 - **Date** 2026-11-24
@@ -1686,6 +10083,458 @@ Do not claim successful rendering unless it has actually been verified.
 
 </details>
 
+<details>
+<summary>Complete AI response</summary>
+
+~~~~text
+@startuml
+
+' PayLink - Phase 1 Design Pack
+' File: /docs/design/03-pay-bill-sequence.puml
+' Diagram: UML Sequence Diagram - Pay a Bill
+' Baseline: Design Foundation Revision 2 and accepted diagrams
+' Sources: Official Student Brief Sections 2.2, 2.4-2.7
+' UML guidance: Labs 1, 2 and 5
+
+title PayLink - Pay a Bill
+
+skinparam shadowing false
+skinparam defaultFontSize 12
+
+hide footbox
+autonumber
+
+actor "Customer or\nAuthorized Agent" as User
+boundary "PaymentController" as API
+control "PaymentService" as PS
+participant "Biller Catalog" as Catalog
+participant "Fees and\nCommissions" as Fees
+participant "Fraud Checks" as Fraud
+participant "Payment / Wallet\nDomain Objects" as Domain
+participant "Biller Integration\nFactory + Gateway" as Integration
+participant "External Biller" as Biller
+database "PostgreSQL\nPersistence" as DB
+control "Durable Work /\nRetry Scheduler" as Work
+control "NotificationService" as Notify
+
+' Combined lifelines simplify presentation without merging
+' the responsibilities of the underlying classes.
+
+== 1. Bill Inquiry and Fee Review ==
+
+User -> API : Select biller and submit required inputs
+API -> API : Authenticate and authorize requester
+
+break Authentication or authorization fails
+    API --> User : Access denied
+end
+
+API -> PS : inquireBill(customer, service, inputs)
+PS -> Catalog : Validate active service and required inputs
+
+break Invalid service or supplied inputs
+    PS --> API : Validation error
+    API --> User : Display clear error
+end
+
+PS -> Integration : Resolve adapter and inquire(service, inputs)
+Integration -> Biller : Request bill details
+Biller --> Integration : Inquiry response
+Integration --> PS : BillDetails or normalized error
+
+break Inquiry fails
+    PS --> API : Inquiry error
+    API --> User : Display clear error
+end
+
+PS -> Fees : Calculate fee using FeeStrategy and promotion
+Fees --> PS : Applicable service fee
+
+PS -> DB : Save BillInquiry(principal, fee, total)
+PS --> API : Customer payment quote
+API --> User : Display principal, fee and total
+
+note over User,PS
+    Explicit confirmation is required.
+    No funds are held during inquiry.
+    TopUpNet quote contract remains provisional.
+end note
+
+== 2. Confirmation and Idempotency ==
+
+User -> API : Confirm payment(inquiryId, idempotencyKey)
+API -> API : Authenticate initiating actor;\nvalidate authorization and required key
+
+break Authentication, authorization or key validation fails
+    API --> User : Reject confirmation
+end
+
+API -> PS : initiatePayment(inquiryId, authorized request)
+PS -> PS : Construct PaymentRequestIdentity and fingerprint
+
+group Atomic validation and reservation transaction
+
+    PS -> DB : BEGIN; serialize actor/key access\nCheck existing request identity
+
+    alt Existing idempotency key
+
+        PS -> DB : Compare fingerprint; close transaction
+
+        alt Same fingerprint
+            PS --> API : Existing result or processing status
+        else Different fingerprint
+            PS --> API : Idempotency conflict
+        end
+
+        API --> User : Return result without new charge
+
+    else New idempotency key
+
+        PS -> DB : Lock inquiry; validate ownership,\nconfirmed amounts and quote validity
+
+        alt Invalid quote or unauthorized payment
+
+            PS -> DB : ROLLBACK
+            PS --> API : Invalid confirmation
+            API --> User : Reject confirmation
+
+        else Valid authorized confirmation
+
+            PS -> Fees : Calculate applicable agent commission
+            PS -> DB : Create Initiated payment and initial history once
+
+            PS -> DB : Lock applicable accounts and paying wallet\nLoad ledger balances and payment usage
+
+            PS -> Fraud : Evaluate account, service, payment limits\nand velocity-rule chain
+
+            PS -> Domain : Check available funds against total amount
+
+            note over Fraud,Domain
+                Basic daily limit: 5,000 EGP.
+                Verified daily limit: 30,000 EGP.
+                Single payment: 5 to 10,000 EGP.
+                More than 5 payments in 60 seconds:
+                block account for 10 minutes.
+            end note
+
+            alt Checks fail or funds are insufficient
+
+                PS -> Domain : reject(reason)
+                PS -> DB : Save Rejected, history and any required\naccount block/audit; COMMIT
+
+                PS --> API : Rejected with clear reason
+                API --> User : Payment rejected
+
+            else Checks pass and sufficient funds exist
+
+                PS -> Domain : Reserve total; transition to FundsHeld
+
+                PS -> DB : Save one FundHold, ledger, history,\naudit and durable dispatch work; COMMIT
+
+            end
+
+        end
+
+    end
+
+end
+
+note over Domain,DB
+    Total = principal + service fee.
+    Hold: available -total, held +total.
+
+    Row locking prevents overspending
+    and concurrent daily-limit violations.
+end note
+
+' Only the request that successfully creates and commits
+' a new reservation proceeds to dispatch.
+' Duplicate, conflicting, unauthorized and rejected requests
+' cannot enter the following interaction.
+
+opt New reservation committed by this request
+
+    == 3. Dispatch and Independent Outcome Processing ==
+
+    par Original confirmation request and biller submission
+
+        PS -> DB : Atomically claim committed dispatch work
+
+        alt Dispatch successfully claimed
+
+            PS -> Integration : Resolve adapter and submitPayment(reference, principal)
+            Integration ->> Biller : Submit financial payment once
+
+            Integration --> PS : Dispatch evidence or uncertainty
+
+            alt Request dispatch confirmed
+
+                PS -> Domain : markSent()
+                PS -> DB : Atomically commit SentToBiller\nand dispatch history
+
+                note over PS,Biller
+                    Submit principal only using a stable reference.
+                    No network calls inside financial transactions.
+                    Buffer early outcomes until SentToBiller commits.
+                end note
+
+                Integration --> PS : Confirmed, Refused, Accepted\nor Indeterminate after 10 seconds
+
+                PS -> PS : processBillerOutcome(initialOutcome)
+
+                ' The shared finalization interaction below
+                ' processes this outcome and returns its committed
+                ' result directly to the original requester.
+
+            else Dispatch cannot be confirmed
+
+                PS -> DB : Record unresolved dispatch; retain hold
+                PS --> API : Unresolved payment reference
+                API --> User : Payment requires further processing
+
+            end
+
+        else Dispatch already claimed
+
+            PS --> API : Existing payment result
+            API --> User : Payment reference and status
+
+        end
+
+    else Independent callbacks, status queries and reconciliation
+
+        loop When a subsequent outcome interaction occurs
+
+            alt Asynchronous TopUpNet callback
+
+                Biller ->> API : Callback(reference, eventId, outcome)
+                API -> PS : Process callback
+                PS -> Integration : Authenticate and normalize callback
+
+                PS -> DB : Atomically correlate, deduplicate,\nrecord callback and valid outcome work
+
+                API --> Biller : Appropriate callback acknowledgment
+
+                note over PS,DB
+                    Invalid or unmatched callbacks are recorded.
+                    Duplicates are ignored and logged.
+                    Only new valid outcomes reach finalization.
+                end note
+
+            else Scheduled status query while Unknown
+
+                Work ->> PS : Execute next uniquely claimed retry
+                PS -> Integration : queryStatus(originalReference)
+                Integration -> Biller : Query original payment status
+                Biller --> Integration : Status or inconclusive response
+                Integration --> PS : Normalized BillerOutcome
+
+            else Authoritative reconciliation outcome
+
+                Work ->> PS : Committed reconciliation evidence
+
+            end
+
+            opt New valid outcome available
+                PS -> PS : processBillerOutcome(outcome)
+            end
+
+        end
+
+    else Shared outcome-finalization interaction
+
+        loop Each initial or subsequent valid outcome independently
+
+            group Atomic outcome finalization
+
+                PS -> DB : BEGIN; lock payment and outcome record
+
+                alt Dispatch state not yet committed
+
+                    PS -> DB : Defer durable outcome; COMMIT
+
+                else Duplicate, stale or already-resolved outcome
+
+                    PS -> DB : Log ignored/conflicting outcome; COMMIT
+
+                else Definitive success from SentToBiller or Unknown
+
+                    PS -> DB : Lock active hold and affected wallets
+
+                    PS -> Domain : Capture hold; credit applicable commission;\ncomplete(outcome)
+
+                    PS -> DB : Save capture and commission ledger entries,\nPaymentFinancialRecord, Completed history,\naudit and durable PaymentCompleted event; COMMIT
+
+                else Definitive refusal from SentToBiller or Unknown
+
+                    PS -> Domain : fail(outcome)
+
+                    PS -> DB : Save Failed, normalized refusal reason,\nhistory, audit, PaymentFailed event\nand durable hold-release work; COMMIT
+
+                else Initial live-request timeout while SentToBiller
+
+                    PS -> Domain : markUnknown()
+
+                    PS -> DB : Save Unknown and history;\nschedule status queries; COMMIT
+
+                else TopUpNet initial acceptance
+
+                    PS -> DB : Record acceptance; retain current state; COMMIT
+
+                else Inconclusive status query while Unknown
+
+                    PS -> DB : Record retry result; schedule next query\nor mark retry budget exhausted; COMMIT
+
+                end
+
+            end
+
+            note over Domain,DB
+                Capture: available unchanged, held -total.
+                Gross fee income = service fee.
+                Agent commission = configured rate (default 40%).
+
+                Payment locking, transition guards and unique
+                financial operations prevent duplicate effects.
+                Failed transactions roll back atomically.
+            end note
+
+            opt Committed result belongs to outstanding confirmation request
+
+                PS --> API : Committed status, reference and reason
+                API --> User : Payment result or processing status
+
+                ' The original request ends here.
+                ' It does not wait for subsequent outcomes,
+                ' automatic refunds or notification delivery.
+
+            end
+
+        end
+
+    else Independent automatic failed-payment refunds
+
+        loop Whenever committed Failed hold-release work becomes available
+
+            Work ->> PS : Process committed hold-release work
+
+            ref over PS,Domain,DB
+                Automatic Failed-Payment Refund
+                04-refund-sequence.puml
+                Failed -> Refunded after atomic hold release
+            end ref
+
+        end
+
+    else Independent payment outcome notifications
+
+        loop Whenever a committed outcome event becomes available
+
+            Work ->> Notify : Publish PaymentCompleted or PaymentFailed
+            Notify -> DB : Deduplicate notifications and retain rendered templates
+
+            loop Each required channel independently
+                Notify -> Notify : Deliver through NotificationGateway\nInitial attempt + up to 3 retries
+                Notify -> DB : Record Delivered or Undelivered
+            end
+
+        end
+
+    end
+
+end
+
+note over Integration,Work
+    TopUpNet acceptance remains SentToBiller.
+    Final-callback deadline remains unresolved.
+
+    Unknown retains all held funds.
+    Query after 1, 5 and 15 minutes; maximum 3 attempts.
+    If unresolved, await reconciliation.
+
+    Never resubmit payment when querying status.
+    Never automatically refund Unknown.
+end note
+
+note over Work,Notify
+    Refund and notification workers consume committed work
+    independently of future callbacks and status queries.
+
+    Mandatory SMS and push; email supported.
+    Failure messages contain a clear refusal reason.
+    Do not claim refund before hold release commits.
+    Notification failure never reverses payment.
+end note
+
+' ==================== Financial and Lifecycle Rules ====================
+'
+' Payment delegates transitions to its current PaymentState.
+' Official transitions:
+' Initiated -> FundsHeld / Rejected
+' FundsHeld -> SentToBiller
+' SentToBiller -> Completed / Failed / Unknown
+' Unknown -> Completed / Failed
+' Failed -> Refunded (referenced refund interaction)
+'
+' Final states: Completed, Rejected, Refunded.
+' Accepted is a biller outcome, not a payment state.
+' FR-27 completed-payment refund requests are excluded.
+'
+' Financial movements use exact-decimal Money and immutable ledger entries.
+' Financial movements, state history, audits and durable events commit atomically.
+' Completion uses the existing hold and preserved commission snapshot.
+' One PaymentFinancialRecord per Completed payment.
+' Consistent lock ordering and uniqueness constraints apply.
+' Outcome work and callback processing results are updated atomically.
+' Reconciliation flags conflicting final states rather than overwriting them.
+'
+' The par operands represent independent application executions.
+' Shared finalization runs per outcome, not after all outcomes arrive.
+' Initial outcome handling does not require a background worker round trip.
+' Durable refund work and notification events become eligible immediately
+' after their corresponding outcome transaction commits.
+' Refund failure leaves Payment in Failed until release succeeds.
+' No support or customer approval is required for failed-payment refunds.
+'
+' ==================== Unresolved Decisions ====================
+'
+' Agent funding wallet and authorization; quote validity/reuse;
+' limit amount basis, daily reset and velocity counting;
+' rounding and promotion overlap; idempotency retention/replay;
+' dispatch crash recovery and definitive inability to dispatch;
+' callback identity/authentication and final-callback deadline;
+' absolute versus successive retry intervals; settlement authority;
+' email triggers and notification retry timing.
+'
+' No additional transition is assumed for unresolved dispatch.
+' Never blindly resubmit a financially ambiguous request.
+'
+' ==================== FR Traceability ====================
+'
+' FR-3, FR-5:    Ledger-derived balances and immutable movements.
+' FR-7, FR-8:    Service validation, inquiry and fee review.
+' FR-9, FR-10:   Confirmation, payment processing and idempotency.
+' FR-11, FR-12:  Official lifecycle, reservation and refund.
+' FR-13, FR-14:  Timeout, status queries and async callbacks.
+' FR-15, FR-16:  Biller adapters, fee strategies and promotions.
+' FR-17:        Commission calculation and successful credit.
+' FR-18, FR-19:  Payment limits and velocity checks.
+' FR-20:        Payment history and outcome reasons.
+' FR-22, FR-23:  Outcome notifications and delivery retries.
+' FR-25, FR-26:  Atomic auditing and reconciliation.
+'
+' FR-17, FR-19, FR-23 and FR-26 retain Should priority.
+' Other traced requirements retain Must priority.
+'
+' Review: Static UML, authorization, concurrency and lifecycle review.
+' Participants: 12.
+' Rendering and executable testing have not been performed.
+
+@enduml
+~~~~
+
+</details>
+
 ## 13. Design failed-payment refund sequence
 
 - **Date** 2026-11-24
@@ -1695,6 +10544,7 @@ Do not claim successful rendering unless it has actually been verified.
 - **Summary** Generated the five-participant automatic hold-release interaction: claim durable work, lock payment/hold/wallet, validate Failed and active hold, restore original wallet funds, append immutable ledger/audit/history, transition to Refunded and commit atomically. Included duplicate handling, rollback, safe retry and independent notifications.
 - **Verdict** Accepted at source-review level. Preserves confirmed-failure-only release, no support approval, no duplicate PaymentFailed event, and no completed-payment refund execution. Uncertain commit results require re-reading persisted state before retrying.
 - **Associated files** `docs/design/04-refund-sequence.puml`.
+- **Response source** [Committed design source on GitHub](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/Design/docs/design/04-refund-sequence.puml) (blob `638b9a64357330915504d9e5e900a86328e5390e`). Full repository copy recovered; no correction cycle was recorded for this diagram. Exact equality to the original chat response could not be independently checked.
 
 <details>
 <summary>Actual prompt</summary>
@@ -1849,6 +10699,232 @@ Before returning the source, verify:
 Do not claim successful rendering or executable testing unless it has actually been verified.
 
 Do not generate the ER diagram or backend implementation code at this stage.
+~~~~
+
+</details>
+
+<details>
+<summary>Complete diagram response — committed repository copy</summary>
+
+Full committed source, recovered from the GitHub Design branch; preserved without edits. The original chat response was not independently available for a byte-for-byte comparison.
+
+~~~~text
+@startuml
+
+' PayLink - Phase 1 Design Pack
+' File: /docs/design/04-refund-sequence.puml
+' Diagram: Automatic Failed-Payment Refund
+' Baseline: Design Foundation Revision 2 and accepted diagrams
+' Sources: Official Student Brief Sections 2.5-2.7,
+' requirements.md and Labs 1, 2 and 5.
+'
+' Referenced by 03-pay-bill-sequence.puml.
+' This interaction excludes provisional FR-27 refund requests.
+
+title PayLink - Automatic Failed-Payment Refund
+
+skinparam shadowing false
+skinparam defaultFontSize 12
+
+hide footbox
+autonumber
+
+control "Durable Work /\nRetry Scheduler" as Work
+control "PaymentService" as PS
+participant "Payment /\nPaymentState" as Payment
+participant "Wallet /\nFundHold" as Wallet
+database "PostgreSQL\nPersistence" as DB
+
+' ==================== 1. Refund Trigger ====================
+
+== Committed Failed Payment ==
+
+note over Work,DB
+    Definitive payment failure has already been recorded.
+
+    Failed state, normalized failure reason,
+    PaymentFailed event and durable hold-release
+    work have been committed.
+
+    No customer or support approval is required.
+end note
+
+Work -> DB : Atomically claim committed hold-release work
+DB --> Work : Claim result
+
+break Work already claimed or successfully processed
+    note over Work,DB
+        Do not start another financial operation.
+        Unfinished work remains recoverable.
+    end note
+end
+
+Work -> PS : refundFailedPayment(paymentId)
+
+' ==================== 2. Validation and Locking ====================
+
+== Validate Refund Eligibility ==
+
+group Atomic hold-release transaction
+
+    PS -> DB : BEGIN transaction
+
+    PS -> DB : Lock payment, hold and paying wallet\nusing consistent locking order
+
+    DB --> PS : Current state, hold, ledger and work records
+
+    PS -> Payment : Validate payment state
+    PS -> Wallet : Validate hold status, amount and ownership
+
+    alt Already Refunded with consistent release records
+
+        PS -> DB : Mark duplicate work processed; COMMIT
+        PS --> Work : Already refunded; no financial change
+
+    else Payment, hold or ledger records are inconsistent
+
+        PS -> DB : Preserve evidence and flag inconsistency\nfor investigation; COMMIT
+
+        PS --> Work : Investigation required
+
+    else Payment is not Failed
+
+        PS -> DB : Record ineligible work result; COMMIT
+        PS --> Work : Refund not permitted
+
+        note over Payment,Wallet
+            Unknown retains held funds.
+            Completed and Rejected cannot be refunded.
+            No unauthorized state transition occurs.
+        end note
+
+    else Failed payment with valid active hold
+
+        ' ==================== 3. Financial Release ====================
+
+        PS -> Payment : Validate Failed-to-Refunded transition
+
+        PS -> Wallet : releaseFunds(originalHold)
+        Wallet -> Wallet : Validate and mark FundHold Released
+
+        PS -> DB : Stage hold update and immutable HoldRelease entry\nAvailable delta = +heldAmount\nHeld delta = -heldAmount
+
+        note over Wallet,DB
+            Release the original total held amount,
+            including the service fee.
+
+            Return funds to the original paying wallet.
+
+            Balances derive from ledger entries.
+            No direct balance overwrite.
+        end note
+
+        PS -> Payment : refund()
+        Payment -> Payment : Delegate transition to PaymentState\nFailed -> Refunded
+
+        PS -> DB : Stage Refunded state and PaymentStateChange\nPreserve original failure reason
+
+        PS -> DB : Stage financial audit and successful work result
+
+        ' ==================== 4. Commit or Rollback ====================
+
+        alt All required operations and commit succeed
+
+            PS -> DB : COMMIT release transaction
+            DB --> PS : Release committed successfully
+
+            PS --> Work : Refunded
+
+            note over Payment,DB
+                Exactly one HoldRelease ledger entry.
+                FundHold is Released.
+                Payment is Refunded (final state).
+
+                Release, history, audit and work completion
+                are committed atomically.
+            end note
+
+        else Required operation fails or transaction aborts
+
+            PS -> DB : ROLLBACK transaction
+
+            PS -> DB : Retain durable work for safe retry\nin a separate transaction
+
+            PS --> Work : Refund incomplete; retry required
+
+            note over Payment,Wallet
+                Payment remains Failed.
+                FundHold remains Active.
+
+                No committed balance movement.
+                Discard uncommitted domain changes.
+                Never report Refunded before commit.
+            end note
+
+        end
+
+    end
+
+end
+
+' ==================== 5. Independent Notifications ====================
+
+note over Work,DB
+    NotificationService independently consumes the
+    previously committed PaymentFailed event.
+
+    SMS and push include the clear failure reason.
+    Failed deliveries receive three retries.
+
+    No duplicate PaymentFailed event is generated.
+    Do not claim funds were returned before commit.
+
+    Additional refund confirmation remains provisional.
+    Notification failure never reverses the refund.
+end note
+
+' ==================== Financial Safety ====================
+'
+' Payment-row locking and unique financial operation keys
+' prevent concurrent workers from releasing the same hold twice.
+'
+' HoldRelease uses the original immutable held amount.
+' Available and held balances must remain non-negative.
+' All monetary calculations use exact-decimal Money values.
+'
+' No agent commission credit.
+' No platform fee income recognition.
+' No PaymentFinancialRecord for a failed payment.
+'
+' No external network operations inside the transaction.
+' Failed transactions discard all staged financial changes.
+' If the commit result is uncertain, re-read persisted state
+' before retrying; do not assume rollback or repeat the credit.
+' Recoverable work claims must be safely reclaimable.
+' Work retry timing remains an unresolved technical decision.
+'
+' Only Failed -> Refunded is permitted in this interaction.
+' Duplicate processing does not create a state transition.
+' Unknown -> Refunded and Completed -> Refunded are forbidden.
+
+' ==================== Requirement Traceability ====================
+'
+' FR-5  [Must]   Immutable HoldRelease ledger entry.
+' FR-10 [Must]   Idempotent financial operations.
+' FR-11 [Must]   Official Failed -> Refunded transition.
+' FR-12 [Must]   Automatic release of held funds.
+' FR-13 [Must]   Unknown payments retain held funds.
+' FR-14 [Must]   Duplicate callbacks cannot repeat release.
+' FR-20 [Must]   Preserve failure reason and payment history.
+' FR-22 [Must]   Independent SMS and push failure notifications.
+' FR-23 [Should] Three notification retries, then Undelivered.
+' FR-25 [Must]   Atomic financial audit recording.
+'
+' Review: Static UML, lifecycle and financial consistency review.
+' Participants: 5.
+' Rendering and executable testing have not been performed.
+
+@enduml
 ~~~~
 
 </details>
@@ -2178,6 +11254,1067 @@ Stop after returning the complete ER diagram source.
 
 </details>
 
+<details>
+<summary>Complete AI response</summary>
+
+~~~~text
+@startuml
+
+' PayLink - Phase 1 Design Pack
+' File: /docs/design/06-database-er.puml
+' Diagram: Database Entity-Relationship Diagram
+' Notation: Information Engineering (Crow's Foot)
+' Baseline: Design Foundation Revision 2 and five accepted diagrams
+' Sources: Official Student Brief, requirements.md, Team Alignment
+' UML and prompting guidance: Labs 1, 2 and 5
+'
+' Database: PostgreSQL
+' Total tables: 24 (22 core candidate + 2 proposed)
+'
+' Attribute notation:
+' *       = NOT NULL
+' No *    = Nullable
+' PK      = Primary Key
+' FK      = Foreign Key
+' UQ      = Unique Constraint
+'
+' Monetary precision: NUMERIC(18,2), proposed.
+' Percentage precision: NUMERIC(9,6), proposed.
+' All monetary values are EGP and use exact-decimal arithmetic.
+' Final rounding policy remains unresolved.
+
+title PayLink - Database Entity-Relationship Diagram
+
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam linetype polyline
+skinparam defaultFontSize 12
+
+hide circle
+hide methods
+
+' ==================== 1. Accounts and Wallet ====================
+
+package "Accounts and Wallet" {
+
+    entity "users" as users {
+        * id : UUID <<PK>>
+        --
+        * identifier : VARCHAR(255) <<UQ>>
+        * password_hash : TEXT
+        * role : VARCHAR(20)
+        * verification_level : VARCHAR(10)
+        phone_number : VARCHAR(30)
+        email : VARCHAR(255)
+        * manual_blocked : BOOLEAN
+        blocked_until : TIMESTAMPTZ
+        * created_at : TIMESTAMPTZ
+    }
+
+    entity "wallets" as wallets {
+        * id : UUID <<PK>>
+        --
+        * owner_id : UUID <<FK, UQ>>
+        * currency : CHAR(3)
+        * created_at : TIMESTAMPTZ
+    }
+
+    entity "ledger_entries" as ledger_entries {
+        * id : UUID <<PK>>
+        --
+        * wallet_id : UUID <<FK>>
+        payment_id : UUID <<FK>>
+        wallet_topup_id : UUID <<FK>>
+        * operation_key : VARCHAR(255) <<UQ>>
+        * movement_type : VARCHAR(30)
+        * amount : NUMERIC(18,2)
+        * available_delta : NUMERIC(18,2)
+        * held_delta : NUMERIC(18,2)
+        * transaction_reference : VARCHAR(100)
+        * created_at : TIMESTAMPTZ
+    }
+
+    entity "wallet_topups" as wallet_topups {
+        * id : UUID <<PK>>
+        --
+        * wallet_id : UUID <<FK>>
+        confirming_agent_id : UUID <<FK>>
+        * reference : VARCHAR(100) <<UQ>>
+        * amount : NUMERIC(18,2)
+        * method : VARCHAR(20)
+        * status : VARCHAR(20)
+        * created_at : TIMESTAMPTZ
+        confirmed_at : TIMESTAMPTZ
+    }
+
+    entity "fund_holds" as fund_holds {
+        * id : UUID <<PK>>
+        --
+        * payment_id : UUID <<FK, UQ>>
+        * wallet_id : UUID <<FK>>
+        * amount : NUMERIC(18,2)
+        * status : VARCHAR(15)
+        * created_at : TIMESTAMPTZ
+        resolved_at : TIMESTAMPTZ
+    }
+
+    users ||--o| wallets : owns
+    wallets ||--o{ ledger_entries : records
+    wallets ||--o{ wallet_topups : receives
+    wallets ||--o{ fund_holds : reserves
+    users |o--o{ wallet_topups : confirming agent
+    wallet_topups |o--o{ ledger_entries : funding movement
+
+    note bottom of wallets
+        Available balance = SUM(available_delta)
+        Held balance = SUM(held_delta)
+
+        No independently editable balances.
+
+        Customer/Agent: exactly one wallet.
+        Staff-only accounts: no wallet.
+    end note
+
+    ' CHECK users.role:
+    ' Customer, Agent, Administrator, Support.
+    '
+    ' CHECK users.verification_level: Basic, Verified.
+    ' Manual blocking and temporary blocking are independent.
+    '
+    ' Authentication credential storage is a proposed design.
+    ' Notification destination and verification policies remain open.
+    '
+    ' CHECK wallets.currency = 'EGP'.
+    ' Unique owner_id enforces at most one wallet per account.
+    ' Role-dependent wallet ownership requires transactional enforcement.
+    '
+    ' CHECK wallet_topups.method: SimulatedCard, AgentCash.
+    ' CHECK wallet_topups.status: Pending, Confirmed, Rejected.
+    ' CHECK wallet_topups.amount > 0.
+    ' AgentCash requires confirming_agent_id.
+    ' SimulatedCard has no confirming agent.
+    ' Confirming actor must have the authorized Agent role.
+    '
+    ' CHECK fund_holds.status: Active, Captured, Released.
+    ' CHECK fund_holds.amount > 0.
+    ' Active holds have no resolved_at; resolved holds require it.
+    ' Capture and release are mutually exclusive terminal operations.
+}
+
+' ==================== 2. Biller Catalog ====================
+
+package "Biller Catalog" {
+
+    entity "service_categories" as service_categories {
+        * id : UUID <<PK>>
+        --
+        * name : VARCHAR(100) <<UQ>>
+        * active : BOOLEAN
+    }
+
+    entity "billers" as billers {
+        * id : UUID <<PK>>
+        --
+        * code : VARCHAR(50) <<UQ>>
+        * name : VARCHAR(150)
+        * adapter_code : VARCHAR(100)
+        * active : BOOLEAN
+    }
+
+    entity "biller_services" as biller_services {
+        * id : UUID <<PK>>
+        --
+        * biller_id : UUID <<FK>>
+        * category_id : UUID <<FK>>
+        * name : VARCHAR(150)
+        * required_input_fields : JSONB
+        min_amount : NUMERIC(18,2)
+        max_amount : NUMERIC(18,2)
+        * active : BOOLEAN
+    }
+
+    billers ||--o{ biller_services : offers
+    service_categories ||--o{ biller_services : categorizes
+
+    ' Required configured adapters:
+    ' ElectroCo, AquaCo and TopUpNet.
+    ' NetCo is optional.
+    '
+    ' No provider-specific database tables.
+    ' CHECK configured amount limits are non-negative
+    ' and min_amount <= max_amount when both exist.
+    '
+    ' Disabled billers/services are unavailable for new payments.
+    ' Historical references and pending outcomes remain valid.
+}
+
+' ==================== 3. Payment Processing ====================
+
+package "Payment Processing" {
+
+    entity "bill_inquiries" as bill_inquiries {
+        * id : UUID <<PK>>
+        --
+        * customer_id : UUID <<FK>>
+        * service_id : UUID <<FK>>
+        * fee_rule_id : UUID <<FK>>
+        * fee_rule_version : VARCHAR(50)
+        promotion_id : UUID <<FK>>
+        * account_reference : VARCHAR(150)
+        * account_inputs : JSONB
+        biller_inquiry_reference : VARCHAR(150)
+        customer_name : VARCHAR(255)
+        * bill_amount : NUMERIC(18,2)
+        * quoted_fee : NUMERIC(18,2)
+        * total_amount : NUMERIC(18,2)
+        * created_at : TIMESTAMPTZ
+        expires_at : TIMESTAMPTZ
+    }
+
+    entity "payments" as payments {
+        * id : UUID <<PK>>
+        --
+        * reference : VARCHAR(100) <<UQ>>
+        * customer_id : UUID <<FK>>
+        * initiated_by_id : UUID <<FK>>
+        * payer_wallet_id : UUID <<FK>>
+        agent_id : UUID <<FK>>
+        * inquiry_id : UUID <<FK>>
+        * service_id : UUID <<FK>>
+        * fee_rule_id : UUID <<FK>>
+        * fee_rule_version : VARCHAR(50)
+        promotion_id : UUID <<FK>>
+        commission_policy_version : VARCHAR(50)
+        * bill_amount : NUMERIC(18,2)
+        * service_fee : NUMERIC(18,2)
+        * total_amount : NUMERIC(18,2)
+        * commission_amount : NUMERIC(18,2)
+        * status : VARCHAR(20)
+        biller_reference : VARCHAR(150)
+        failure_reason_code : VARCHAR(100)
+        failure_message : TEXT
+        * idempotency_key : VARCHAR(255)
+        * request_fingerprint : TEXT
+        * created_at : TIMESTAMPTZ
+        completed_at : TIMESTAMPTZ
+        --
+        UQ (initiated_by_id, idempotency_key)
+        Proposed UQ (inquiry_id)
+    }
+
+    entity "payment_state_history" as payment_state_history {
+        * id : UUID <<PK>>
+        --
+        * payment_id : UUID <<FK>>
+        * sequence_number : INTEGER
+        previous_state : VARCHAR(20)
+        * new_state : VARCHAR(20)
+        reason_code : VARCHAR(100)
+        * reason : TEXT
+        customer_message : TEXT
+        provider_error_code : VARCHAR(100)
+        * created_at : TIMESTAMPTZ
+        --
+        UQ (payment_id, sequence_number)
+    }
+
+    entity "payment_retries" as payment_retries {
+        * id : UUID <<PK>>
+        --
+        * payment_id : UUID <<FK>>
+        * attempt_number : SMALLINT
+        * scheduled_at : TIMESTAMPTZ
+        executed_at : TIMESTAMPTZ
+        outcome_type : VARCHAR(20)
+        outcome_details : JSONB
+        --
+        UQ (payment_id, attempt_number)
+    }
+
+    bill_inquiries ||--o| payments : confirmed quote
+    payments ||--|{ payment_state_history : lifecycle
+    payments ||--o{ payment_retries : status queries
+
+    note bottom of payments
+        Exactly eight permitted statuses.
+
+        Idempotency:
+        Same actor/key and fingerprint = replay.
+        Same actor/key, different fingerprint = conflict.
+
+        Single-use inquiry is proposed, not final.
+        Agent-assisted paying wallet policy remains open.
+    end note
+
+    ' PaymentRequestIdentity is application-level metadata
+    ' persisted in payments, not a separate table.
+    '
+    ' CHECK bill_amount > 0; service_fee >= 0.
+    ' CHECK total_amount = bill_amount + service_fee.
+    ' CHECK commission_amount BETWEEN 0 AND service_fee.
+    ' No participating agent implies zero commission.
+    '
+    ' Apply equivalent monetary checks to bill_inquiries.
+    ' expires_at, when present, must follow created_at.
+    '
+    ' Payment must match the reviewed inquiry's customer,
+    ' service, pricing rule/version, promotion and amounts.
+    ' Cross-table consistency requires transactional validation.
+    '
+    ' Proposed UNIQUE(inquiry_id) enforces single use.
+    ' If not approved, the relationship becomes one-to-many.
+    '
+    ' CHECK payment_retries.attempt_number BETWEEN 1 AND 3.
+    ' Status-query schedule: 1, 5 and 15 minutes.
+    ' Absolute versus successive timing remains unresolved.
+}
+
+' ==================== 4. Biller Integration ====================
+
+package "Biller Integration" {
+
+    entity "biller_callbacks" as biller_callbacks {
+        * id : UUID <<PK>>
+        --
+        * biller_id : UUID <<FK>>
+        payment_id : UUID <<FK>>
+        external_event_id : VARCHAR(150)
+        external_reference : VARCHAR(150)
+        deduplication_key : VARCHAR(255)
+        * authentication_result : VARCHAR(20)
+        * is_canonical : BOOLEAN
+        outcome_type : VARCHAR(20)
+        normalized_outcome : JSONB
+        provider_error_code : VARCHAR(100)
+        * processing_result : VARCHAR(30)
+        * received_at : TIMESTAMPTZ
+        processed_at : TIMESTAMPTZ
+    }
+
+    ' Each callback receipt gets its own primary key.
+    ' Invalid, unmatched and duplicate receipts are retained.
+    '
+    ' Proposed partial unique index:
+    ' UNIQUE(biller_id, deduplication_key)
+    ' WHERE is_canonical = TRUE.
+    '
+    ' Canonical receipts must be authenticated, valid,
+    ' correlated and have a non-null deduplication key.
+    ' Duplicate receipts are recorded with is_canonical = FALSE.
+    '
+    ' Deduplication admission and creation of durable outcome
+    ' work must occur atomically.
+    '
+    ' Callback authentication, event identity and exact
+    ' deduplication-key derivation remain unresolved.
+    '
+    ' Biller FK identifies the configured callback endpoint.
+    ' A payment FK is optional for invalid/unmatched receipts.
+    '
+    ' Biller outcomes:
+    ' Confirmed, Refused, Accepted, Indeterminate.
+    ' These are NOT additional payment states.
+}
+
+' ==================== 5. Fees and Commissions ====================
+
+package "Fees and Commissions" {
+
+    entity "fee_rules" as fee_rules {
+        * id : UUID <<PK>>
+        --
+        * category_id : UUID <<FK>>
+        * version : VARCHAR(50)
+        * strategy_type : VARCHAR(20)
+        * configured_values : JSONB
+        * effective_from : TIMESTAMPTZ
+        effective_to : TIMESTAMPTZ
+        --
+        UQ (category_id, version)
+        UQ (id, version)
+    }
+
+    entity "promotions" as promotions {
+        * id : UUID <<PK>>
+        --
+        * biller_id : UUID <<FK>>
+        * start_at : TIMESTAMPTZ
+        * end_at : TIMESTAMPTZ
+        * active : BOOLEAN
+    }
+
+    entity "payment_financial_records" as financial_records {
+        * id : UUID <<PK>>
+        --
+        * payment_id : UUID <<FK, UQ>>
+        * gross_fee_income : NUMERIC(18,2)
+        * commission_expense : NUMERIC(18,2)
+        commission_ledger_entry_id : UUID <<FK, UQ>>
+        * recorded_at : TIMESTAMPTZ
+    }
+
+    note bottom of financial_records
+        One immutable record per Completed payment.
+
+        Net income = gross fee - commission expense.
+
+        Positive commission requires the matching
+        agent-wallet commission ledger credit.
+
+        No platform wallet or artificial customer.
+    end note
+
+    ' Fee strategies: Fixed, Percentage, Tiered and Zero.
+    ' Promotion applies a zero fee when eligible.
+    '
+    ' configured_values contains validated strategy parameters.
+    ' Parse monetary/rate values using exact-decimal arithmetic.
+    '
+    ' Electricity/water: fixed EGP 2.50.
+    ' Mobile: 1.5%, minimum EGP 1.
+    ' Internet: EGP 2 up to EGP 200, otherwise EGP 4.
+    '
+    ' Fee-rule updates create new historical versions.
+    ' Composite FK (fee_rule_id, fee_rule_version) references
+    ' fee_rules(id, version) in inquiries and payments.
+    '
+    ' CHECK promotions.start_at < promotions.end_at.
+    ' Promotion overlap policy remains unresolved.
+    '
+    ' CommissionPolicy uses versioned configuration.
+    ' Default commission rate: 0.400000 (40%).
+    ' Preserve policy version and calculated amount in payments.
+    ' No separate CommissionPolicy table is required.
+    '
+    ' CHECK gross_fee_income >= 0.
+    ' CHECK commission_expense BETWEEN 0 AND gross_fee_income.
+    ' Positive commission requires commission_ledger_entry_id.
+    ' Zero commission requires no commission ledger reference.
+    '
+    ' Cross-table checks enforce Completed status, actual
+    ' commission credit and financial snapshot consistency.
+}
+
+' ==================== 6. Fraud Checks ====================
+
+package "Fraud Checks" {
+
+    entity "limit_rules" as limit_rules {
+        * id : UUID <<PK>>
+        --
+        * version : VARCHAR(50)
+        * verification_level : VARCHAR(10)
+        * daily_limit : NUMERIC(18,2)
+        * minimum_amount : NUMERIC(18,2)
+        * maximum_amount : NUMERIC(18,2)
+        * effective_from : TIMESTAMPTZ
+        effective_to : TIMESTAMPTZ
+        --
+        UQ (verification_level, version)
+    }
+
+    ' Default configurable limit values:
+    ' Basic daily limit = EGP 5,000.
+    ' Verified daily limit = EGP 30,000.
+    ' Single-payment range = EGP 5 to EGP 10,000.
+    '
+    ' CHECK verification_level: Basic or Verified.
+    ' CHECK minimum_amount > 0.
+    ' CHECK maximum_amount >= minimum_amount.
+    ' CHECK daily_limit > 0.
+    '
+    ' Velocity policy uses versioned application configuration:
+    ' More than five payments in 60 seconds
+    ' triggers a ten-minute temporary block.
+    '
+    ' Payment history supports usage calculations.
+    ' Account-level locking prevents concurrent limit violations.
+    '
+    ' Amount basis, daily timezone, counted states,
+    ' velocity-counting policy and block trigger remain unresolved.
+}
+
+' ==================== 7. Notifications ====================
+
+package "Notifications" {
+
+    entity "notifications" as notifications {
+        * id : UUID <<PK>>
+        --
+        * payment_id : UUID <<FK>>
+        * recipient_id : UUID <<FK>>
+        * event_type : VARCHAR(30)
+        * channel : VARCHAR(10)
+        * template_key : VARCHAR(100)
+        rendered_subject : TEXT
+        * message_content : TEXT
+        * status : VARCHAR(20)
+        * retry_count : SMALLINT
+        first_attempt_at : TIMESTAMPTZ
+        next_retry_at : TIMESTAMPTZ
+        last_error_code : VARCHAR(100)
+        last_error_message : TEXT
+        * created_at : TIMESTAMPTZ
+        delivered_at : TIMESTAMPTZ
+        --
+        UQ (payment_id, recipient_id,
+            event_type, channel)
+    }
+
+    ' CHECK channel: SMS, Email, Push.
+    ' CHECK status: Pending, Delivered, Undelivered.
+    ' CHECK event_type: PaymentCompleted, PaymentFailed
+    ' for the currently defined outcome notification workflow.
+    '
+    ' CHECK retry_count BETWEEN 0 AND 3.
+    ' Initial delivery is separate from three retries.
+    ' Delivered requires delivered_at.
+    ' Undelivered requires exhausted retry attempts.
+    '
+    ' Templates remain configuration-based.
+    ' Retain rendered content and subject for consistent retries.
+    '
+    ' SMS and push are mandatory on completion/failure.
+    ' Email triggers and retry intervals remain unresolved.
+    '
+    ' Failure messages preserve the customer-facing reason.
+    ' No definitive outcome notification for Unknown.
+    ' Delivery failure cannot change the payment lifecycle.
+    ' Additional refund confirmation remains provisional.
+}
+
+' ==================== 8. Reconciliation ====================
+
+package "Reconciliation" {
+
+    entity "settlement_records" as settlement_records {
+        * id : UUID <<PK>>
+        --
+        * biller_id : UUID <<FK>>
+        * external_reference : VARCHAR(150)
+        * amount : NUMERIC(18,2)
+        * outcome : VARCHAR(20)
+        * settlement_date : DATE
+        source_reference : TEXT
+        * imported_at : TIMESTAMPTZ
+    }
+
+    entity "reconciliation_reports" as reconciliation_reports {
+        * id : UUID <<PK>>
+        --
+        * biller_id : UUID <<FK>>
+        * report_date : DATE
+        * generated_at : TIMESTAMPTZ
+    }
+
+    entity "reconciliation_results" as reconciliation_results {
+        * id : UUID <<PK>>
+        --
+        * report_id : UUID <<FK>>
+        payment_id : UUID <<FK>>
+        settlement_record_id : UUID <<FK>>
+        * result_type : VARCHAR(40)
+        * description : TEXT
+        reviewed_at : TIMESTAMPTZ
+    }
+
+    reconciliation_reports ||--o{ reconciliation_results : contains
+    settlement_records |o--o{ reconciliation_results : settlement evidence
+
+    note bottom of reconciliation_results
+        Payment and settlement references
+        are individually optional.
+
+        At least one must exist.
+
+        Successful matches and discrepancies
+        are both retained.
+    end note
+
+    ' CHECK result_type:
+    ' Matched, MissingSettlementRecord, MissingLocalPayment,
+    ' AmountMismatch, StatusMismatch, AmountAndStatusMismatch.
+    '
+    ' CHECK at least one source reference is present.
+    ' MissingSettlementRecord: payment only.
+    ' MissingLocalPayment: settlement record only.
+    ' Matched and mismatch types: both references required.
+    '
+    ' Payment and settlement evidence must belong to
+    ' the reconciliation report's biller.
+    '
+    ' Compare bill principal, not total wallet charge.
+    ' A matched result records successful reconciliation.
+    '
+    ' Only authoritative evidence may resolve Unknown.
+    ' Conflicting final outcomes are reported, not overwritten.
+    ' Settlement completeness and authority remain unresolved.
+}
+
+' ==================== Provisional FR-27 ====================
+
+package "Payment Processing - Optional FR-27" {
+
+    entity "refund_requests" as refund_requests <<Provisional>> {
+        * id : UUID <<PK>>
+        --
+        * payment_id : UUID <<FK>>
+        * requested_by_id : UUID <<FK>>
+        * request_reason : TEXT
+        * status : VARCHAR(15)
+        * requested_at : TIMESTAMPTZ
+        reviewed_by_id : UUID <<FK>>
+        reviewed_at : TIMESTAMPTZ
+        review_comment : TEXT
+    }
+
+    ' FR-27 [Could] - Provisional request-review workflow.
+    '
+    ' CHECK status: Pending, Approved, Rejected.
+    ' Pending: no reviewer or review timestamp.
+    ' Approved/Rejected: reviewer and timestamp required.
+    '
+    ' Requester must own the referenced Completed payment.
+    ' Reviewer must be an authorized Support employee.
+    ' Only Pending requests may be approved or rejected.
+    '
+    ' Approval does not execute a financial refund.
+    ' Payment remains Completed; no ledger movement occurs.
+    ' Request eligibility and repeated-request rules remain open.
+}
+
+' ==================== Shared Infrastructure ====================
+
+package "Shared Infrastructure" {
+
+    entity "audit_logs" as audit_logs {
+        * id : UUID <<PK>>
+        --
+        actor_id : UUID <<FK>>
+        * actor_type : VARCHAR(20)
+        system_actor : VARCHAR(100)
+        * action : VARCHAR(100)
+        * entity_type : VARCHAR(100)
+        * entity_reference : VARCHAR(255)
+        ledger_entry_id : UUID <<FK>>
+        financial_record_id : UUID <<FK>>
+        refund_request_id : UUID <<FK>>
+        * reason : TEXT
+        details : JSONB
+        * created_at : TIMESTAMPTZ
+    }
+
+    entity "outbox_events" as outbox_events <<Proposed>> {
+        * id : UUID <<PK>>
+        --
+        * payment_id : UUID <<FK>>
+        callback_id : UUID <<FK>>
+        * event_key : VARCHAR(255) <<UQ>>
+        * event_type : VARCHAR(40)
+        * payload : JSONB
+        * status : VARCHAR(20)
+        * attempt_count : INTEGER
+        * available_at : TIMESTAMPTZ
+        claim_token : UUID
+        claimed_until : TIMESTAMPTZ
+        last_error : TEXT
+        * created_at : TIMESTAMPTZ
+        processed_at : TIMESTAMPTZ
+    }
+
+    ' Audit records may identify a user or system actor.
+    ' Human actors require actor_id.
+    ' System-generated actions identify system_actor.
+    ' entity_type and entity_reference support other audited objects.
+    '
+    ' Audit recording is mandatory for all money movements
+    ' and administrative actions, not just explicitly linked entities.
+    '
+    ' Proposed durable work/event types:
+    ' PaymentDispatchRequested
+    ' BillerOutcomeReceived
+    ' FailedHoldReleaseRequested
+    ' PaymentCompleted
+    ' PaymentFailed
+    '
+    ' Proposed processing statuses:
+    ' Pending, Claimed, Processed, NeedsReview.
+    ' These statuses are independent of PaymentStatus.
+    '
+    ' event_key uniquely identifies a logical work item.
+    ' attempt_count >= 0; available_at controls retry eligibility.
+    '
+    ' Claimed work requires a claim token and expiry.
+    ' Expired claims may be safely reclaimed.
+    ' Workers must validate claim ownership before completion.
+    '
+    ' Processed requires processed_at.
+    ' NeedsReview retains unresolved work and diagnostic evidence.
+    '
+    ' Durable outcome work and financial effects commit atomically.
+    ' Notification events are consumed only after commit.
+    '
+    ' Dispatch crash recovery, claim duration, retry timing
+    ' and provider idempotency guarantees remain unresolved.
+    ' A stable reference alone does not guarantee safe resubmission.
+}
+
+' ==================== Cross-Module Relationships ====================
+
+' Inquiry ownership and service selection.
+
+users ||--o{ bill_inquiries : customer
+biller_services ||--o{ bill_inquiries : selected service
+
+' Distinct payment participants.
+
+users ||--o{ payments : customer
+users ||--o{ payments : initiating actor
+users |o--o{ payments : participating agent
+wallets ||--o{ payments : paying wallet
+biller_services ||--o{ payments : payment target
+
+' Holds and immutable wallet movements.
+
+payments ||--o| fund_holds : reserves funds
+payments |o--o{ ledger_entries : payment movements
+
+' Pricing history and promotional snapshots.
+
+service_categories ||--o{ fee_rules : pricing
+billers ||--o{ promotions : promotional periods
+
+fee_rules ||--o{ bill_inquiries : quoted rule
+promotions |o--o{ bill_inquiries : quoted promotion
+
+fee_rules ||--o{ payments : applied rule
+promotions |o--o{ payments : applied promotion
+
+' Realized fee income and commission accounting.
+
+payments ||--o| financial_records : financial recognition
+ledger_entries |o--o| financial_records : commission credit
+
+' Biller callback correlation.
+
+billers ||--o{ biller_callbacks : callback source
+payments |o--o{ biller_callbacks : correlated payment
+
+' Independent notification processing.
+
+payments ||--o{ notifications : outcome messages
+users ||--o{ notifications : recipient
+
+' Settlement evidence and reconciliation.
+
+billers ||--o{ settlement_records : settlement data
+billers ||--o{ reconciliation_reports : daily reports
+payments |o--o{ reconciliation_results : local payment
+
+' Provisional completed-payment refund requests.
+
+payments ||--o{ refund_requests : refund requests
+users ||--o{ refund_requests : requesting customer
+users |o--o{ refund_requests : reviewing support
+
+' Financial and administrative auditing.
+
+users |o--o{ audit_logs : responsible user
+ledger_entries |o--|{ audit_logs : movement audit
+financial_records |o--|{ audit_logs : financial audit
+refund_requests |o--|{ audit_logs : request audit
+
+' Durable asynchronous work.
+
+payments ||--o{ outbox_events : durable work
+biller_callbacks |o--o{ outbox_events : callback outcome
+
+' ==================== Ledger Integrity Constraints ====================
+'
+' Database-enforced row constraints:
+'
+' Every ledger entry references exactly one of:
+' - payment_id
+' - wallet_topup_id
+'
+' CHECK amount > 0.
+' Monetary values and deltas must be finite exact decimals.
+'
+' CHECK movement_type and corresponding delta/source rules:
+'
+' Movement          Available delta   Held delta   Source
+' ---------------------------------------------------------
+' WalletTopUp       +amount           0            Top-up
+' FundHold          -amount           +amount      Payment
+' HoldCapture        0                -amount      Payment
+' HoldRelease       +amount           -amount      Payment
+' CommissionCredit  +amount           0            Payment
+'
+' UNIQUE(operation_key) prevents repeated financial operations.
+'
+' Additional proposed partial unique indexes:
+'
+' UNIQUE(payment_id, movement_type)
+' WHERE payment_id IS NOT NULL.
+'
+' UNIQUE(wallet_topup_id)
+' WHERE movement_type = 'WalletTopUp'.
+'
+' UNIQUE(payment_id)
+' WHERE movement_type IN ('HoldCapture', 'HoldRelease').
+'
+' These prevent multiple reservations, captures, releases,
+' commission credits and simultaneous capture/release records.
+'
+' Transactional cross-table enforcement:
+'
+' - Ledger movement amount must match its source operation.
+' - Hold wallet must match the payment's payer_wallet_id.
+' - Hold amount must equal the payment's original total_amount.
+' - Capture and release must reference an existing active hold.
+' - CommissionCredit must belong to the participating agent's wallet.
+' - Top-up credit must belong to the funded wallet.
+' - Available and held balance aggregates cannot become negative.
+'
+' Ledger entries are append-only.
+' UPDATE and DELETE must be prevented through database permissions
+' and/or protective triggers, not merely through column types.
+
+' ==================== Official Payment Lifecycle ====================
+'
+' CHECK payments.status and payment_state_history state values:
+'
+' Initiated
+' FundsHeld
+' SentToBiller
+' Completed
+' Failed
+' Unknown
+' Rejected
+' Refunded
+'
+' Only these nine business-state transitions are permitted:
+'
+' Initiated    -> FundsHeld
+' Initiated    -> Rejected
+' FundsHeld    -> SentToBiller
+' SentToBiller -> Completed
+' SentToBiller -> Failed
+' SentToBiller -> Unknown
+' Unknown      -> Completed
+' Unknown      -> Failed
+' Failed       -> Refunded
+'
+' Initial history record:
+' sequence_number = 1
+' previous_state IS NULL
+' new_state = 'Initiated'
+'
+' Subsequent history records require previous_state.
+' A CHECK constraint can validate each recorded state pair.
+'
+' However, continuity with the previous history record,
+' current payment status and financial effects requires
+' PaymentState validation and transactional enforcement.
+'
+' Payment creation and the initial history record are atomic.
+' Every transition appends an immutable history record.
+'
+' Payment state        Required historical hold condition
+' ---------------------------------------------------------
+' Initiated            No hold
+' Rejected             No hold
+' FundsHeld            Active
+' SentToBiller         Active
+' Unknown              Active
+' Failed               Active
+' Completed            Captured
+' Refunded             Released
+'
+' Completed, Rejected and Refunded are final.
+' Unknown must never be automatically refunded.
+' TopUpNet acceptance leaves SentToBiller unchanged.
+'
+' Failed -> Refunded is committed only after hold release.
+' FR-27 approval cannot modify payments.status.
+'
+' completed_at is required for Completed payments
+' and absent for other payment states.
+'
+' Recovery when a FundsHeld payment cannot be dispatched
+' remains unresolved; no unauthorized transition is assumed.
+
+' ==================== Transactional Financial Guarantees ====================
+'
+' Ordinary foreign keys and CHECK constraints cannot independently
+' guarantee multi-row financial consistency.
+'
+' Reservation transaction:
+' - Serialize initiating actor/idempotency key.
+' - Lock applicable account and daily-limit subjects.
+' - Lock paying wallet and derive ledger balances.
+' - Validate funds and applicable rules.
+' - Create one hold, ledger entry, state history, audit
+'   and durable dispatch work atomically.
+'
+' Completion transaction:
+' - Lock payment, hold and affected wallets.
+' - Validate definitive success and an active hold.
+' - Capture existing held funds exactly once.
+' - Credit applicable agent commission exactly once.
+' - Create one immutable payment_financial_records record.
+' - Commit Completed, history, financial audit and outcome event.
+'
+' Failed-payment refund transaction:
+' - Lock payment, hold and original paying wallet.
+' - Validate Failed state and active hold.
+' - Release the original total amount exactly once.
+' - Append HoldRelease, record Refunded, history and audit.
+' - Complete durable hold-release work atomically.
+'
+' No commission expense or fee income is recognized for
+' unsuccessful payments.
+'
+' Consistent locking order must be shared across operations.
+' External network calls occur outside financial transactions.
+' Failed transactions roll back all related financial changes.
+' An uncertain commit result must be checked before retry.
+'
+' Application guarantees and/or database triggers enforce:
+' - Exactly one hold for qualifying payments.
+' - Exactly one financial record for Completed payments.
+' - No financial record for other payment states.
+' - Positive commission matches the actual agent ledger credit.
+' - Every money movement has corresponding audit evidence.
+'
+' Immutable records:
+' ledger_entries, payment_financial_records,
+' payment_state_history and audit_logs.
+'
+' Use restrictive deletion policies for historical references.
+' Do not cascade-delete financial or audit history.
+' Deactivation preserves all historical relationships.
+
+' ==================== Proposed Supporting Indexes ====================
+'
+' payments(customer_id, created_at)
+' payments(initiated_by_id, created_at)
+' payments(payer_wallet_id, created_at)
+' payments(status, created_at)
+' payments(service_id, created_at)
+' ledger_entries(wallet_id, created_at)
+' payment_retries(scheduled_at)
+' biller_callbacks(biller_id, external_reference)
+' notifications(status, next_retry_at)
+' outbox_events(status, available_at)
+' settlement_records(biller_id, settlement_date)
+' reconciliation_reports(biller_id, report_date)
+' audit_logs(entity_type, entity_reference, created_at)
+'
+' Index selection and performance require Phase 2 verification.
+
+' ==================== Functional Requirement Traceability ====================
+'
+' FR-1  [Must]   users
+' FR-2  [Should] users.verification_level
+' FR-3  [Must]   wallets, ledger_entries
+' FR-4  [Must]   wallet_topups, ledger_entries
+' FR-5  [Must]   ledger_entries and derived balances
+' FR-6  [Must]   billers, biller_services, service_categories
+' FR-7  [Must]   biller_services.required_input_fields
+' FR-8  [Must]   bill_inquiries, fee_rules, promotions
+' FR-9  [Must]   payments, wallets, fund_holds
+' FR-10 [Must]   payments request identity, operation uniqueness
+' FR-11 [Must]   payments.status, payment_state_history
+' FR-12 [Must]   fund_holds, ledger_entries, outbox_events
+' FR-13 [Must]   payment_retries, payments, reconciliation_results
+' FR-14 [Must]   biller_callbacks, outbox_events
+' FR-15 [Must]   billers.adapter_code, biller_services
+' FR-16 [Must]   fee_rules, promotions, confirmed pricing snapshots
+' FR-17 [Should] payments.agent_id, commission snapshot,
+'                payment_financial_records, ledger_entries
+' FR-18 [Must]   limit_rules, payments, transaction locking
+' FR-19 [Should] users.blocked_until, payment history
+' FR-20 [Must]   payments, payment_state_history,
+'                payment_retries, biller_callbacks
+' FR-21 [Should] users.manual_blocked, audit_logs
+' FR-22 [Must]   notifications, committed outcome events
+' FR-23 [Should] notifications.retry_count, status, next_retry_at
+' FR-24 [Should] fee_rules, limit_rules, audit_logs
+' FR-25 [Must]   audit_logs and atomic financial auditing
+' FR-26 [Should] settlement_records, reconciliation_reports,
+'                reconciliation_results
+' FR-27 [Could]  refund_requests - Provisional
+' FR-28 [Could]  payments, payment_state_history,
+'                payment_financial_records, biller_services
+'
+' Original priorities: 19 Must, 7 Should, 2 Could.
+
+' ==================== Remaining Unresolved Decisions ====================
+'
+' - Agent-assisted wallet funding and authorization.
+' - Verification evidence and approving role.
+' - Quote expiry, reuse and TopUpNet inquiry contract.
+' - Monetary rounding and promotion overlap.
+' - Daily-limit basis, timezone and counted payment states.
+' - Velocity counting and temporary-block trigger.
+' - Request identity retention and replay semantics.
+' - Callback authentication and deduplication identity.
+' - Dispatch crash recovery and provider idempotency.
+' - TopUpNet final-callback deadline.
+' - Absolute versus successive payment retry intervals.
+' - Authoritative settlement evidence and report semantics.
+' - Notification destinations, email triggers and retry timing.
+' - FR-27 eligibility and eventual financial execution mechanism.
+'
+' All remain provisional or unresolved according to the
+' accepted design foundation and subsequent source reviews.
+
+' ==================== Table Count and Static Review ====================
+'
+' Accounts and Wallet:       5 tables
+' Biller Catalog:            3 tables
+' Payment Processing:        4 core tables
+' Biller Integration:        1 table
+' Fees and Commissions:      3 tables
+' Fraud Checks:              1 table
+' Notifications:             1 table
+' Reconciliation:            3 tables
+' Shared Infrastructure:     1 core table
+' --------------------------------------
+' Core candidate tables:    22
+'
+' Proposed outbox_events:    1
+' Provisional refund_requests: 1
+' --------------------------------------
+' Total represented tables: 24
+'
+' ReconciliationResult replaces the previous discrepancy-only design.
+' Money, PaymentState, FeeStrategy, CommissionPolicy,
+' NotificationTemplate, adapters and application services do not
+' require additional database tables.
+'
+' Static review:
+' - Every table has a primary key.
+' - Foreign keys and cardinalities are represented.
+' - Nullable references reflect optional domain associations.
+' - Monetary columns use exact-decimal PostgreSQL types.
+' - Ledger-derived accounting and financial uniqueness are preserved.
+' - All eight payment states and nine transitions are preserved.
+' - All 28 functional requirements are traceable.
+' - Proposed and provisional functionality is explicitly identified.
+'
+' Database constraints described in comments are schema design
+' specifications; they are not executed by PlantUML.
+'
+' Rendering, database execution and constraint testing
+' have not been performed.
+
+@enduml
+~~~~
+
+</details>
+
 ## 15. Design database ER diagram correction
 
 - **Date** 2026-11-24
@@ -2292,13 +12429,1274 @@ Stop after returning the corrected ER diagram.
 
 </details>
 
-### Design prompt-log validation
+<details>
+<summary>Complete AI response</summary>
 
-- Thirteen genuine design interactions were documented (team entries 3–15): seven accepted responses and six responses requiring correction, subsequently addressed by improved prompts. Review was AI-assisted with student oversight; the student reported the browser rendering error for Entry 10.
-- Six improved-prompt cycles: [3 → 4](#4-design-foundation-revision-2), [5 → 6](#6-design-use-case-diagram-correction), [7 → 8](#8-design-domain-class-diagram-correction), [10 → 11](#11-design-pay-a-bill-sequence-simplification), [11 → 12](#12-design-pay-a-bill-sequence-ordering-correction), and [14 → 15](#15-design-database-er-diagram-correction). The first cycle has recovered summaries only; the other five have complete corrective prompts in the supplied log.
-- Ten complete original design prompts are reproduced from the supplied Parts 1 and 2. Entries 3–5 have only recovered summaries, not verbatim quotations. Exact historical ChatGPT model identifiers and interaction times are unavailable. The dates record the day of the design work, not exact timestamps.
-- All six required diagram sources were accepted at the source-review level. This does not establish rendering success, database execution, implementation correctness, NFR measurements, repository commits or team approval. No executable tests or benchmarks were performed in these design interactions. The DevOps verification recorded in Entries 1–2 is separate and unchanged.
-- The attached team log now records 15 interactions (two existing DevOps entries and 13 design entries). The design entries alone exceed the numerical minimum of five genuine interactions and two improved correction prompts. Missing exact prompts should be restored if available; this statement does not certify overall Phase 1 submission compliance.
+~~~~text
+@startuml
+
+' PayLink - Phase 1 Design Pack
+' File: /docs/design/06-database-er.puml
+' Diagram: Revised Database Entity-Relationship Diagram
+' Notation: Information Engineering (Crow's Foot)
+' Baseline: Design Foundation Revision 2 and five accepted diagrams
+' Sources: Official Student Brief, requirements.md, Team Alignment
+' UML guidance: Labs 1, 2 and 5
+'
+' Database: PostgreSQL
+' Total: 24 tables (23 working baseline + 1 provisional FR-27).
+' outbox_events is now part of the working architectural baseline.
+'
+' Attribute notation:
+' *    = NOT NULL
+' No * = Nullable
+' PK   = Primary Key
+' FK   = Foreign Key
+' UQ   = Unique Constraint
+'
+' Monetary precision: NUMERIC(18,2), proposed.
+' All monetary values are EGP and use exact-decimal arithmetic.
+' Final monetary rounding policy remains unresolved.
+
+title PayLink - Database Entity-Relationship Diagram
+
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam linetype polyline
+skinparam defaultFontSize 12
+
+hide circle
+hide methods
+
+' ==================== 1. Accounts and Wallet ====================
+
+package "Accounts and Wallet" {
+
+    entity "users" as users {
+        * id : UUID <<PK>>
+        --
+        * identifier : VARCHAR(255) <<UQ>>
+        * password_hash : TEXT
+        * role : VARCHAR(20)
+        * verification_level : VARCHAR(10)
+        phone_number : VARCHAR(30)
+        email : VARCHAR(255)
+        * manual_blocked : BOOLEAN
+        blocked_until : TIMESTAMPTZ
+        * created_at : TIMESTAMPTZ
+    }
+
+    entity "wallets" as wallets {
+        * id : UUID <<PK>>
+        --
+        * owner_id : UUID <<FK, UQ>>
+        * currency : CHAR(3)
+        * created_at : TIMESTAMPTZ
+    }
+
+    entity "ledger_entries" as ledger_entries {
+        * id : UUID <<PK>>
+        --
+        * wallet_id : UUID <<FK>>
+        payment_id : UUID <<FK>>
+        wallet_topup_id : UUID <<FK>>
+        * operation_key : VARCHAR(255) <<UQ>>
+        * movement_type : VARCHAR(30)
+        * amount : NUMERIC(18,2)
+        * available_delta : NUMERIC(18,2)
+        * held_delta : NUMERIC(18,2)
+        * transaction_reference : VARCHAR(100)
+        * created_at : TIMESTAMPTZ
+    }
+
+    entity "wallet_topups" as wallet_topups {
+        * id : UUID <<PK>>
+        --
+        * wallet_id : UUID <<FK>>
+        confirming_agent_id : UUID <<FK>>
+        * reference : VARCHAR(100) <<UQ>>
+        * amount : NUMERIC(18,2)
+        * method : VARCHAR(20)
+        * status : VARCHAR(20)
+        * created_at : TIMESTAMPTZ
+        confirmed_at : TIMESTAMPTZ
+    }
+
+    entity "fund_holds" as fund_holds {
+        * id : UUID <<PK>>
+        --
+        * payment_id : UUID <<FK, UQ>>
+        * wallet_id : UUID <<FK>>
+        * amount : NUMERIC(18,2)
+        * status : VARCHAR(15)
+        * created_at : TIMESTAMPTZ
+        resolved_at : TIMESTAMPTZ
+    }
+
+    users ||--o| wallets : owns
+    wallets ||--o{ ledger_entries : records
+    wallets ||--o{ wallet_topups : receives
+    wallets ||--o{ fund_holds : reserves
+    users |o--o{ wallet_topups : confirming agent
+    wallet_topups |o--o{ ledger_entries : funding movement
+
+    note bottom of wallets
+        Available = SUM(available_delta)
+        Held = SUM(held_delta)
+
+        Customer/Agent: exactly one wallet.
+        Staff-only accounts: no wallet.
+
+        No independently editable balances.
+    end note
+
+    ' Database CHECK constraints:
+    ' users.role: Customer, Agent, Administrator, Support.
+    ' users.verification_level: Basic, Verified.
+    ' wallets.currency = 'EGP'.
+    '
+    ' wallet_topups.method: SimulatedCard, AgentCash.
+    ' wallet_topups.status: Pending, Confirmed, Rejected.
+    ' wallet_topups.amount > 0.
+    ' AgentCash requires confirming_agent_id.
+    ' SimulatedCard has no confirming agent.
+    '
+    ' fund_holds.status: Active, Captured, Released.
+    ' fund_holds.amount > 0.
+    ' Active holds have no resolved_at; resolved holds require it.
+    '
+    ' Role-dependent wallet ownership and confirming-agent
+    ' authorization require transactional/application validation.
+    ' Manual and temporary account blocks remain independent.
+    ' All wallet funding is simulated.
+}
+
+' ==================== 2. Biller Catalog ====================
+
+package "Biller Catalog" {
+
+    entity "service_categories" as service_categories {
+        * id : UUID <<PK>>
+        --
+        * name : VARCHAR(100) <<UQ>>
+        * active : BOOLEAN
+    }
+
+    entity "billers" as billers {
+        * id : UUID <<PK>>
+        --
+        * code : VARCHAR(50) <<UQ>>
+        * name : VARCHAR(150)
+        * adapter_code : VARCHAR(100)
+        * active : BOOLEAN
+    }
+
+    entity "biller_services" as biller_services {
+        * id : UUID <<PK>>
+        --
+        * biller_id : UUID <<FK>>
+        * category_id : UUID <<FK>>
+        * name : VARCHAR(150)
+        * required_input_fields : JSONB
+        min_amount : NUMERIC(18,2)
+        max_amount : NUMERIC(18,2)
+        * active : BOOLEAN
+    }
+
+    billers ||--o{ biller_services : offers
+    service_categories ||--o{ biller_services : categorizes
+
+    ' Required adapters: ElectroCo, AquaCo, TopUpNet.
+    ' NetCo remains optional.
+    '
+    ' CHECK configured limits are non-negative.
+    ' CHECK min_amount <= max_amount when both exist.
+    '
+    ' Deactivation prevents new payments without deleting
+    ' historical records or preventing pending outcome resolution.
+}
+
+' ==================== 3. Payment Processing ====================
+
+package "Payment Processing" {
+
+    entity "bill_inquiries" as bill_inquiries {
+        * id : UUID <<PK>>
+        --
+        * customer_id : UUID <<FK>>
+        * service_id : UUID <<FK>>
+        * fee_rule_id : UUID <<FK>>
+        * fee_rule_version : VARCHAR(50)
+        promotion_id : UUID <<FK>>
+        * account_reference : VARCHAR(150)
+        * account_inputs : JSONB
+        biller_inquiry_reference : VARCHAR(150)
+        customer_name : VARCHAR(255)
+        * bill_amount : NUMERIC(18,2)
+        * quoted_fee : NUMERIC(18,2)
+        * total_amount : NUMERIC(18,2)
+        * created_at : TIMESTAMPTZ
+        expires_at : TIMESTAMPTZ
+    }
+
+    entity "payments" as payments {
+        * id : UUID <<PK>>
+        --
+        * reference : VARCHAR(100) <<UQ>>
+        * customer_id : UUID <<FK>>
+        * initiated_by_id : UUID <<FK>>
+        * payer_wallet_id : UUID <<FK>>
+        agent_id : UUID <<FK>>
+        * inquiry_id : UUID <<FK>>
+        * service_id : UUID <<FK>>
+        * fee_rule_id : UUID <<FK>>
+        * fee_rule_version : VARCHAR(50)
+        promotion_id : UUID <<FK>>
+        commission_policy_version : VARCHAR(50)
+        * bill_amount : NUMERIC(18,2)
+        * service_fee : NUMERIC(18,2)
+        * total_amount : NUMERIC(18,2)
+        * commission_amount : NUMERIC(18,2)
+        * status : VARCHAR(20)
+        biller_reference : VARCHAR(150)
+        failure_reason_code : VARCHAR(100)
+        failure_message : TEXT
+        * idempotency_key : VARCHAR(255)
+        * request_fingerprint : TEXT
+        * created_at : TIMESTAMPTZ
+        completed_at : TIMESTAMPTZ
+        --
+        UQ (initiated_by_id, idempotency_key)
+        Proposed UQ (inquiry_id)
+    }
+
+    entity "payment_state_history" as payment_state_history {
+        * id : UUID <<PK>>
+        --
+        * payment_id : UUID <<FK>>
+        * sequence_number : INTEGER
+        previous_state : VARCHAR(20)
+        * new_state : VARCHAR(20)
+        reason_code : VARCHAR(100)
+        * reason : TEXT
+        customer_message : TEXT
+        provider_error_code : VARCHAR(100)
+        * created_at : TIMESTAMPTZ
+        --
+        UQ (payment_id, sequence_number)
+    }
+
+    entity "payment_retries" as payment_retries {
+        * id : UUID <<PK>>
+        --
+        * payment_id : UUID <<FK>>
+        * attempt_number : SMALLINT
+        * scheduled_at : TIMESTAMPTZ
+        executed_at : TIMESTAMPTZ
+        outcome_type : VARCHAR(20)
+        outcome_details : JSONB
+        --
+        UQ (payment_id, attempt_number)
+    }
+
+    bill_inquiries ||--o| payments : confirmed quote
+    payments ||--|{ payment_state_history : lifecycle
+    payments ||--o{ payment_retries : status queries
+
+    note bottom of payments
+        Exactly eight payment states.
+
+        Same actor/key and fingerprint: replay.
+        Same actor/key, different fingerprint: conflict.
+
+        Single-use inquiry remains proposed.
+        Agent-assisted funding policy remains open.
+    end note
+
+    ' PaymentRequestIdentity is application metadata stored
+    ' alongside payments, not a separate domain entity/table.
+    '
+    ' Database CHECK constraints:
+    ' bill_amount > 0; service_fee >= 0.
+    ' total_amount = bill_amount + service_fee.
+    ' commission_amount BETWEEN 0 AND service_fee.
+    ' agent_id IS NULL implies zero commission.
+    ' Positive commission requires a commission policy version.
+    '
+    ' Apply equivalent amount checks to bill_inquiries.
+    ' expires_at, when present, must follow created_at.
+    '
+    ' Application/transactional validation ensures Payment
+    ' matches its inquiry's customer, service and pricing snapshot.
+    '
+    ' Proposed UNIQUE(inquiry_id) implements single-use quotes.
+    ' If not approved, the relationship becomes one-to-many.
+    '
+    ' CHECK payment_retries.attempt_number BETWEEN 1 AND 3.
+    ' Retry execution is coordinated through outbox_events.
+}
+
+' ==================== 4. Biller Integration ====================
+
+package "Biller Integration" {
+
+    entity "biller_callbacks" as biller_callbacks {
+        * id : UUID <<PK>>
+        --
+        * biller_id : UUID <<FK>>
+        payment_id : UUID <<FK>>
+        external_event_id : VARCHAR(150)
+        external_reference : VARCHAR(150)
+        deduplication_key : VARCHAR(255)
+        * authentication_result : VARCHAR(20)
+        * is_canonical : BOOLEAN
+        outcome_type : VARCHAR(20)
+        normalized_outcome : JSONB
+        provider_error_code : VARCHAR(100)
+        * processing_result : VARCHAR(30)
+        * received_at : TIMESTAMPTZ
+        processed_at : TIMESTAMPTZ
+    }
+
+    ' Every callback receipt has its own primary key.
+    ' Invalid, unmatched and duplicate receipts remain recordable.
+    '
+    ' Proposed partial UNIQUE(biller_id, deduplication_key)
+    ' WHERE is_canonical = TRUE.
+    '
+    ' Canonical receipts must be authenticated, valid,
+    ' correlated and have a non-null deduplication key.
+    ' Duplicate receipts use is_canonical = FALSE.
+    '
+    ' Canonical admission and durable outcome-work creation
+    ' occur within the same transaction.
+    '
+    ' Exact authentication and deduplication contracts remain open.
+    '
+    ' Normalized BillerOutcomeType values:
+    ' Confirmed, Refused, Accepted, Indeterminate.
+    ' These are not additional PaymentStatus values.
+}
+
+' ==================== 5. Fees and Commissions ====================
+
+package "Fees and Commissions" {
+
+    entity "fee_rules" as fee_rules {
+        * id : UUID <<PK>>
+        --
+        * category_id : UUID <<FK>>
+        * version : VARCHAR(50)
+        * strategy_type : VARCHAR(20)
+        * configured_values : JSONB
+        * effective_from : TIMESTAMPTZ
+        effective_to : TIMESTAMPTZ
+        --
+        UQ (category_id, version)
+        UQ (id, version)
+    }
+
+    entity "promotions" as promotions {
+        * id : UUID <<PK>>
+        --
+        * biller_id : UUID <<FK>>
+        * start_at : TIMESTAMPTZ
+        * end_at : TIMESTAMPTZ
+        * active : BOOLEAN
+    }
+
+    entity "payment_financial_records" as financial_records {
+        * id : UUID <<PK>>
+        --
+        * payment_id : UUID <<FK, UQ>>
+        * gross_fee_income : NUMERIC(18,2)
+        * commission_expense : NUMERIC(18,2)
+        commission_ledger_entry_id : UUID <<FK, UQ>>
+        * recorded_at : TIMESTAMPTZ
+    }
+
+    note bottom of financial_records
+        Exactly one record per Completed payment.
+
+        Net income = gross fee - commission expense.
+
+        Positive commission requires a matching
+        agent-wallet ledger credit.
+
+        No artificial platform wallet.
+    end note
+
+    ' Pricing strategies: Fixed, Percentage, Tiered, Zero.
+    ' Electricity/water: EGP 2.50.
+    ' Mobile: 1.5%, minimum EGP 1.
+    ' Internet: EGP 2 up to 200 EGP, otherwise EGP 4.
+    ' Applicable promotion: zero fee.
+    '
+    ' Parse configured monetary values using exact decimals.
+    ' Fee-rule changes create new historical versions.
+    '
+    ' Composite FK (fee_rule_id, fee_rule_version)
+    ' references fee_rules(id, version) in inquiries/payments.
+    '
+    ' CHECK effective_to > effective_from when present.
+    ' CHECK promotions.start_at < promotions.end_at.
+    '
+    ' CommissionPolicy remains versioned configuration.
+    ' Default commission rate: 40% of applicable service fee.
+    ' Preserve its version and calculated amount in payments.
+    '
+    ' CHECK gross_fee_income >= 0.
+    ' CHECK commission_expense BETWEEN 0 AND gross_fee_income.
+    ' Positive commission requires commission_ledger_entry_id.
+    ' Zero commission requires no commission ledger reference.
+    '
+    ' Completed-state eligibility, financial snapshot matching
+    ' and actual commission-credit consistency are transactional
+    ' cross-table guarantees.
+}
+
+' ==================== 6. Fraud Checks ====================
+
+package "Fraud Checks" {
+
+    entity "limit_rules" as limit_rules {
+        * id : UUID <<PK>>
+        --
+        * version : VARCHAR(50)
+        * verification_level : VARCHAR(10)
+        * daily_limit : NUMERIC(18,2)
+        * minimum_amount : NUMERIC(18,2)
+        * maximum_amount : NUMERIC(18,2)
+        * effective_from : TIMESTAMPTZ
+        effective_to : TIMESTAMPTZ
+        --
+        UQ (verification_level, version)
+    }
+
+    ' CHECK verification_level: Basic, Verified.
+    ' CHECK minimum_amount > 0.
+    ' CHECK maximum_amount >= minimum_amount.
+    ' CHECK daily_limit > 0.
+    ' CHECK effective_to > effective_from when present.
+    '
+    ' Default configurable limits:
+    ' Basic: EGP 5,000 daily.
+    ' Verified: EGP 30,000 daily.
+    ' Single payment: EGP 5 to 10,000.
+    '
+    ' Velocity configuration:
+    ' More than five payments in 60 seconds causes
+    ' a ten-minute temporary account block.
+    '
+    ' Account-level locking protects concurrent limit checks.
+    ' Limit amount basis, daily timezone, counted states
+    ' and velocity-counting policy remain unresolved.
+}
+
+' ==================== 7. Notifications ====================
+
+package "Notifications" {
+
+    entity "notifications" as notifications {
+        * id : UUID <<PK>>
+        --
+        * payment_id : UUID <<FK>>
+        * recipient_id : UUID <<FK>>
+        * event_type : VARCHAR(30)
+        * channel : VARCHAR(10)
+        * destination_ref : TEXT
+        * template_key : VARCHAR(100)
+        rendered_subject : TEXT
+        * message_content : TEXT
+        * status : VARCHAR(20)
+        * retry_count : SMALLINT
+        first_attempt_at : TIMESTAMPTZ
+        next_retry_at : TIMESTAMPTZ
+        last_error_code : VARCHAR(100)
+        last_error_message : TEXT
+        * created_at : TIMESTAMPTZ
+        delivered_at : TIMESTAMPTZ
+        --
+        UQ (payment_id, recipient_id, event_type, channel)
+    }
+
+    ' Database CHECK constraints:
+    ' channel: SMS, Email, Push.
+    ' status: Pending, Delivered, Undelivered.
+    ' event_type: PaymentCompleted, PaymentFailed.
+    ' retry_count BETWEEN 0 AND 3.
+    '
+    ' Delivered requires delivered_at.
+    ' Undelivered requires an exhausted retry budget.
+    ' Terminal delivery statuses have no next_retry_at.
+    '
+    ' Initial delivery is separate from three retries.
+    ' retry_count records logical retries, not worker claims.
+    '
+    ' NotificationTemplate remains configuration-based.
+    ' Rendered content, subject and destination are retained
+    ' for consistent delivery retries.
+    '
+    ' Proposed simulated destination resolution:
+    ' SMS: registered phone number or simulated SMS alias.
+    ' Email: registered email or simulated email alias.
+    ' Push: deterministic mock recipient identifier.
+    '
+    ' NotificationService resolves the channel-specific
+    ' destination and snapshots it in destination_ref.
+    ' A mock alias may be derived from recipient_id and channel.
+    ' No real device tokens or device-management table required.
+    '
+    ' Missing destination data must not reverse a payment.
+    ' Final destination requirements remain subject to approval.
+    '
+    ' SMS and push are mandatory outcome notifications.
+    ' Email triggers and retry timing remain unresolved.
+    ' Failure messages preserve the customer-facing reason.
+    ' No definitive success/failure notification for Unknown.
+    '
+    ' Delivery scheduling and claiming use outbox_events.
+}
+
+' ==================== 8. Reconciliation ====================
+
+package "Reconciliation" {
+
+    entity "settlement_records" as settlement_records {
+        * id : UUID <<PK>>
+        --
+        * biller_id : UUID <<FK>>
+        * external_reference : VARCHAR(150)
+        * amount : NUMERIC(18,2)
+        * outcome : VARCHAR(20)
+        * settlement_date : DATE
+        source_reference : TEXT
+        * imported_at : TIMESTAMPTZ
+    }
+
+    entity "reconciliation_reports" as reconciliation_reports {
+        * id : UUID <<PK>>
+        --
+        * biller_id : UUID <<FK>>
+        * report_date : DATE
+        * generated_at : TIMESTAMPTZ
+    }
+
+    entity "reconciliation_results" as reconciliation_results {
+        * id : UUID <<PK>>
+        --
+        * report_id : UUID <<FK>>
+        payment_id : UUID <<FK>>
+        settlement_record_id : UUID <<FK>>
+        * result_type : VARCHAR(40)
+        * description : TEXT
+        reviewed_at : TIMESTAMPTZ
+    }
+
+    reconciliation_reports ||--o{ reconciliation_results : contains
+    settlement_records |o--o{ reconciliation_results : settlement evidence
+
+    ' CHECK result_type:
+    ' Matched, MissingSettlementRecord, MissingLocalPayment,
+    ' AmountMismatch, StatusMismatch, AmountAndStatusMismatch.
+    '
+    ' CHECK at least one source reference is present.
+    ' MissingSettlementRecord: payment only.
+    ' MissingLocalPayment: settlement only.
+    ' Matched and mismatch types: both references required.
+    '
+    ' Transactional/application checks:
+    ' Both sources must belong to the report's biller.
+    ' Compare bill principal, not total wallet charge.
+    '
+    ' Successful matches and discrepancies are retained.
+    ' Authoritative evidence may resolve Unknown.
+    ' Conflicting final outcomes are reported, not overwritten.
+    ' Settlement completeness and authority remain unresolved.
+}
+
+' ==================== Provisional FR-27 ====================
+
+package "Payment Processing - Optional FR-27" {
+
+    entity "refund_requests" as refund_requests <<Provisional>> {
+        * id : UUID <<PK>>
+        --
+        * payment_id : UUID <<FK>>
+        * requested_by_id : UUID <<FK>>
+        * request_reason : TEXT
+        * status : VARCHAR(15)
+        * requested_at : TIMESTAMPTZ
+        reviewed_by_id : UUID <<FK>>
+        reviewed_at : TIMESTAMPTZ
+        review_comment : TEXT
+    }
+
+    ' FR-27 [Could]: provisional request-review functionality.
+    '
+    ' CHECK status: Pending, Approved, Rejected.
+    ' Pending requires no reviewer or review timestamp.
+    ' Approved/Rejected require reviewer and timestamp.
+    '
+    ' Application guards:
+    ' Requester must own the referenced Completed payment.
+    ' Reviewer must be an authorized Support employee.
+    ' Only Pending requests may be reviewed.
+    '
+    ' Approval never executes a financial refund,
+    ' creates wallet movements or changes PaymentStatus.
+    '
+    ' Request eligibility and repeated-request rules remain open.
+    ' Auditing uses audit_logs.entity_type and entity_reference.
+    ' No mandatory core-schema dependency on this optional table.
+}
+
+' ==================== Shared Infrastructure ====================
+
+package "Shared Infrastructure" {
+
+    entity "audit_logs" as audit_logs {
+        * id : UUID <<PK>>
+        --
+        actor_id : UUID <<FK>>
+        * actor_type : VARCHAR(20)
+        system_actor : VARCHAR(100)
+        * action : VARCHAR(100)
+        * entity_type : VARCHAR(100)
+        * entity_reference : VARCHAR(255)
+        ledger_entry_id : UUID <<FK>>
+        financial_record_id : UUID <<FK>>
+        * reason : TEXT
+        details : JSONB
+        * created_at : TIMESTAMPTZ
+    }
+
+    entity "outbox_events" as outbox_events {
+        * id : UUID <<PK>>
+        --
+        * payment_id : UUID <<FK>>
+        callback_id : UUID <<FK>>
+        payment_retry_id : UUID <<FK, UQ>>
+        notification_id : UUID <<FK>>
+        notification_attempt : SMALLINT
+        * event_key : VARCHAR(255) <<UQ>>
+        * event_type : VARCHAR(40)
+        * payload : JSONB
+        * status : VARCHAR(20)
+        * attempt_count : INTEGER
+        * available_at : TIMESTAMPTZ
+        claim_token : UUID
+        claimed_until : TIMESTAMPTZ
+        external_attempt_started_at : TIMESTAMPTZ
+        last_error : TEXT
+        * created_at : TIMESTAMPTZ
+        processed_at : TIMESTAMPTZ
+        --
+        UQ (notification_id, notification_attempt)
+    }
+
+    note bottom of outbox_events
+        Durable scheduling and recoverable claims.
+
+        Dispatch, outcomes, hold release,
+        status queries and notification delivery.
+
+        Expired claims do not authorize
+        financially ambiguous resubmissions.
+    end note
+
+    ' audit_logs is part of the independent core schema.
+    '
+    ' Human audit actors require actor_id.
+    ' System-generated actions identify system_actor.
+    ' Actor type determines which identity field is required.
+    '
+    ' Generic entity references support administrative actions
+    ' and optional FR-27 requests without an optional-table FK.
+    '
+    ' For FR-27, use entity_type = 'RefundRequest'
+    ' and entity_reference = refund_requests.id.
+    ' Application validation checks this reference when enabled.
+    '
+    ' Mandatory audit coverage is a transactional guarantee.
+}
+
+' ==================== Cross-Module Relationships ====================
+
+' Inquiry ownership and service selection.
+
+users ||--o{ bill_inquiries : customer
+biller_services ||--o{ bill_inquiries : selected service
+
+' Distinct payment participants.
+
+users ||--o{ payments : customer
+users ||--o{ payments : initiating actor
+users |o--o{ payments : participating agent
+wallets ||--o{ payments : paying wallet
+biller_services ||--o{ payments : payment target
+
+' Holds and wallet movements.
+
+payments ||--o| fund_holds : reserved funds
+payments |o--o{ ledger_entries : payment movements
+
+' Historical pricing.
+
+service_categories ||--o{ fee_rules : pricing
+billers ||--o{ promotions : promotional periods
+
+fee_rules ||--o{ bill_inquiries : quoted rule
+promotions |o--o{ bill_inquiries : quoted promotion
+
+fee_rules ||--o{ payments : applied rule
+promotions |o--o{ payments : applied promotion
+
+' Realized fee income and commission expense.
+
+payments ||--o| financial_records : financial recognition
+ledger_entries |o--o| financial_records : commission credit
+
+' Callback correlation.
+
+billers ||--o{ biller_callbacks : callback source
+payments |o--o{ biller_callbacks : correlated payment
+
+' Outcome notifications.
+
+payments ||--o{ notifications : outcome messages
+users ||--o{ notifications : recipient
+
+' Settlement and reconciliation.
+
+billers ||--o{ settlement_records : settlement data
+billers ||--o{ reconciliation_reports : daily reports
+payments |o--o{ reconciliation_results : local payment
+
+' Provisional FR-27 relationships.
+
+payments ||--o{ refund_requests : refund requests
+users ||--o{ refund_requests : requesting customer
+users |o--o{ refund_requests : reviewing support
+
+' Auditing.
+' The minimum audit-record requirement is enforced transactionally.
+
+users |o--o{ audit_logs : responsible user
+ledger_entries |o--|{ audit_logs : movement audit
+financial_records |o--|{ audit_logs : financial audit
+
+' Durable work and scheduled attempts.
+
+payments ||--o{ outbox_events : durable work
+biller_callbacks |o--o{ outbox_events : callback outcome
+payment_retries |o--o| outbox_events : status-query work
+notifications |o--o{ outbox_events : delivery attempts
+
+' No FK or crow's-foot relationship from audit_logs
+' to refund_requests. FR-27 can be omitted independently.
+
+' ==================== Durable Work and Event Types ====================
+'
+' outbox_events is an accepted working architectural component.
+' The following processing details are proposed implementation choices.
+'
+' Supported event/work types:
+'
+' PaymentDispatchRequested
+' BillerOutcomeReceived
+' FailedHoldReleaseRequested
+' PaymentStatusQueryRequested
+' PaymentCompleted
+' PaymentFailed
+' NotificationDeliveryRequested
+'
+' Proposed processing statuses:
+'
+' Pending
+' Claimed
+' Processed
+' NeedsReview
+'
+' These are work-processing statuses, not payment states.
+'
+' Database constraints:
+'
+' - event_key is globally unique per logical event/work item.
+' - attempt_count >= 0.
+' - Claimed requires claim_token and claimed_until.
+' - Non-Claimed work has no active claim token or expiry.
+' - Processed requires processed_at.
+' - payment_retry_id is present only for status-query work.
+' - notification_id and notification_attempt are present
+'   together only for notification-delivery work.
+' - notification_attempt BETWEEN 0 AND 3 when present.
+' - callback_id is optional and used for callback outcome work.
+'
+' Cross-table transactional constraints:
+'
+' - Referenced retry, callback and notification records
+'   must correlate to the same payment_id.
+' - A status-query record has exactly one durable work item
+'   once scheduled.
+' - A notification has at most one logical delivery work
+'   item per attempt number.
+'
+' attempt_count counts worker claims/execution attempts.
+' It does not replace the business retry counters.
+
+' ==================== Claiming and Recovery ====================
+'
+' Proposed shared worker protocol:
+'
+' 1. Select eligible Pending work whose available_at is due.
+' 2. Atomically claim it in a short PostgreSQL transaction.
+' 3. Assign a new claim_token and claimed_until.
+' 4. Commit the claim before executing external operations.
+' 5. Validate current claim ownership when recording results.
+' 6. Complete work or schedule safe retry transactionally.
+'
+' SELECT FOR UPDATE SKIP LOCKED is a candidate mechanism
+' for atomic work claiming; no SQL implementation is implied.
+'
+' Claim-token validation prevents stale workers from
+' committing results after another worker takes ownership.
+'
+' Expired internal work claims may be safely reclaimed
+' when the operation is protected by transactional
+' idempotency and appropriate state guards.
+'
+' Financial operations remain protected by payment locking,
+' immutable ledger uniqueness and allowed state transitions.
+'
+' Before an external operation starts, persist
+' external_attempt_started_at under the current claim.
+' This marker records potential external exposure.
+' It does not prove external success or failure.
+'
+' External network calls occur outside financial transactions.
+'
+' Claim duration, renewal policy, worker retry backoff
+' and recovery timing remain unresolved implementation details.
+
+' ==================== Financial Dispatch Recovery ====================
+'
+' PaymentDispatchRequested uses a stable payment reference
+' and one logical dispatch work key per payment.
+'
+' A dispatch whose external operation has not started
+' may be reclaimed using the approved claim mechanism.
+'
+' If an external submission may already have occurred,
+' claim expiry does NOT authorize another payment submission.
+'
+' Retain ambiguous dispatch work and its evidence.
+' Use safe status queries or authoritative reconciliation
+' where supported by the provider contract.
+'
+' Unresolved work may be classified as NeedsReview.
+' This does not change PaymentStatus.
+'
+' An external submission cannot be made safe merely
+' through a local database uniqueness constraint.
+'
+' Provider idempotency, safe dispatch recovery and the
+' definitively-undispatchable FundsHeld scenario remain open.
+'
+' Preserve FundsHeld -> SentToBiller when dispatch is established.
+' Early outcome work waits until SentToBiller is committed.
+' No unauthorized state transition or automatic refund is assumed.
+
+' ==================== Status-Query Scheduling ====================
+'
+' When a payment becomes Unknown:
+'
+' - Persist the retry schedule and associated durable work.
+' - Use one payment_retries record per logical query attempt.
+' - Schedule up to three queries after 1, 5 and 15 minutes.
+' - Absolute versus successive timing remains unresolved.
+'
+' UNIQUE(payment_id, attempt_number) prevents duplicate
+' logical retry records.
+'
+' UNIQUE(outbox_events.payment_retry_id) prevents duplicate
+' work items for the same status-query attempt.
+'
+' Workers claim the corresponding durable work before querying.
+' Recheck that the payment remains Unknown before execution.
+'
+' Query the original payment reference.
+' Never resubmit the financial payment.
+'
+' Persist query results, durable outcome work and successful
+' query-work completion within one transaction.
+'
+' Recovered workers reuse the existing logical retry record
+' rather than allocating a new attempt automatically.
+'
+' Status-query recovery must respect the configured retry budget.
+' The treatment of ambiguous query execution after a crash
+' remains subject to the approved worker recovery policy.
+'
+' Later outcomes use the shared PaymentState guards.
+' A resolved payment cannot incur another financial effect.
+'
+' After three inconclusive logical queries, remain Unknown
+' and await reconciliation or a definitive callback.
+'
+' The full original hold remains active.
+
+' ==================== Notification Scheduling ====================
+'
+' PaymentCompleted and PaymentFailed events become available
+' only after their corresponding outcome transactions commit.
+'
+' NotificationService consumes each committed event and:
+'
+' - Resolves the required channels and simulated destinations.
+' - Creates or retrieves deduplicated notification records.
+' - Retains rendered template content.
+' - Creates initial delivery work with notification_attempt = 0.
+'
+' Notification creation and initial work scheduling are atomic.
+' Repeated event delivery does not create duplicate records/work.
+'
+' Delivery attempt numbers:
+' 0 = Initial delivery.
+' 1 = First retry.
+' 2 = Second retry.
+' 3 = Third retry.
+'
+' UNIQUE(notification_id, notification_attempt) prevents
+' duplicate logical work items for the same delivery attempt.
+'
+' Each attempt is claimed using outbox_events.
+' Recheck that the notification remains Pending.
+'
+' Delivery occurs outside financial transactions.
+' Persist the normalized delivery result under the active claim.
+'
+' On success:
+' Mark Delivered and complete the current work atomically.
+'
+' On failure with retry budget remaining:
+' Record diagnostics, update retry information,
+' complete current work and schedule the next attempt atomically.
+'
+' On failure of the third retry:
+' Mark Undelivered and complete the current work atomically.
+'
+' Recoverable worker claims reuse the existing attempt number.
+' They must not reset or bypass the three-retry budget.
+'
+' If a provider may have received a delivery before a worker
+' crashes, local uniqueness cannot guarantee exactly-once
+' external delivery.
+'
+' Use a stable attempt-level delivery identity when the
+' provider supports deduplication. Otherwise, uncertain-delivery
+' recovery requires an approved provider-specific policy.
+'
+' Notification claim recovery does not guarantee that an
+' external provider cannot receive duplicate messages.
+'
+' No notification operation changes PaymentStatus or rolls
+' back financial completion or hold release.
+
+' ==================== Ledger Integrity Constraints ====================
+'
+' Database-enforced constraints:
+'
+' Every ledger entry references exactly one of:
+' payment_id or wallet_topup_id.
+'
+' CHECK amount > 0.
+' Monetary values and deltas must be finite exact decimals.
+'
+' Valid movement types and corresponding row-level checks:
+'
+' Movement          Available delta   Held delta   Source
+' ---------------------------------------------------------
+' WalletTopUp       +amount           0            Top-up
+' FundHold          -amount           +amount      Payment
+' HoldCapture        0                -amount      Payment
+' HoldRelease       +amount           -amount      Payment
+' CommissionCredit  +amount           0            Payment
+'
+' UNIQUE(operation_key).
+'
+' Additional partial unique indexes:
+'
+' UNIQUE(payment_id, movement_type)
+' WHERE payment_id IS NOT NULL.
+'
+' UNIQUE(wallet_topup_id)
+' WHERE movement_type = 'WalletTopUp'.
+'
+' UNIQUE(payment_id)
+' WHERE movement_type IN ('HoldCapture', 'HoldRelease').
+'
+' These enforce one reservation, one commission credit
+' and mutual exclusivity of hold capture and hold release.
+'
+' Transactional cross-table guarantees:
+'
+' - Ledger amounts match their source operations.
+' - Hold wallet matches the payment's payer_wallet_id.
+' - Hold amount equals the original total_amount.
+' - Capture/release requires an active hold.
+' - CommissionCredit belongs to the participating agent's wallet.
+' - Top-up credit belongs to the funded wallet.
+' - Available and held balance aggregates never become negative.
+'
+' Balances derive exclusively from immutable ledger movements.
+'
+' Ledger entries must be protected against UPDATE and DELETE
+' through database permissions and/or protective triggers.
+' Immutability is not enforced by column types alone.
+
+' ==================== Official Payment Lifecycle ====================
+'
+' CHECK payments.status and history state values:
+'
+' Initiated
+' FundsHeld
+' SentToBiller
+' Completed
+' Failed
+' Unknown
+' Rejected
+' Refunded
+'
+' Exactly nine permitted business-state transitions:
+'
+' Initiated    -> FundsHeld
+' Initiated    -> Rejected
+' FundsHeld    -> SentToBiller
+' SentToBiller -> Completed
+' SentToBiller -> Failed
+' SentToBiller -> Unknown
+' Unknown      -> Completed
+' Unknown      -> Failed
+' Failed       -> Refunded
+'
+' Initial history record:
+' sequence_number = 1
+' previous_state IS NULL
+' new_state = 'Initiated'
+'
+' Subsequent history records require previous_state.
+' Row-level CHECK constraints may validate allowed state pairs.
+'
+' History continuity, current payment state and corresponding
+' financial effects require transactional validation and
+' the accepted PaymentState domain behavior.
+'
+' Payment state        Required hold condition
+' ---------------------------------------------------------
+' Initiated            No hold
+' Rejected             No hold
+' FundsHeld            Active
+' SentToBiller         Active
+' Unknown              Active
+' Failed               Active
+' Completed            Captured
+' Refunded             Released
+'
+' Completed, Rejected and Refunded are final.
+' completed_at is present only for Completed payments.
+'
+' TopUpNet acceptance retains SentToBiller while unresolved.
+' A live biller timeout of 10 seconds produces Unknown.
+' Unknown must never be automatically refunded.
+'
+' FR-27 approval does not alter PaymentStatus.
+
+' ==================== Transactional Financial Guarantees ====================
+'
+' Ordinary foreign keys and CHECK constraints cannot independently
+' guarantee multi-row financial and lifecycle consistency.
+'
+' Reservation transaction:
+' - Serialize actor/idempotency-key access.
+' - Lock applicable account/limit subjects and paying wallet.
+' - Derive ledger balances and validate funds.
+' - Create one hold, reservation ledger entry, FundsHeld history,
+'   audit and durable dispatch work atomically.
+'
+' Completion transaction:
+' - Lock payment, hold and affected wallets.
+' - Validate definitive success and active hold.
+' - Capture existing held funds exactly once.
+' - Credit applicable commission exactly once.
+' - Create one immutable payment_financial_records record.
+' - Commit Completed, history, audits and PaymentCompleted event.
+' - Complete corresponding outcome work atomically.
+'
+' Definitive failure transaction:
+' - Preserve normalized refusal reason and provider diagnostics.
+' - Commit Failed, history, audit, PaymentFailed event
+'   and durable hold-release work.
+'
+' Failed-payment refund transaction:
+' - Lock payment, hold and original paying wallet.
+' - Validate Failed state and active hold.
+' - Release the original total held amount exactly once.
+' - Commit HoldRelease, Released hold, Refunded history,
+'   audit and successful work completion atomically.
+'
+' No commission expense or fee income for unsuccessful payments.
+' No PaymentFinancialRecord for non-Completed payments.
+'
+' Unique payment_id guarantees at most one financial record.
+' Transactional enforcement guarantees exactly one upon completion.
+'
+' All financial transactions use a consistent locking order.
+' Callback, retry and reconciliation outcomes share payment locks
+' and state-transition guards.
+'
+' Failed transactions roll back their staged financial changes.
+' Uncertain commit results must be checked before retry.
+'
+' Required immutable records:
+' ledger_entries, payment_financial_records,
+' payment_state_history, audit_logs.
+'
+' Use restrictive deletion policies for historical references.
+' Never cascade-delete financial or audit history.
+' Deactivation preserves existing records and relationships.
+
+' ==================== Proposed Supporting Indexes ====================
+'
+' payments(customer_id, created_at)
+' payments(initiated_by_id, created_at)
+' payments(payer_wallet_id, created_at)
+' payments(status, created_at)
+' payments(service_id, created_at)
+' ledger_entries(wallet_id, created_at)
+' payment_retries(scheduled_at)
+' biller_callbacks(biller_id, external_reference)
+' notifications(status, next_retry_at)
+' outbox_events(status, available_at)
+' outbox_events(status, claimed_until)
+' outbox_events(payment_id, event_type)
+' settlement_records(biller_id, settlement_date)
+' reconciliation_reports(biller_id, report_date)
+' audit_logs(entity_type, entity_reference, created_at)
+'
+' Final index selection and performance require implementation
+' and measurement. No benchmark results are claimed.
+
+' ==================== Functional Requirement Traceability ====================
+'
+' FR-1  [Must]   users
+' FR-2  [Should] users.verification_level
+' FR-3  [Must]   wallets, ledger_entries
+' FR-4  [Must]   wallet_topups, ledger_entries
+' FR-5  [Must]   ledger_entries and derived balances
+' FR-6  [Must]   billers, biller_services, service_categories
+' FR-7  [Must]   biller_services.required_input_fields
+' FR-8  [Must]   bill_inquiries, fee_rules, promotions
+' FR-9  [Must]   payments, wallets, fund_holds
+' FR-10 [Must]   Request identity and financial-operation uniqueness
+' FR-11 [Must]   payments.status, payment_state_history
+' FR-12 [Must]   fund_holds, ledger_entries, outbox_events
+' FR-13 [Must]   payment_retries, outbox_events, reconciliation_results
+' FR-14 [Must]   biller_callbacks, outbox_events
+' FR-15 [Must]   billers.adapter_code, biller_services
+' FR-16 [Must]   fee_rules, promotions, pricing snapshots
+' FR-17 [Should] Commission snapshot, financial_records, ledger_entries
+' FR-18 [Must]   limit_rules, payments, transactional locking
+' FR-19 [Should] users.blocked_until, payment history
+' FR-20 [Must]   payments, payment_state_history, callbacks, retries
+' FR-21 [Should] users.manual_blocked, audit_logs
+' FR-22 [Must]   notifications, committed outcome events
+' FR-23 [Should] Notification retries and durable delivery work
+' FR-24 [Should] fee_rules, limit_rules, audit_logs
+' FR-25 [Must]   audit_logs and atomic financial auditing
+' FR-26 [Should] Settlement records, reports and reconciliation_results
+' FR-27 [Could]  refund_requests - Provisional
+' FR-28 [Could]  payments, history, financial_records, biller_services
+'
+' Original priorities: 19 Must, 7 Should, 2 Could.
+
+' ==================== Remaining Unresolved Decisions ====================
+'
+' Business decisions:
+' - Agent-assisted funding wallet and customer authorization.
+' - Verification evidence and approving role.
+' - Quote expiry, reuse and TopUpNet inquiry contract.
+' - Monetary rounding and promotion overlap.
+' - Daily-limit basis, timezone and counted states.
+' - Velocity counting and automatic-block trigger.
+' - FR-27 eligibility and eventual financial execution mechanism.
+'
+' Technical decisions:
+' - Idempotency retention and replay semantics.
+' - Callback authentication and deduplication identity.
+' - Dispatch crash recovery and provider idempotency.
+' - TopUpNet final-callback deadline.
+' - Absolute versus successive payment retry intervals.
+' - Worker claim duration, renewal and recovery policies.
+' - Authoritative settlement evidence and reporting semantics.
+' - Notification destinations, email triggers and retry timing.
+' - Notification-provider acknowledgments and uncertain-delivery
+'   recovery guarantees.
+'
+' No additional payment states or transitions are assumed.
+
+' ==================== Table Count and Revision Review ====================
+'
+' Accounts and Wallet:        5
+' Biller Catalog:             3
+' Payment Processing:         4
+' Biller Integration:         1
+' Fees and Commissions:       3
+' Fraud Checks:               1
+' Notifications:              1
+' Reconciliation:             3
+' Shared Infrastructure:      2
+' ------------------------------
+' Working baseline tables:   23
+'
+' Provisional FR-27:          1
+' ------------------------------
+' Total represented tables:  24
+'
+' Revision 1:
+' outbox_events is now part of the working architectural baseline.
+' Recoverable internal work is distinguished from ambiguous
+' external financial dispatch.
+'
+' Revision 2:
+' Status queries and notification retries reuse outbox_events.
+' Unique logical attempts and recoverable claims are represented.
+' Local duplicate protection is distinguished from external
+' notification-provider delivery guarantees.
+'
+' Revision 3:
+' Removed refund_request_id from core audit_logs.
+' Optional FR-27 uses generic audited entity references.
+' The 23-table baseline can exist independently of FR-27.
+'
+' Revision 4:
+' Added notification destination_ref.
+' Simulated SMS, email and push destinations are supported
+' without additional device-management tables.
+'
+' No additional database tables have been introduced.
+' Eight business modules and all 28 functional requirements
+' are preserved.
+'
+' Review status: Static schema and architectural consistency review.
+' Constraints in comments are design specifications, not executable SQL.
+' Rendering, database execution and constraint testing have not
+' been performed. Rendered dimensions remain unverified.
+
+@enduml
+~~~~
+
+</details>
 
 ## Entry format
 

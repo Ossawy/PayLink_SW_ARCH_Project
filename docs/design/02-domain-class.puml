@@ -1,0 +1,1081 @@
+@startuml
+
+' PayLink - Phase 1 Design Pack
+' File: /docs/design/02-domain-class.puml
+' Diagram: Revised UML Domain Class Diagram
+' Baseline: Design Foundation Revision 2 and accepted use-case diagram
+' Sources: Official Student Brief, requirements.md, Team Alignment
+' UML guidance: Labs 1, 2 and 5
+'
+' Entity references are represented by labeled associations.
+' Interfaces represent conceptual contracts for JavaScript.
+' Provisional decisions remain subject to human approval.
+
+title PayLink - Domain Class Diagram
+
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 12
+
+hide empty members
+
+' ==================== 1. Accounts and Wallet ====================
+
+package "Accounts and Wallet" {
+
+    class UserAccount <<entity>> {
+        - id: UUID
+        - identifier: String
+        - role: Role
+        - verificationLevel: VerificationLevel
+        - manualBlocked: Boolean
+        - blockedUntil: DateTime [0..1]
+        - createdAt: DateTime
+        --
+        + upgradeVerification(): void
+        + blockManually(): void
+        + unblockManually(): void
+        + blockTemporarily(until: DateTime): void
+        + isBlocked(): Boolean
+    }
+
+    enum Role {
+        Customer
+        Agent
+        Administrator
+        Support
+    }
+
+    enum VerificationLevel {
+        Basic
+        Verified
+    }
+
+    class Wallet <<entity>> {
+        - id: UUID
+        - currency: String
+        - /availableBalance: Money
+        - /heldBalance: Money
+        --
+        + getAvailableBalance(): Money
+        + getHeldBalance(): Money
+        + hasSufficientFunds(amount: Money): Boolean
+        + holdFunds(amount: Money): void
+        + captureFunds(hold: FundHold): void
+        + releaseFunds(hold: FundHold): void
+        + creditFunds(amount: Money): void
+    }
+
+    class LedgerEntry <<immutable entity>> {
+        - id: UUID
+        - operationKey: String
+        - movementType: LedgerMovementType
+        - amount: Money
+        - availableDelta: Money
+        - heldDelta: Money
+        - transactionReference: String
+        - createdAt: DateTime
+    }
+
+    enum LedgerMovementType {
+        WalletTopUp
+        FundHold
+        HoldCapture
+        HoldRelease
+        CommissionCredit
+    }
+
+    class WalletTopUp <<entity>> {
+        - id: UUID
+        - reference: String
+        - amount: Money
+        - method: TopUpMethod
+        - status: TopUpStatus
+        - createdAt: DateTime
+        --
+        + confirm(): void
+        + reject(): void
+    }
+
+    enum TopUpMethod {
+        SimulatedCard
+        AgentCash
+    }
+
+    enum TopUpStatus {
+        Pending
+        Confirmed
+        Rejected
+    }
+
+    class FundHold <<entity>> {
+        - id: UUID
+        - amount: Money
+        - status: HoldStatus
+        - createdAt: DateTime
+        - resolvedAt: DateTime [0..1]
+        --
+        + capture(): void
+        + release(): void
+        + isActive(): Boolean
+    }
+
+    enum HoldStatus {
+        Active
+        Captured
+        Released
+    }
+
+    UserAccount "1" -- "0..1" Wallet : owns
+    Wallet "1" -- "0..*" LedgerEntry : records
+    Wallet "1" -- "0..*" WalletTopUp : receives
+    Wallet "1" -- "0..*" FundHold : reserves
+    UserAccount "0..1" -- "0..*" WalletTopUp : confirming agent
+    WalletTopUp "0..1" -- "0..*" LedgerEntry : funding movements
+
+    note bottom of Wallet
+        Customers and agents own exactly one wallet.
+        Staff-only accounts own none.
+
+        Balances derive from immutable ledger entries.
+        Available and held balances cannot be negative.
+    end note
+
+    note bottom of FundHold
+        One hold per qualifying payment.
+        Capture or release once, never both.
+    end note
+
+    ' Verification evidence and approving role remain unresolved.
+    ' Manual and temporary account blocks are independent.
+    ' Successful top-up confirmation and its ledger credit are atomic.
+    ' AgentCash requires an authorized confirming agent.
+    '
+    ' Ledger movements (availableDelta, heldDelta):
+    ' WalletTopUp:      (+A,  0)
+    ' FundHold:         (-A, +A)
+    ' HoldCapture:      ( 0, -A)
+    ' HoldRelease:      (+A, -A)
+    ' CommissionCredit: (+C,  0)
+    '
+    ' Wallet funding is simulated, not a real payment integration.
+}
+
+' ==================== 2. Biller Catalog ====================
+
+package "Biller Catalog" {
+
+    class ServiceCategory <<entity>> {
+        - id: UUID
+        - name: String
+        - active: Boolean
+        --
+        + enable(): void
+        + disable(): void
+    }
+
+    class Biller <<entity>> {
+        - id: UUID
+        - code: String
+        - name: String
+        - adapterCode: String
+        - active: Boolean
+        --
+        + enable(): void
+        + disable(): void
+    }
+
+    class BillerService <<entity>> {
+        - id: UUID
+        - name: String
+        - requiredInputFields: List<String>
+        - minAmount: Money [0..1]
+        - maxAmount: Money [0..1]
+        - active: Boolean
+        --
+        + validateInput(values: Map): Boolean
+        + validateAmount(amount: Money): Boolean
+        + enable(): void
+        + disable(): void
+    }
+
+    Biller "1" -- "0..*" BillerService : offers
+    ServiceCategory "1" -- "0..*" BillerService : categorizes
+
+    ' Disabled billers and services cannot receive new payments.
+    ' Existing financial records and pending outcome resolution remain available.
+}
+
+' ==================== 3. Payment Processing ====================
+
+package "Payment Processing" {
+
+    class BillInquiry <<entity>> {
+        - id: UUID
+        - accountReference: String
+        - accountInputs: Map
+        - billerInquiryReference: String [0..1]
+        - billAmount: Money
+        - quotedFee: Money
+        - /totalAmount: Money
+        - customerName: String [0..1]
+        - createdAt: DateTime
+        - expiresAt: DateTime [0..1]
+        --
+        + isValid(at: DateTime): Boolean
+        + calculateTotal(): Money
+    }
+
+    class Payment <<entity>> {
+        - id: UUID
+        - reference: String
+        - billAmount: Money
+        - serviceFee: Money
+        - totalAmount: Money
+        - commissionAmount: Money
+        - feeRuleVersion: String
+        - commissionPolicyVersion: String [0..1]
+        - /status: PaymentStatus
+        - billerReference: String [0..1]
+        - failureReasonCode: String [0..1]
+        - failureMessage: String [0..1]
+        - createdAt: DateTime
+        - completedAt: DateTime [0..1]
+        --
+        + holdFunds(): void
+        + markSent(): void
+        + complete(outcome: BillerOutcome): void
+        + fail(outcome: BillerOutcome): void
+        + markUnknown(): void
+        + reject(reason: String): void
+        + refund(): void
+        + isFinal(): Boolean
+    }
+
+    enum PaymentStatus {
+        Initiated
+        FundsHeld
+        SentToBiller
+        Completed
+        Failed
+        Unknown
+        Rejected
+        Refunded
+    }
+
+    interface PaymentState <<state contract>> {
+        + getStatus(): PaymentStatus
+        + transition(event: String): PaymentStatus
+        + isFinal(): Boolean
+    }
+
+    class PaymentStateChange <<immutable entity>> {
+        - id: UUID
+        - previousState: PaymentStatus [0..1]
+        - newState: PaymentStatus
+        - reasonCode: String [0..1]
+        - reason: String
+        - customerMessage: String [0..1]
+        - providerErrorCode: String [0..1]
+        - createdAt: DateTime
+    }
+
+    class PaymentRetry <<entity>> {
+        - id: UUID
+        - attemptNumber: Integer
+        - scheduledAt: DateTime
+        - executedAt: DateTime [0..1]
+        - result: BillerOutcome [0..1]
+        --
+        + schedule(at: DateTime): void
+        + recordResult(outcome: BillerOutcome): void
+    }
+
+    class RefundRequest <<provisional entity>> {
+        - id: UUID
+        - requestReason: String
+        - status: RefundRequestStatus
+        - requestedAt: DateTime
+        - reviewedAt: DateTime [0..1]
+        - reviewComment: String [0..1]
+        --
+        + submit(): void
+        + approve(reviewer: UserAccount): void
+        + reject(reviewer: UserAccount): void
+        + isPending(): Boolean
+    }
+
+    enum RefundRequestStatus {
+        Pending
+        Approved
+        Rejected
+    }
+
+    package "Payment Application" {
+
+        class PaymentRequestIdentity <<application value object>> {
+            - initiatedById: UUID
+            - idempotencyKey: String
+            - requestFingerprint: String
+            --
+            + matchesRequest(fingerprint: String): Boolean
+        }
+
+        class PaymentService <<application service>> {
+            + inquireBill(customer: UserAccount, service: BillerService, inputs: Map): BillInquiry
+            + initiatePayment(inquiry: BillInquiry, identity: PaymentRequestIdentity): Payment
+            + processBillerOutcome(payment: Payment, outcome: BillerOutcome): void
+            + refundFailedPayment(payment: Payment): void
+        }
+    }
+
+    Payment "1" *-- "1..*" PaymentStateChange : lifecycle history
+    Payment "1" -- "0..*" PaymentRetry : status queries
+    Payment "1" -- "0..*" RefundRequest : refund requests
+    BillInquiry "1" -- "0..1" Payment : confirmed quote
+
+    ' State pattern: each Payment delegates state-dependent
+    ' behavior to exactly one current PaymentState implementation.
+    ' Stateless state implementations may be shared.
+
+    Payment "0..*" --> "1" PaymentState : currentState
+    PaymentState ..> PaymentStatus : identifies
+
+    ' Exactly eight concrete state implementations are intended:
+    ' InitiatedState, FundsHeldState, SentToBillerState,
+    ' CompletedState, FailedState, UnknownState,
+    ' RejectedState and RefundedState.
+    '
+    ' They realize PaymentState but are omitted visually to
+    ' avoid eight additional classes with repetitive structure.
+    '
+    ' Payment.status is derived from currentState.getStatus().
+    ' The persisted status is the state identifier used to
+    ' reconstruct currentState, not a second mutable status.
+    '
+    ' Public Payment operations validate their business guards,
+    ' delegate transition validation and replace currentState
+    ' only when the requested transition is permitted.
+
+    ' Application-level idempotency association.
+    ' Navigation is from request metadata toward Payment only.
+
+    PaymentRequestIdentity "1" --> "1" Payment : identifies persisted request
+
+    PaymentService ..> PaymentRequestIdentity : validates idempotency
+    PaymentService ..> Payment : coordinates
+    PaymentService ..> BillInquiry : constructs
+
+    note right of Payment
+        Total = bill amount + service fee.
+
+        Completed, Rejected and Refunded are final.
+        Unknown retains held funds.
+        TopUpNet acceptance is not completion.
+
+        State changes and financial movements
+        are coordinated atomically.
+    end note
+
+    note bottom of BillInquiry
+        Single-use inquiry policy is proposed.
+        Quote expiry, reuse and TopUpNet's
+        quote contract remain unresolved.
+    end note
+
+    note bottom of RefundRequest
+        FR-27 [Could - Provisional]
+
+        Approval records a review decision only.
+        The original payment remains Completed.
+        No financial refund is executed.
+    end note
+
+    ' Official payment lifecycle - Student Brief Section 2.5:
+    ' Initiated    -> FundsHeld
+    ' Initiated    -> Rejected
+    ' FundsHeld    -> SentToBiller
+    ' SentToBiller -> Completed
+    ' SentToBiller -> Failed
+    ' SentToBiller -> Unknown
+    ' Unknown      -> Completed
+    ' Unknown      -> Failed
+    ' Failed       -> Refunded
+    '
+    ' No other payment transitions are permitted.
+    ' Payment.refund() exclusively means Failed -> Refunded.
+    ' The initial history record has no previousState.
+    '
+    ' Request identity is validated before payment creation,
+    ' quote consumption or financial operations.
+    ' Each persisted payment has one request identity.
+    ' An incoming request identity may exist before its Payment.
+    '
+    ' Identity metadata is persisted alongside Payment but is
+    ' not owned or processed by the core Payment entity.
+    ' The identity initiator must match the payment initiator.
+    ' Same actor/key with a different fingerprint is a conflict.
+    '
+    ' Retry intervals: 1, 5 and 15 minutes.
+    ' Absolute versus successive timing remains unresolved.
+}
+
+' ==================== 4. Biller Integration ====================
+
+package "Biller Integration" {
+
+    class BillDetails <<immutable value object>> {
+        - accountReference: String
+        - billAmount: Money
+        - customerName: String [0..1]
+        - billerInquiryReference: String [0..1]
+    }
+
+    class BillerOutcome <<immutable value object>> {
+        - outcomeType: BillerOutcomeType
+        - billerReference: String [0..1]
+        - providerErrorCode: String [0..1]
+        - reasonCode: String [0..1]
+        - customerMessage: String [0..1]
+        - occurredAt: DateTime
+        --
+        + isDefinitive(): Boolean
+    }
+
+    enum BillerOutcomeType {
+        Confirmed
+        Refused
+        Accepted
+        Indeterminate
+    }
+
+    class BillerCallbackRecord <<entity>> {
+        - id: UUID
+        - externalEventId: String [0..1]
+        - externalReference: String [0..1]
+        - outcome: BillerOutcome [0..1]
+        - processingResult: String
+        - receivedAt: DateTime
+        --
+        + recordProcessingResult(result: String): void
+    }
+
+    interface BillerGateway <<outbound port>> {
+        + inquire(service: BillerService, inputs: Map): BillDetails
+        + submitPayment(reference: String, service: BillerService, inputs: Map, billPrincipal: Money, billerInquiryReference: String [0..1]): BillerOutcome
+        + queryStatus(reference: String): BillerOutcome
+    }
+
+    class ElectroCoAdapter <<adapter>>
+    class AquaCoAdapter <<adapter>>
+    class TopUpNetAdapter <<adapter>>
+
+    ElectroCoAdapter ..|> BillerGateway
+    AquaCoAdapter ..|> BillerGateway
+    TopUpNetAdapter ..|> BillerGateway
+
+    BillerGateway ..> BillDetails : returns inquiry data
+    BillerGateway ..> BillerOutcome : returns payment outcome
+
+    note bottom of BillerGateway
+        Biller inquiry returns normalized bill details.
+        PayLink calculates its own fees and total.
+
+        Submit only the bill principal.
+        Never submit the service fee to the biller.
+    end note
+
+    ' Adapter pattern: isolates provider-specific protocols.
+    ' Factory pattern: BillerAdapterFactory resolves adapters
+    ' using configured adapter codes; omitted for readability.
+    '
+    ' ElectroCo: REST JSON.
+    ' AquaCo: SOAP-style XML over HTTP.
+    ' TopUpNet: REST JSON with asynchronous callbacks.
+    '
+    ' Failed inquiries produce a normalized inquiry error,
+    ' not a successful BillDetails or payable quote.
+    '
+    ' TopUpNet's inquiry/quote, status-query contract and
+    ' final-callback deadline remain unresolved.
+    '
+    ' Duplicate callbacks are ignored financially and logged.
+    ' Invalid or unmatched callbacks remain recordable.
+    ' Callback authentication and correlation fields remain open.
+    ' NetCo remains optional.
+}
+
+' ==================== 5. Fees and Commissions ====================
+
+package "Fees and Commissions" {
+
+    class FeeRule <<entity>> {
+        - id: UUID
+        - version: String
+        - strategyType: String
+        - configuredValues: Map
+        --
+        + calculateFee(amount: Money): Money
+        + validateConfiguration(): Boolean
+    }
+
+    class Promotion <<entity>> {
+        - id: UUID
+        - startDate: DateTime
+        - endDate: DateTime
+        - active: Boolean
+        --
+        + isApplicable(at: DateTime): Boolean
+    }
+
+    interface FeeStrategy {
+        + calculate(amount: Money): Money
+    }
+
+    class FixedFeeStrategy <<strategy>> {
+        - fixedFee: Money
+    }
+
+    class PercentageFeeStrategy <<strategy>> {
+        - percentage: Decimal
+        - minimumFee: Money
+    }
+
+    class TieredFeeStrategy <<strategy>> {
+        - threshold: Money
+        - lowerTierFee: Money
+        - upperTierFee: Money
+    }
+
+    class ZeroFeeStrategy <<strategy>>
+
+    class CommissionPolicy <<configuration model>> {
+        - version: String
+        - commissionRate: Decimal
+        --
+        + calculateCommission(serviceFee: Money): Money
+        + validateConfiguration(): Boolean
+    }
+
+    class PaymentFinancialRecord <<immutable entity>> {
+        - id: UUID
+        - grossFeeIncome: Money
+        - commissionExpense: Money
+        - /netFeeIncome: Money
+        - recordedAt: DateTime
+        --
+        + calculateNetFeeIncome(): Money
+    }
+
+    FixedFeeStrategy ..|> FeeStrategy
+    PercentageFeeStrategy ..|> FeeStrategy
+    TieredFeeStrategy ..|> FeeStrategy
+    ZeroFeeStrategy ..|> FeeStrategy
+
+    FeeRule ..> FeeStrategy : delegates calculation
+    Promotion ..> ZeroFeeStrategy : applies
+
+    note bottom of CommissionPolicy
+        Default configurable commission: 40%
+        of the applicable service fee.
+
+        Calculates commission only.
+        Does not credit the agent wallet.
+    end note
+
+    note bottom of PaymentFinancialRecord
+        Exactly one record per Completed payment.
+        No record for other payment states.
+
+        Net income = gross fee - commission expense.
+
+        Positive commission requires a matching
+        agent-wallet ledger credit.
+    end note
+
+    ' Strategy pattern: fixed, percentage, tiered and zero fees.
+    '
+    ' Electricity and water: fixed 2.50 EGP.
+    ' Mobile top-up: 1.5%, minimum 1 EGP.
+    ' Internet: 2 EGP up to 200 EGP, otherwise 4 EGP.
+    ' Applicable active promotion: zero fee.
+    '
+    ' CommissionPolicy calculates the commission for eligible
+    ' agent-assisted payments. Other payments have zero commission.
+    '
+    ' Payment preserves the calculated commission snapshot.
+    ' Actual agent credit and financial recognition occur
+    ' atomically only on confirmed completion.
+    '
+    ' CommissionPolicy is configurable; a separate database
+    ' table is not required solely for this conceptual class.
+    ' Promotion overlap and monetary rounding remain unresolved.
+}
+
+' ==================== 6. Fraud Checks ====================
+
+package "Fraud Checks" {
+
+    class LimitRule <<entity>> {
+        - id: UUID
+        - version: String
+        - verificationLevel: VerificationLevel
+        - dailyLimit: Money
+        - minimumAmount: Money
+        - maximumAmount: Money
+        --
+        + validateSingleAmount(amount: Money): Boolean
+        + validateDailyAmount(amount: Money, used: Money): Boolean
+        + validateConfiguration(): Boolean
+    }
+
+    interface FraudRule {
+        + check(context: PaymentCheckContext): FraudDecision
+    }
+
+    class BlockedAccountRule <<rule>>
+    class SinglePaymentLimitRule <<rule>>
+    class DailyLimitRule <<rule>>
+
+    class VelocityRule <<rule>> {
+        - threshold: Integer
+        - windowSeconds: Integer
+        - blockDurationMinutes: Integer
+    }
+
+    BlockedAccountRule ..|> FraudRule
+    SinglePaymentLimitRule ..|> FraudRule
+    DailyLimitRule ..|> FraudRule
+    VelocityRule ..|> FraudRule
+
+    BlockedAccountRule ..> UserAccount : checks account
+    SinglePaymentLimitRule ..> LimitRule : checks amount
+    DailyLimitRule ..> LimitRule : checks daily limit
+
+    ' Chain of Responsibility: application orchestration
+    ' evaluates the fraud-rule chain before reserving funds.
+    '
+    ' PaymentCheckContext supplies account and usage information.
+    ' FraudDecision represents approval or rejection with a reason.
+    ' These lightweight contracts are omitted visually.
+    '
+    ' Basic daily limit: 5,000 EGP.
+    ' Verified daily limit: 30,000 EGP.
+    ' Single-payment range: 5 to 10,000 EGP.
+    ' More than 5 payments in 60 seconds: block for 10 minutes.
+    '
+    ' Amount basis, daily timezone, counted payment states
+    ' and velocity counting policy remain unresolved.
+}
+
+' ==================== 7. Notifications ====================
+
+package "Notifications" {
+
+    class Notification <<entity>> {
+        - id: UUID
+        - eventType: String
+        - channel: NotificationChannel
+        - messageContent: String
+        - renderedSubject: String [0..1]
+        - status: NotificationStatus
+        - retryCount: Integer
+        - nextRetryAt: DateTime [0..1]
+        - lastErrorCode: String [0..1]
+        - lastErrorMessage: String [0..1]
+        - createdAt: DateTime
+        - deliveredAt: DateTime [0..1]
+        --
+        + markDelivered(): void
+        + recordFailure(code: String, message: String): void
+        + scheduleRetry(at: DateTime): void
+        + canRetry(): Boolean
+        + markUndelivered(): void
+    }
+
+    class NotificationTemplate <<configuration model>> {
+        - key: String
+        - channel: NotificationChannel
+        - eventType: String
+        - subject: String [0..1]
+        - bodyTemplate: String
+        --
+        + render(context: Map): String
+    }
+
+    enum NotificationChannel {
+        SMS
+        Email
+        Push
+    }
+
+    enum NotificationStatus {
+        Pending
+        Delivered
+        Undelivered
+    }
+
+    interface NotificationGateway <<outbound port>> {
+        + deliver(notification: Notification): Boolean
+    }
+
+    class NotificationService <<application service>> {
+        + handlePaymentCompleted(paymentId: UUID, recipientId: UUID): void
+        + handlePaymentFailed(paymentId: UUID, recipientId: UUID, reason: String): void
+        + sendNotification(notification: Notification): void
+        + retryNotification(notification: Notification): void
+    }
+
+    NotificationTemplate "1" -- "0..*" Notification : generates
+
+    NotificationService ..> Notification : manages delivery
+    NotificationService ..> NotificationTemplate : renders messages
+    NotificationService ..> NotificationGateway : delivers through
+
+    note bottom of Notification
+        SMS and push on completion
+        and confirmed failure.
+
+        Support email and message templates.
+        Preserve customer-facing failure reasons.
+
+        Three retries, then Undelivered.
+        Delivery failure never reverses payment.
+    end note
+
+    ' Observer pattern: NotificationService subscribes to
+    ' committed PaymentCompleted and PaymentFailed events.
+    '
+    ' The Notification entity manages status and retry invariants.
+    ' It does not communicate with delivery infrastructure.
+    '
+    ' NotificationService invokes the gateway and records
+    ' normalized delivery results on Notification.
+    '
+    ' SMS, Email and Push adapters realize NotificationGateway.
+    ' Concrete notification adapters are omitted visually.
+    '
+    ' Templates are configuration-based.
+    ' Rendered messages are retained for consistent retries.
+    ' Template channel and event type must match Notification.
+    '
+    ' Deduplicate by payment, recipient, event type and channel.
+    ' Initial attempt plus three retries.
+    ' Unknown payments generate no definitive outcome message.
+    ' Email triggers and retry timing remain unresolved.
+}
+
+' ==================== 8. Reconciliation ====================
+
+package "Reconciliation" {
+
+    class SettlementRecord <<entity>> {
+        - id: UUID
+        - externalReference: String
+        - amount: Money
+        - outcome: BillerOutcomeType
+        - settlementDate: Date
+    }
+
+    class ReconciliationReport <<entity>> {
+        - id: UUID
+        - reportDate: Date
+        - generatedAt: DateTime
+        --
+        + addResult(result: ReconciliationResult): void
+        + calculateSummary(): Map
+        + getDiscrepancies(): List<ReconciliationResult>
+    }
+
+    class ReconciliationResult <<entity>> {
+        - id: UUID
+        - resultType: ReconciliationResultType
+        - description: String
+        - reviewedAt: DateTime [0..1]
+        --
+        + isMatched(): Boolean
+        + isDiscrepancy(): Boolean
+        + markReviewed(): void
+    }
+
+    enum ReconciliationResultType {
+        Matched
+        MissingSettlementRecord
+        MissingLocalPayment
+        AmountMismatch
+        StatusMismatch
+        AmountAndStatusMismatch
+    }
+
+    ReconciliationReport "1" -- "0..*" ReconciliationResult : contains
+    SettlementRecord "0..1" -- "0..*" ReconciliationResult : settlement evidence
+
+    note bottom of ReconciliationResult
+        Matched: payment and settlement agree.
+
+        MissingSettlementRecord: payment only.
+        MissingLocalPayment: settlement only.
+        Mismatch: both records exist but disagree.
+
+        At least one reference is required.
+    end note
+
+    ' ReconciliationResult replaces the discrepancy-only entity.
+    ' Successful matches and discrepancies are both persisted.
+    ' Discrepancies are results whose type is not Matched.
+    '
+    ' Local and settlement records must belong to the report's biller.
+    ' Matched results require agreement on identity, amount and status.
+    ' Amount comparison uses the bill principal, not PayLink's fee.
+    '
+    ' Reconciliation status is represented by recorded results,
+    ' not by an additional PaymentStatus value.
+    '
+    ' Only authoritative evidence may resolve Unknown payments
+    ' through Payment Processing and the official lifecycle.
+    ' Reconciliation never silently changes final payment states.
+    '
+    ' Settlement completeness and authority remain unresolved.
+    ' Absence from an incomplete file is not proof of failure.
+}
+
+' ==================== Shared Domain Concepts ====================
+
+package "Shared Domain Concepts" {
+
+    class Money <<immutable value object>> {
+        - amount: Decimal
+        - currency: String
+        --
+        + add(other: Money): Money
+        + subtract(other: Money): Money
+        + multiply(factor: Decimal): Money
+        + compareTo(other: Money): Integer
+        + isNegative(): Boolean
+    }
+
+    class AuditRecord <<immutable entity>> {
+        - id: UUID
+        - actorType: String
+        - action: String
+        - reason: String
+        - entityReference: String
+        - timestamp: DateTime
+    }
+
+    note bottom of Money
+        EGP with exact-decimal arithmetic.
+        Signed ledger deltas are supported.
+
+        Floating-point money is prohibited.
+        Rounding policy remains unresolved.
+    end note
+}
+
+' ==================== Cross-Module Associations ====================
+
+' Payment participants: distinct roles and responsibilities.
+
+UserAccount "1" -- "0..*" Payment : customer
+UserAccount "1" -- "0..*" Payment : initiating actor
+UserAccount "0..1" -- "0..*" Payment : participating agent
+Wallet "1" -- "0..*" Payment : paying wallet
+
+' Customer and initiating actor coincide for ordinary payments.
+' Agent-assisted funding wallet and authorization remain unresolved.
+
+' Inquiry ownership and selected biller service.
+
+UserAccount "1" -- "0..*" BillInquiry : customer
+BillerService "1" -- "0..*" BillInquiry : inquiries
+BillerService "1" -- "0..*" Payment : payment target
+
+' Payment and inquiry must identify the same customer and service.
+' Confirmed monetary amounts must match the reviewed quote.
+
+' Financial relationships.
+
+Payment "1" -- "0..1" FundHold : reserved funds
+Payment "0..1" -- "0..*" LedgerEntry : financial movements
+Payment "1" -- "0..1" PaymentFinancialRecord : realized financial record
+LedgerEntry "0..1" -- "0..1" PaymentFinancialRecord : commission credit
+
+' Rejected payments have no hold.
+' FundsHeld and subsequent states retain one historical hold.
+' The hold's wallet must match the payment's paying wallet.
+'
+' Each ledger movement references its payment or wallet top-up.
+' Positive commission expense requires one matching commission
+' credit for the participating agent's wallet and same payment.
+' No artificial platform wallet or customer exists.
+
+' Fee and promotion relationships.
+
+ServiceCategory "1" -- "0..*" FeeRule : pricing rules
+Biller "1" -- "0..*" Promotion : promotional periods
+FeeRule "1" -- "0..*" Payment : applied fee rule
+Promotion "0..1" -- "0..*" Payment : applied promotion
+
+' Historical pricing versions and monetary snapshots are preserved.
+
+' Biller callback relationships.
+
+Payment "0..1" -- "0..*" BillerCallbackRecord : correlated payment
+Biller "1" -- "0..*" BillerCallbackRecord : callback source
+
+Payment ..> BillerOutcome : validates normalized outcome
+
+' Invalid or unmatched callbacks may have no associated payment.
+
+' Provisional completed-payment refund request relationships.
+
+UserAccount "1" -- "0..*" RefundRequest : requesting customer
+UserAccount "0..1" -- "0..*" RefundRequest : reviewing support employee
+
+' Requester must own the referenced Completed payment.
+' Pending requests have no reviewer.
+' Approved or Rejected requests have one authorized reviewer.
+' Eligibility and repeated-request policies remain unresolved.
+' No wallet movement follows approval.
+
+' Notification relationships.
+
+Payment "1" -- "0..*" Notification : outcome messages
+UserAccount "1" -- "0..*" Notification : recipient
+
+' Reconciliation relationships.
+
+Biller "1" -- "0..*" SettlementRecord : settlement data
+Biller "1" -- "0..*" ReconciliationReport : daily reports
+Payment "0..1" -- "0..*" ReconciliationResult : local payment
+
+' Both Payment and SettlementRecord are individually optional
+' on ReconciliationResult, but cannot both be absent.
+
+' Audit relationships.
+
+UserAccount "0..1" -- "0..*" AuditRecord : responsible user
+LedgerEntry "0..1" -- "1..*" AuditRecord : movement audit
+PaymentFinancialRecord "0..1" -- "1..*" AuditRecord : financial audit
+RefundRequest "0..1" -- "1..*" AuditRecord : request audit
+
+' System-generated audit records may have no human actor.
+' Audit records identify who, when and why.
+' Other audited entities are identified by entityReference.
+'
+' Financial and audit records survive account/biller deactivation.
+' Payment history composition denotes conceptual ownership,
+' not permission for unrestricted cascading deletion.
+
+' ==================== Application Dependencies ====================
+
+PaymentService ..> BillerGateway : obtains bill details and submits principal
+PaymentService ..> FeeRule : calculates service fee
+PaymentService ..> Promotion : evaluates promotional fee
+PaymentService ..> CommissionPolicy : calculates agent commission
+PaymentService ..> Wallet : coordinates financial movements
+PaymentService ..> FundHold : coordinates reservation
+PaymentService ..> FraudRule : evaluates payment eligibility
+PaymentService ..> PaymentFinancialRecord : recognizes realized amounts
+
+' PaymentService combines normalized BillDetails with PayLink
+' fee calculations to construct BillInquiry.
+'
+' BillerGateway does not construct customer payment quotes,
+' calculate PayLink fees or receive the total wallet charge.
+'
+' Application services coordinate financial transactions,
+' persistence, authorization and durable outcome events.
+' Domain entities do not depend on infrastructure implementations.
+'
+' PaymentService operation signatures are conceptual;
+' authentication context and complete request parameters
+' will be refined in application and API design.
+
+' ==================== Functional Requirements Traceability ====================
+'
+' FR-1  [Must]   UserAccount, Role, VerificationLevel
+' FR-2  [Should] UserAccount.upgradeVerification()
+' FR-3  [Must]   Wallet, LedgerEntry, derived balances
+' FR-4  [Must]   WalletTopUp, TopUpMethod, Wallet, LedgerEntry
+' FR-5  [Must]   LedgerEntry, LedgerMovementType
+' FR-6  [Must]   Biller, BillerService, ServiceCategory
+' FR-7  [Must]   BillerService.requiredInputFields
+' FR-8  [Must]   BillDetails, BillInquiry, PaymentService, FeeRule
+' FR-9  [Must]   Payment, Wallet, FundHold, BillerGateway
+' FR-10 [Must]   PaymentRequestIdentity, PaymentService,
+'                LedgerEntry.operationKey
+' FR-11 [Must]   Payment, PaymentStatus, PaymentState,
+'                PaymentStateChange
+' FR-12 [Must]   FundHold, Wallet, LedgerEntry
+' FR-13 [Must]   PaymentRetry, BillerOutcome, PaymentStatus
+' FR-14 [Must]   BillerCallbackRecord, TopUpNetAdapter,
+'                PaymentService
+' FR-15 [Must]   BillerGateway and three required adapters
+' FR-16 [Must]   FeeRule, Promotion, FeeStrategy implementations
+' FR-17 [Should] CommissionPolicy, Payment agent association,
+'                PaymentFinancialRecord, CommissionCredit
+' FR-18 [Must]   LimitRule, SinglePaymentLimitRule, DailyLimitRule
+' FR-19 [Should] VelocityRule, UserAccount.blockedUntil
+' FR-20 [Must]   Payment, PaymentStateChange, PaymentRetry,
+'                BillerCallbackRecord, LedgerEntry
+' FR-21 [Should] UserAccount manual blocking operations
+' FR-22 [Must]   Notification, NotificationTemplate,
+'                NotificationService, NotificationGateway
+' FR-23 [Should] Notification retry operations and status
+' FR-24 [Should] FeeRule, Promotion, LimitRule, AuditRecord
+' FR-25 [Must]   AuditRecord, LedgerEntry, PaymentFinancialRecord
+' FR-26 [Should] SettlementRecord, ReconciliationReport,
+'                ReconciliationResult, ReconciliationResultType
+' FR-27 [Could]  RefundRequest, RefundRequestStatus - Provisional
+' FR-28 [Could]  Payment, PaymentStateChange, PaymentFinancialRecord
+'
+' ==================== Architecture and Consistency ====================
+'
+' Architecture: NestJS with JavaScript, PostgreSQL,
+' modular monolith with hexagonal ports-and-adapters principles.
+'
+' Eight business modules are preserved.
+' Shared Domain Concepts is not an additional business module.
+' Payment Application is a layer within Payment Processing.
+'
+' Selected design patterns:
+' 1. Adapter: BillerGateway and concrete biller adapters.
+' 2. Factory: configuration-driven adapter resolution.
+' 3. Strategy: FeeStrategy implementations.
+' 4. State: Payment delegates to its current PaymentState.
+' 5. Chain of Responsibility: FraudRule implementations.
+' 6. Observer: committed outcome events and NotificationService.
+'
+' Financial invariants:
+' - Exact-decimal monetary arithmetic.
+' - Immutable ledger entries and financial records.
+' - Atomic holds, captures, releases and commission credits.
+' - PostgreSQL row locking and concurrency safety.
+' - Idempotent requests, callbacks and financial operations.
+' - No automatic refund of Unknown payments.
+' - No completed-payment financial refund execution.
+'
+' Revision notes:
+' - Notification delivery moved to NotificationService.
+' - BillDetails separates external inquiry data from PayLink quotes.
+' - BillerGateway submits principal rather than total wallet charge.
+' - Request identity remains application-owned metadata.
+' - Payment has one current state and a derived status.
+' - ReconciliationResult records matches and discrepancies.
+' - CommissionPolicy explicitly calculates configurable commission.
+'
+' ER design alignment:
+' ReconciliationResult supersedes the previous discrepancy-only
+' persistence concept. A reconciliation_results table should
+' support both matched records and discrepancies.
+' CommissionPolicy may be represented through configuration.
+'
+' Remaining unresolved decisions retain their status in
+' Design Foundation Revision 2.
+'
+' Review status: Static source and UML consistency review only.
+' Rendering and executable testing have not been performed.
+
+@enduml

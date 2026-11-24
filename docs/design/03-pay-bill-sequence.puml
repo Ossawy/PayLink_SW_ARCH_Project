@@ -1,0 +1,444 @@
+@startuml
+
+' PayLink - Phase 1 Design Pack
+' File: /docs/design/03-pay-bill-sequence.puml
+' Diagram: UML Sequence Diagram - Pay a Bill
+' Baseline: Design Foundation Revision 2 and accepted diagrams
+' Sources: Official Student Brief Sections 2.2, 2.4-2.7
+' UML guidance: Labs 1, 2 and 5
+
+title PayLink - Pay a Bill
+
+skinparam shadowing false
+skinparam defaultFontSize 12
+
+hide footbox
+autonumber
+
+actor "Customer or\nAuthorized Agent" as User
+boundary "PaymentController" as API
+control "PaymentService" as PS
+participant "Biller Catalog" as Catalog
+participant "Fees and\nCommissions" as Fees
+participant "Fraud Checks" as Fraud
+participant "Payment / Wallet\nDomain Objects" as Domain
+participant "Biller Integration\nFactory + Gateway" as Integration
+participant "External Biller" as Biller
+database "PostgreSQL\nPersistence" as DB
+control "Durable Work /\nRetry Scheduler" as Work
+control "NotificationService" as Notify
+
+' Combined lifelines simplify presentation without merging
+' the responsibilities of the underlying classes.
+
+== 1. Bill Inquiry and Fee Review ==
+
+User -> API : Select biller and submit required inputs
+API -> API : Authenticate and authorize requester
+
+break Authentication or authorization fails
+    API --> User : Access denied
+end
+
+API -> PS : inquireBill(customer, service, inputs)
+PS -> Catalog : Validate active service and required inputs
+
+break Invalid service or supplied inputs
+    PS --> API : Validation error
+    API --> User : Display clear error
+end
+
+PS -> Integration : Resolve adapter and inquire(service, inputs)
+Integration -> Biller : Request bill details
+Biller --> Integration : Inquiry response
+Integration --> PS : BillDetails or normalized error
+
+break Inquiry fails
+    PS --> API : Inquiry error
+    API --> User : Display clear error
+end
+
+PS -> Fees : Calculate fee using FeeStrategy and promotion
+Fees --> PS : Applicable service fee
+
+PS -> DB : Save BillInquiry(principal, fee, total)
+PS --> API : Customer payment quote
+API --> User : Display principal, fee and total
+
+note over User,PS
+    Explicit confirmation is required.
+    No funds are held during inquiry.
+    TopUpNet quote contract remains provisional.
+end note
+
+== 2. Confirmation and Idempotency ==
+
+User -> API : Confirm payment(inquiryId, idempotencyKey)
+API -> API : Authenticate initiating actor;\nvalidate authorization and required key
+
+break Authentication, authorization or key validation fails
+    API --> User : Reject confirmation
+end
+
+API -> PS : initiatePayment(inquiryId, authorized request)
+PS -> PS : Construct PaymentRequestIdentity and fingerprint
+
+group Atomic validation and reservation transaction
+
+    PS -> DB : BEGIN; serialize actor/key access\nCheck existing request identity
+
+    alt Existing idempotency key
+
+        PS -> DB : Compare fingerprint; close transaction
+
+        alt Same fingerprint
+            PS --> API : Existing result or processing status
+        else Different fingerprint
+            PS --> API : Idempotency conflict
+        end
+
+        API --> User : Return result without new charge
+
+    else New idempotency key
+
+        PS -> DB : Lock inquiry; validate ownership,\nconfirmed amounts and quote validity
+
+        alt Invalid quote or unauthorized payment
+
+            PS -> DB : ROLLBACK
+            PS --> API : Invalid confirmation
+            API --> User : Reject confirmation
+
+        else Valid authorized confirmation
+
+            PS -> Fees : Calculate applicable agent commission
+            PS -> DB : Create Initiated payment and initial history once
+
+            PS -> DB : Lock applicable accounts and paying wallet\nLoad ledger balances and payment usage
+
+            PS -> Fraud : Evaluate account, service, payment limits\nand velocity-rule chain
+
+            PS -> Domain : Check available funds against total amount
+
+            note over Fraud,Domain
+                Basic daily limit: 5,000 EGP.
+                Verified daily limit: 30,000 EGP.
+                Single payment: 5 to 10,000 EGP.
+                More than 5 payments in 60 seconds:
+                block account for 10 minutes.
+            end note
+
+            alt Checks fail or funds are insufficient
+
+                PS -> Domain : reject(reason)
+                PS -> DB : Save Rejected, history and any required\naccount block/audit; COMMIT
+
+                PS --> API : Rejected with clear reason
+                API --> User : Payment rejected
+
+            else Checks pass and sufficient funds exist
+
+                PS -> Domain : Reserve total; transition to FundsHeld
+
+                PS -> DB : Save one FundHold, ledger, history,\naudit and durable dispatch work; COMMIT
+
+            end
+
+        end
+
+    end
+
+end
+
+note over Domain,DB
+    Total = principal + service fee.
+    Hold: available -total, held +total.
+
+    Row locking prevents overspending
+    and concurrent daily-limit violations.
+end note
+
+' Only the request that successfully creates and commits
+' a new reservation proceeds to dispatch.
+' Duplicate, conflicting, unauthorized and rejected requests
+' cannot enter the following interaction.
+
+opt New reservation committed by this request
+
+    == 3. Dispatch and Independent Outcome Processing ==
+
+    par Original confirmation request and biller submission
+
+        PS -> DB : Atomically claim committed dispatch work
+
+        alt Dispatch successfully claimed
+
+            PS -> Integration : Resolve adapter and submitPayment(reference, principal)
+            Integration ->> Biller : Submit financial payment once
+
+            Integration --> PS : Dispatch evidence or uncertainty
+
+            alt Request dispatch confirmed
+
+                PS -> Domain : markSent()
+                PS -> DB : Atomically commit SentToBiller\nand dispatch history
+
+                note over PS,Biller
+                    Submit principal only using a stable reference.
+                    No network calls inside financial transactions.
+                    Buffer early outcomes until SentToBiller commits.
+                end note
+
+                Integration --> PS : Confirmed, Refused, Accepted\nor Indeterminate after 10 seconds
+
+                PS -> PS : processBillerOutcome(initialOutcome)
+
+                ' The shared finalization interaction below
+                ' processes this outcome and returns its committed
+                ' result directly to the original requester.
+
+            else Dispatch cannot be confirmed
+
+                PS -> DB : Record unresolved dispatch; retain hold
+                PS --> API : Unresolved payment reference
+                API --> User : Payment requires further processing
+
+            end
+
+        else Dispatch already claimed
+
+            PS --> API : Existing payment result
+            API --> User : Payment reference and status
+
+        end
+
+    else Independent callbacks, status queries and reconciliation
+
+        loop When a subsequent outcome interaction occurs
+
+            alt Asynchronous TopUpNet callback
+
+                Biller ->> API : Callback(reference, eventId, outcome)
+                API -> PS : Process callback
+                PS -> Integration : Authenticate and normalize callback
+
+                PS -> DB : Atomically correlate, deduplicate,\nrecord callback and valid outcome work
+
+                API --> Biller : Appropriate callback acknowledgment
+
+                note over PS,DB
+                    Invalid or unmatched callbacks are recorded.
+                    Duplicates are ignored and logged.
+                    Only new valid outcomes reach finalization.
+                end note
+
+            else Scheduled status query while Unknown
+
+                Work ->> PS : Execute next uniquely claimed retry
+                PS -> Integration : queryStatus(originalReference)
+                Integration -> Biller : Query original payment status
+                Biller --> Integration : Status or inconclusive response
+                Integration --> PS : Normalized BillerOutcome
+
+            else Authoritative reconciliation outcome
+
+                Work ->> PS : Committed reconciliation evidence
+
+            end
+
+            opt New valid outcome available
+                PS -> PS : processBillerOutcome(outcome)
+            end
+
+        end
+
+    else Shared outcome-finalization interaction
+
+        loop Each initial or subsequent valid outcome independently
+
+            group Atomic outcome finalization
+
+                PS -> DB : BEGIN; lock payment and outcome record
+
+                alt Dispatch state not yet committed
+
+                    PS -> DB : Defer durable outcome; COMMIT
+
+                else Duplicate, stale or already-resolved outcome
+
+                    PS -> DB : Log ignored/conflicting outcome; COMMIT
+
+                else Definitive success from SentToBiller or Unknown
+
+                    PS -> DB : Lock active hold and affected wallets
+
+                    PS -> Domain : Capture hold; credit applicable commission;\ncomplete(outcome)
+
+                    PS -> DB : Save capture and commission ledger entries,\nPaymentFinancialRecord, Completed history,\naudit and durable PaymentCompleted event; COMMIT
+
+                else Definitive refusal from SentToBiller or Unknown
+
+                    PS -> Domain : fail(outcome)
+
+                    PS -> DB : Save Failed, normalized refusal reason,\nhistory, audit, PaymentFailed event\nand durable hold-release work; COMMIT
+
+                else Initial live-request timeout while SentToBiller
+
+                    PS -> Domain : markUnknown()
+
+                    PS -> DB : Save Unknown and history;\nschedule status queries; COMMIT
+
+                else TopUpNet initial acceptance
+
+                    PS -> DB : Record acceptance; retain current state; COMMIT
+
+                else Inconclusive status query while Unknown
+
+                    PS -> DB : Record retry result; schedule next query\nor mark retry budget exhausted; COMMIT
+
+                end
+
+            end
+
+            note over Domain,DB
+                Capture: available unchanged, held -total.
+                Gross fee income = service fee.
+                Agent commission = configured rate (default 40%).
+
+                Payment locking, transition guards and unique
+                financial operations prevent duplicate effects.
+                Failed transactions roll back atomically.
+            end note
+
+            opt Committed result belongs to outstanding confirmation request
+
+                PS --> API : Committed status, reference and reason
+                API --> User : Payment result or processing status
+
+                ' The original request ends here.
+                ' It does not wait for subsequent outcomes,
+                ' automatic refunds or notification delivery.
+
+            end
+
+        end
+
+    else Independent automatic failed-payment refunds
+
+        loop Whenever committed Failed hold-release work becomes available
+
+            Work ->> PS : Process committed hold-release work
+
+            ref over PS,Domain,DB
+                Automatic Failed-Payment Refund
+                04-refund-sequence.puml
+                Failed -> Refunded after atomic hold release
+            end ref
+
+        end
+
+    else Independent payment outcome notifications
+
+        loop Whenever a committed outcome event becomes available
+
+            Work ->> Notify : Publish PaymentCompleted or PaymentFailed
+            Notify -> DB : Deduplicate notifications and retain rendered templates
+
+            loop Each required channel independently
+                Notify -> Notify : Deliver through NotificationGateway\nInitial attempt + up to 3 retries
+                Notify -> DB : Record Delivered or Undelivered
+            end
+
+        end
+
+    end
+
+end
+
+note over Integration,Work
+    TopUpNet acceptance remains SentToBiller.
+    Final-callback deadline remains unresolved.
+
+    Unknown retains all held funds.
+    Query after 1, 5 and 15 minutes; maximum 3 attempts.
+    If unresolved, await reconciliation.
+
+    Never resubmit payment when querying status.
+    Never automatically refund Unknown.
+end note
+
+note over Work,Notify
+    Refund and notification workers consume committed work
+    independently of future callbacks and status queries.
+
+    Mandatory SMS and push; email supported.
+    Failure messages contain a clear refusal reason.
+    Do not claim refund before hold release commits.
+    Notification failure never reverses payment.
+end note
+
+' ==================== Financial and Lifecycle Rules ====================
+'
+' Payment delegates transitions to its current PaymentState.
+' Official transitions:
+' Initiated -> FundsHeld / Rejected
+' FundsHeld -> SentToBiller
+' SentToBiller -> Completed / Failed / Unknown
+' Unknown -> Completed / Failed
+' Failed -> Refunded (referenced refund interaction)
+'
+' Final states: Completed, Rejected, Refunded.
+' Accepted is a biller outcome, not a payment state.
+' FR-27 completed-payment refund requests are excluded.
+'
+' Financial movements use exact-decimal Money and immutable ledger entries.
+' Financial movements, state history, audits and durable events commit atomically.
+' Completion uses the existing hold and preserved commission snapshot.
+' One PaymentFinancialRecord per Completed payment.
+' Consistent lock ordering and uniqueness constraints apply.
+' Outcome work and callback processing results are updated atomically.
+' Reconciliation flags conflicting final states rather than overwriting them.
+'
+' The par operands represent independent application executions.
+' Shared finalization runs per outcome, not after all outcomes arrive.
+' Initial outcome handling does not require a background worker round trip.
+' Durable refund work and notification events become eligible immediately
+' after their corresponding outcome transaction commits.
+' Refund failure leaves Payment in Failed until release succeeds.
+' No support or customer approval is required for failed-payment refunds.
+'
+' ==================== Unresolved Decisions ====================
+'
+' Agent funding wallet and authorization; quote validity/reuse;
+' limit amount basis, daily reset and velocity counting;
+' rounding and promotion overlap; idempotency retention/replay;
+' dispatch crash recovery and definitive inability to dispatch;
+' callback identity/authentication and final-callback deadline;
+' absolute versus successive retry intervals; settlement authority;
+' email triggers and notification retry timing.
+'
+' No additional transition is assumed for unresolved dispatch.
+' Never blindly resubmit a financially ambiguous request.
+'
+' ==================== FR Traceability ====================
+'
+' FR-3, FR-5:    Ledger-derived balances and immutable movements.
+' FR-7, FR-8:    Service validation, inquiry and fee review.
+' FR-9, FR-10:   Confirmation, payment processing and idempotency.
+' FR-11, FR-12:  Official lifecycle, reservation and refund.
+' FR-13, FR-14:  Timeout, status queries and async callbacks.
+' FR-15, FR-16:  Biller adapters, fee strategies and promotions.
+' FR-17:        Commission calculation and successful credit.
+' FR-18, FR-19:  Payment limits and velocity checks.
+' FR-20:        Payment history and outcome reasons.
+' FR-22, FR-23:  Outcome notifications and delivery retries.
+' FR-25, FR-26:  Atomic auditing and reconciliation.
+'
+' FR-17, FR-19, FR-23 and FR-26 retain Should priority.
+' Other traced requirements retain Must priority.
+'
+' Review: Static UML, authorization, concurrency and lifecycle review.
+' Participants: 12.
+' Rendering and executable testing have not been performed.
+
+@enduml

@@ -1,0 +1,1261 @@
+@startuml
+
+' PayLink - Phase 1 Design Pack
+' File: /docs/design/06-database-er.puml
+' Diagram: Revised Database Entity-Relationship Diagram
+' Notation: Information Engineering (Crow's Foot)
+' Baseline: Design Foundation Revision 2 and five accepted diagrams
+' Sources: Official Student Brief, requirements.md, Team Alignment
+' UML guidance: Labs 1, 2 and 5
+'
+' Database: PostgreSQL
+' Total: 24 tables (23 working baseline + 1 provisional FR-27).
+' outbox_events is now part of the working architectural baseline.
+'
+' Attribute notation:
+' *    = NOT NULL
+' No * = Nullable
+' PK   = Primary Key
+' FK   = Foreign Key
+' UQ   = Unique Constraint
+'
+' Monetary precision: NUMERIC(18,2), proposed.
+' All monetary values are EGP and use exact-decimal arithmetic.
+' Final monetary rounding policy remains unresolved.
+
+title PayLink - Database Entity-Relationship Diagram
+
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam linetype polyline
+skinparam defaultFontSize 12
+
+hide circle
+hide methods
+
+' ==================== 1. Accounts and Wallet ====================
+
+package "Accounts and Wallet" {
+
+    entity "users" as users {
+        * id : UUID <<PK>>
+        --
+        * identifier : VARCHAR(255) <<UQ>>
+        * password_hash : TEXT
+        * role : VARCHAR(20)
+        * verification_level : VARCHAR(10)
+        phone_number : VARCHAR(30)
+        email : VARCHAR(255)
+        * manual_blocked : BOOLEAN
+        blocked_until : TIMESTAMPTZ
+        * created_at : TIMESTAMPTZ
+    }
+
+    entity "wallets" as wallets {
+        * id : UUID <<PK>>
+        --
+        * owner_id : UUID <<FK, UQ>>
+        * currency : CHAR(3)
+        * created_at : TIMESTAMPTZ
+    }
+
+    entity "ledger_entries" as ledger_entries {
+        * id : UUID <<PK>>
+        --
+        * wallet_id : UUID <<FK>>
+        payment_id : UUID <<FK>>
+        wallet_topup_id : UUID <<FK>>
+        * operation_key : VARCHAR(255) <<UQ>>
+        * movement_type : VARCHAR(30)
+        * amount : NUMERIC(18,2)
+        * available_delta : NUMERIC(18,2)
+        * held_delta : NUMERIC(18,2)
+        * transaction_reference : VARCHAR(100)
+        * created_at : TIMESTAMPTZ
+    }
+
+    entity "wallet_topups" as wallet_topups {
+        * id : UUID <<PK>>
+        --
+        * wallet_id : UUID <<FK>>
+        confirming_agent_id : UUID <<FK>>
+        * reference : VARCHAR(100) <<UQ>>
+        * amount : NUMERIC(18,2)
+        * method : VARCHAR(20)
+        * status : VARCHAR(20)
+        * created_at : TIMESTAMPTZ
+        confirmed_at : TIMESTAMPTZ
+    }
+
+    entity "fund_holds" as fund_holds {
+        * id : UUID <<PK>>
+        --
+        * payment_id : UUID <<FK, UQ>>
+        * wallet_id : UUID <<FK>>
+        * amount : NUMERIC(18,2)
+        * status : VARCHAR(15)
+        * created_at : TIMESTAMPTZ
+        resolved_at : TIMESTAMPTZ
+    }
+
+    users ||--o| wallets : owns
+    wallets ||--o{ ledger_entries : records
+    wallets ||--o{ wallet_topups : receives
+    wallets ||--o{ fund_holds : reserves
+    users |o--o{ wallet_topups : confirming agent
+    wallet_topups |o--o{ ledger_entries : funding movement
+
+    note bottom of wallets
+        Available = SUM(available_delta)
+        Held = SUM(held_delta)
+
+        Customer/Agent: exactly one wallet.
+        Staff-only accounts: no wallet.
+
+        No independently editable balances.
+    end note
+
+    ' Database CHECK constraints:
+    ' users.role: Customer, Agent, Administrator, Support.
+    ' users.verification_level: Basic, Verified.
+    ' wallets.currency = 'EGP'.
+    '
+    ' wallet_topups.method: SimulatedCard, AgentCash.
+    ' wallet_topups.status: Pending, Confirmed, Rejected.
+    ' wallet_topups.amount > 0.
+    ' AgentCash requires confirming_agent_id.
+    ' SimulatedCard has no confirming agent.
+    '
+    ' fund_holds.status: Active, Captured, Released.
+    ' fund_holds.amount > 0.
+    ' Active holds have no resolved_at; resolved holds require it.
+    '
+    ' Role-dependent wallet ownership and confirming-agent
+    ' authorization require transactional/application validation.
+    ' Manual and temporary account blocks remain independent.
+    ' All wallet funding is simulated.
+}
+
+' ==================== 2. Biller Catalog ====================
+
+package "Biller Catalog" {
+
+    entity "service_categories" as service_categories {
+        * id : UUID <<PK>>
+        --
+        * name : VARCHAR(100) <<UQ>>
+        * active : BOOLEAN
+    }
+
+    entity "billers" as billers {
+        * id : UUID <<PK>>
+        --
+        * code : VARCHAR(50) <<UQ>>
+        * name : VARCHAR(150)
+        * adapter_code : VARCHAR(100)
+        * active : BOOLEAN
+    }
+
+    entity "biller_services" as biller_services {
+        * id : UUID <<PK>>
+        --
+        * biller_id : UUID <<FK>>
+        * category_id : UUID <<FK>>
+        * name : VARCHAR(150)
+        * required_input_fields : JSONB
+        min_amount : NUMERIC(18,2)
+        max_amount : NUMERIC(18,2)
+        * active : BOOLEAN
+    }
+
+    billers ||--o{ biller_services : offers
+    service_categories ||--o{ biller_services : categorizes
+
+    ' Required adapters: ElectroCo, AquaCo, TopUpNet.
+    ' NetCo remains optional.
+    '
+    ' CHECK configured limits are non-negative.
+    ' CHECK min_amount <= max_amount when both exist.
+    '
+    ' Deactivation prevents new payments without deleting
+    ' historical records or preventing pending outcome resolution.
+}
+
+' ==================== 3. Payment Processing ====================
+
+package "Payment Processing" {
+
+    entity "bill_inquiries" as bill_inquiries {
+        * id : UUID <<PK>>
+        --
+        * customer_id : UUID <<FK>>
+        * service_id : UUID <<FK>>
+        * fee_rule_id : UUID <<FK>>
+        * fee_rule_version : VARCHAR(50)
+        promotion_id : UUID <<FK>>
+        * account_reference : VARCHAR(150)
+        * account_inputs : JSONB
+        biller_inquiry_reference : VARCHAR(150)
+        customer_name : VARCHAR(255)
+        * bill_amount : NUMERIC(18,2)
+        * quoted_fee : NUMERIC(18,2)
+        * total_amount : NUMERIC(18,2)
+        * created_at : TIMESTAMPTZ
+        expires_at : TIMESTAMPTZ
+    }
+
+    entity "payments" as payments {
+        * id : UUID <<PK>>
+        --
+        * reference : VARCHAR(100) <<UQ>>
+        * customer_id : UUID <<FK>>
+        * initiated_by_id : UUID <<FK>>
+        * payer_wallet_id : UUID <<FK>>
+        agent_id : UUID <<FK>>
+        * inquiry_id : UUID <<FK>>
+        * service_id : UUID <<FK>>
+        * fee_rule_id : UUID <<FK>>
+        * fee_rule_version : VARCHAR(50)
+        promotion_id : UUID <<FK>>
+        commission_policy_version : VARCHAR(50)
+        * bill_amount : NUMERIC(18,2)
+        * service_fee : NUMERIC(18,2)
+        * total_amount : NUMERIC(18,2)
+        * commission_amount : NUMERIC(18,2)
+        * status : VARCHAR(20)
+        biller_reference : VARCHAR(150)
+        failure_reason_code : VARCHAR(100)
+        failure_message : TEXT
+        * idempotency_key : VARCHAR(255)
+        * request_fingerprint : TEXT
+        * created_at : TIMESTAMPTZ
+        completed_at : TIMESTAMPTZ
+        --
+        UQ (initiated_by_id, idempotency_key)
+        Proposed UQ (inquiry_id)
+    }
+
+    entity "payment_state_history" as payment_state_history {
+        * id : UUID <<PK>>
+        --
+        * payment_id : UUID <<FK>>
+        * sequence_number : INTEGER
+        previous_state : VARCHAR(20)
+        * new_state : VARCHAR(20)
+        reason_code : VARCHAR(100)
+        * reason : TEXT
+        customer_message : TEXT
+        provider_error_code : VARCHAR(100)
+        * created_at : TIMESTAMPTZ
+        --
+        UQ (payment_id, sequence_number)
+    }
+
+    entity "payment_retries" as payment_retries {
+        * id : UUID <<PK>>
+        --
+        * payment_id : UUID <<FK>>
+        * attempt_number : SMALLINT
+        * scheduled_at : TIMESTAMPTZ
+        executed_at : TIMESTAMPTZ
+        outcome_type : VARCHAR(20)
+        outcome_details : JSONB
+        --
+        UQ (payment_id, attempt_number)
+    }
+
+    bill_inquiries ||--o| payments : confirmed quote
+    payments ||--|{ payment_state_history : lifecycle
+    payments ||--o{ payment_retries : status queries
+
+    note bottom of payments
+        Exactly eight payment states.
+
+        Same actor/key and fingerprint: replay.
+        Same actor/key, different fingerprint: conflict.
+
+        Single-use inquiry remains proposed.
+        Agent-assisted funding policy remains open.
+    end note
+
+    ' PaymentRequestIdentity is application metadata stored
+    ' alongside payments, not a separate domain entity/table.
+    '
+    ' Database CHECK constraints:
+    ' bill_amount > 0; service_fee >= 0.
+    ' total_amount = bill_amount + service_fee.
+    ' commission_amount BETWEEN 0 AND service_fee.
+    ' agent_id IS NULL implies zero commission.
+    ' Positive commission requires a commission policy version.
+    '
+    ' Apply equivalent amount checks to bill_inquiries.
+    ' expires_at, when present, must follow created_at.
+    '
+    ' Application/transactional validation ensures Payment
+    ' matches its inquiry's customer, service and pricing snapshot.
+    '
+    ' Proposed UNIQUE(inquiry_id) implements single-use quotes.
+    ' If not approved, the relationship becomes one-to-many.
+    '
+    ' CHECK payment_retries.attempt_number BETWEEN 1 AND 3.
+    ' Retry execution is coordinated through outbox_events.
+}
+
+' ==================== 4. Biller Integration ====================
+
+package "Biller Integration" {
+
+    entity "biller_callbacks" as biller_callbacks {
+        * id : UUID <<PK>>
+        --
+        * biller_id : UUID <<FK>>
+        payment_id : UUID <<FK>>
+        external_event_id : VARCHAR(150)
+        external_reference : VARCHAR(150)
+        deduplication_key : VARCHAR(255)
+        * authentication_result : VARCHAR(20)
+        * is_canonical : BOOLEAN
+        outcome_type : VARCHAR(20)
+        normalized_outcome : JSONB
+        provider_error_code : VARCHAR(100)
+        * processing_result : VARCHAR(30)
+        * received_at : TIMESTAMPTZ
+        processed_at : TIMESTAMPTZ
+    }
+
+    ' Every callback receipt has its own primary key.
+    ' Invalid, unmatched and duplicate receipts remain recordable.
+    '
+    ' Proposed partial UNIQUE(biller_id, deduplication_key)
+    ' WHERE is_canonical = TRUE.
+    '
+    ' Canonical receipts must be authenticated, valid,
+    ' correlated and have a non-null deduplication key.
+    ' Duplicate receipts use is_canonical = FALSE.
+    '
+    ' Canonical admission and durable outcome-work creation
+    ' occur within the same transaction.
+    '
+    ' Exact authentication and deduplication contracts remain open.
+    '
+    ' Normalized BillerOutcomeType values:
+    ' Confirmed, Refused, Accepted, Indeterminate.
+    ' These are not additional PaymentStatus values.
+}
+
+' ==================== 5. Fees and Commissions ====================
+
+package "Fees and Commissions" {
+
+    entity "fee_rules" as fee_rules {
+        * id : UUID <<PK>>
+        --
+        * category_id : UUID <<FK>>
+        * version : VARCHAR(50)
+        * strategy_type : VARCHAR(20)
+        * configured_values : JSONB
+        * effective_from : TIMESTAMPTZ
+        effective_to : TIMESTAMPTZ
+        --
+        UQ (category_id, version)
+        UQ (id, version)
+    }
+
+    entity "promotions" as promotions {
+        * id : UUID <<PK>>
+        --
+        * biller_id : UUID <<FK>>
+        * start_at : TIMESTAMPTZ
+        * end_at : TIMESTAMPTZ
+        * active : BOOLEAN
+    }
+
+    entity "payment_financial_records" as financial_records {
+        * id : UUID <<PK>>
+        --
+        * payment_id : UUID <<FK, UQ>>
+        * gross_fee_income : NUMERIC(18,2)
+        * commission_expense : NUMERIC(18,2)
+        commission_ledger_entry_id : UUID <<FK, UQ>>
+        * recorded_at : TIMESTAMPTZ
+    }
+
+    note bottom of financial_records
+        Exactly one record per Completed payment.
+
+        Net income = gross fee - commission expense.
+
+        Positive commission requires a matching
+        agent-wallet ledger credit.
+
+        No artificial platform wallet.
+    end note
+
+    ' Pricing strategies: Fixed, Percentage, Tiered, Zero.
+    ' Electricity/water: EGP 2.50.
+    ' Mobile: 1.5%, minimum EGP 1.
+    ' Internet: EGP 2 up to 200 EGP, otherwise EGP 4.
+    ' Applicable promotion: zero fee.
+    '
+    ' Parse configured monetary values using exact decimals.
+    ' Fee-rule changes create new historical versions.
+    '
+    ' Composite FK (fee_rule_id, fee_rule_version)
+    ' references fee_rules(id, version) in inquiries/payments.
+    '
+    ' CHECK effective_to > effective_from when present.
+    ' CHECK promotions.start_at < promotions.end_at.
+    '
+    ' CommissionPolicy remains versioned configuration.
+    ' Default commission rate: 40% of applicable service fee.
+    ' Preserve its version and calculated amount in payments.
+    '
+    ' CHECK gross_fee_income >= 0.
+    ' CHECK commission_expense BETWEEN 0 AND gross_fee_income.
+    ' Positive commission requires commission_ledger_entry_id.
+    ' Zero commission requires no commission ledger reference.
+    '
+    ' Completed-state eligibility, financial snapshot matching
+    ' and actual commission-credit consistency are transactional
+    ' cross-table guarantees.
+}
+
+' ==================== 6. Fraud Checks ====================
+
+package "Fraud Checks" {
+
+    entity "limit_rules" as limit_rules {
+        * id : UUID <<PK>>
+        --
+        * version : VARCHAR(50)
+        * verification_level : VARCHAR(10)
+        * daily_limit : NUMERIC(18,2)
+        * minimum_amount : NUMERIC(18,2)
+        * maximum_amount : NUMERIC(18,2)
+        * effective_from : TIMESTAMPTZ
+        effective_to : TIMESTAMPTZ
+        --
+        UQ (verification_level, version)
+    }
+
+    ' CHECK verification_level: Basic, Verified.
+    ' CHECK minimum_amount > 0.
+    ' CHECK maximum_amount >= minimum_amount.
+    ' CHECK daily_limit > 0.
+    ' CHECK effective_to > effective_from when present.
+    '
+    ' Default configurable limits:
+    ' Basic: EGP 5,000 daily.
+    ' Verified: EGP 30,000 daily.
+    ' Single payment: EGP 5 to 10,000.
+    '
+    ' Velocity configuration:
+    ' More than five payments in 60 seconds causes
+    ' a ten-minute temporary account block.
+    '
+    ' Account-level locking protects concurrent limit checks.
+    ' Limit amount basis, daily timezone, counted states
+    ' and velocity-counting policy remain unresolved.
+}
+
+' ==================== 7. Notifications ====================
+
+package "Notifications" {
+
+    entity "notifications" as notifications {
+        * id : UUID <<PK>>
+        --
+        * payment_id : UUID <<FK>>
+        * recipient_id : UUID <<FK>>
+        * event_type : VARCHAR(30)
+        * channel : VARCHAR(10)
+        * destination_ref : TEXT
+        * template_key : VARCHAR(100)
+        rendered_subject : TEXT
+        * message_content : TEXT
+        * status : VARCHAR(20)
+        * retry_count : SMALLINT
+        first_attempt_at : TIMESTAMPTZ
+        next_retry_at : TIMESTAMPTZ
+        last_error_code : VARCHAR(100)
+        last_error_message : TEXT
+        * created_at : TIMESTAMPTZ
+        delivered_at : TIMESTAMPTZ
+        --
+        UQ (payment_id, recipient_id, event_type, channel)
+    }
+
+    ' Database CHECK constraints:
+    ' channel: SMS, Email, Push.
+    ' status: Pending, Delivered, Undelivered.
+    ' event_type: PaymentCompleted, PaymentFailed.
+    ' retry_count BETWEEN 0 AND 3.
+    '
+    ' Delivered requires delivered_at.
+    ' Undelivered requires an exhausted retry budget.
+    ' Terminal delivery statuses have no next_retry_at.
+    '
+    ' Initial delivery is separate from three retries.
+    ' retry_count records logical retries, not worker claims.
+    '
+    ' NotificationTemplate remains configuration-based.
+    ' Rendered content, subject and destination are retained
+    ' for consistent delivery retries.
+    '
+    ' Proposed simulated destination resolution:
+    ' SMS: registered phone number or simulated SMS alias.
+    ' Email: registered email or simulated email alias.
+    ' Push: deterministic mock recipient identifier.
+    '
+    ' NotificationService resolves the channel-specific
+    ' destination and snapshots it in destination_ref.
+    ' A mock alias may be derived from recipient_id and channel.
+    ' No real device tokens or device-management table required.
+    '
+    ' Missing destination data must not reverse a payment.
+    ' Final destination requirements remain subject to approval.
+    '
+    ' SMS and push are mandatory outcome notifications.
+    ' Email triggers and retry timing remain unresolved.
+    ' Failure messages preserve the customer-facing reason.
+    ' No definitive success/failure notification for Unknown.
+    '
+    ' Delivery scheduling and claiming use outbox_events.
+}
+
+' ==================== 8. Reconciliation ====================
+
+package "Reconciliation" {
+
+    entity "settlement_records" as settlement_records {
+        * id : UUID <<PK>>
+        --
+        * biller_id : UUID <<FK>>
+        * external_reference : VARCHAR(150)
+        * amount : NUMERIC(18,2)
+        * outcome : VARCHAR(20)
+        * settlement_date : DATE
+        source_reference : TEXT
+        * imported_at : TIMESTAMPTZ
+    }
+
+    entity "reconciliation_reports" as reconciliation_reports {
+        * id : UUID <<PK>>
+        --
+        * biller_id : UUID <<FK>>
+        * report_date : DATE
+        * generated_at : TIMESTAMPTZ
+    }
+
+    entity "reconciliation_results" as reconciliation_results {
+        * id : UUID <<PK>>
+        --
+        * report_id : UUID <<FK>>
+        payment_id : UUID <<FK>>
+        settlement_record_id : UUID <<FK>>
+        * result_type : VARCHAR(40)
+        * description : TEXT
+        reviewed_at : TIMESTAMPTZ
+    }
+
+    reconciliation_reports ||--o{ reconciliation_results : contains
+    settlement_records |o--o{ reconciliation_results : settlement evidence
+
+    ' CHECK result_type:
+    ' Matched, MissingSettlementRecord, MissingLocalPayment,
+    ' AmountMismatch, StatusMismatch, AmountAndStatusMismatch.
+    '
+    ' CHECK at least one source reference is present.
+    ' MissingSettlementRecord: payment only.
+    ' MissingLocalPayment: settlement only.
+    ' Matched and mismatch types: both references required.
+    '
+    ' Transactional/application checks:
+    ' Both sources must belong to the report's biller.
+    ' Compare bill principal, not total wallet charge.
+    '
+    ' Successful matches and discrepancies are retained.
+    ' Authoritative evidence may resolve Unknown.
+    ' Conflicting final outcomes are reported, not overwritten.
+    ' Settlement completeness and authority remain unresolved.
+}
+
+' ==================== Provisional FR-27 ====================
+
+package "Payment Processing - Optional FR-27" {
+
+    entity "refund_requests" as refund_requests <<Provisional>> {
+        * id : UUID <<PK>>
+        --
+        * payment_id : UUID <<FK>>
+        * requested_by_id : UUID <<FK>>
+        * request_reason : TEXT
+        * status : VARCHAR(15)
+        * requested_at : TIMESTAMPTZ
+        reviewed_by_id : UUID <<FK>>
+        reviewed_at : TIMESTAMPTZ
+        review_comment : TEXT
+    }
+
+    ' FR-27 [Could]: provisional request-review functionality.
+    '
+    ' CHECK status: Pending, Approved, Rejected.
+    ' Pending requires no reviewer or review timestamp.
+    ' Approved/Rejected require reviewer and timestamp.
+    '
+    ' Application guards:
+    ' Requester must own the referenced Completed payment.
+    ' Reviewer must be an authorized Support employee.
+    ' Only Pending requests may be reviewed.
+    '
+    ' Approval never executes a financial refund,
+    ' creates wallet movements or changes PaymentStatus.
+    '
+    ' Request eligibility and repeated-request rules remain open.
+    ' Auditing uses audit_logs.entity_type and entity_reference.
+    ' No mandatory core-schema dependency on this optional table.
+}
+
+' ==================== Shared Infrastructure ====================
+
+package "Shared Infrastructure" {
+
+    entity "audit_logs" as audit_logs {
+        * id : UUID <<PK>>
+        --
+        actor_id : UUID <<FK>>
+        * actor_type : VARCHAR(20)
+        system_actor : VARCHAR(100)
+        * action : VARCHAR(100)
+        * entity_type : VARCHAR(100)
+        * entity_reference : VARCHAR(255)
+        ledger_entry_id : UUID <<FK>>
+        financial_record_id : UUID <<FK>>
+        * reason : TEXT
+        details : JSONB
+        * created_at : TIMESTAMPTZ
+    }
+
+    entity "outbox_events" as outbox_events {
+        * id : UUID <<PK>>
+        --
+        * payment_id : UUID <<FK>>
+        callback_id : UUID <<FK>>
+        payment_retry_id : UUID <<FK, UQ>>
+        notification_id : UUID <<FK>>
+        notification_attempt : SMALLINT
+        * event_key : VARCHAR(255) <<UQ>>
+        * event_type : VARCHAR(40)
+        * payload : JSONB
+        * status : VARCHAR(20)
+        * attempt_count : INTEGER
+        * available_at : TIMESTAMPTZ
+        claim_token : UUID
+        claimed_until : TIMESTAMPTZ
+        external_attempt_started_at : TIMESTAMPTZ
+        last_error : TEXT
+        * created_at : TIMESTAMPTZ
+        processed_at : TIMESTAMPTZ
+        --
+        UQ (notification_id, notification_attempt)
+    }
+
+    note bottom of outbox_events
+        Durable scheduling and recoverable claims.
+
+        Dispatch, outcomes, hold release,
+        status queries and notification delivery.
+
+        Expired claims do not authorize
+        financially ambiguous resubmissions.
+    end note
+
+    ' audit_logs is part of the independent core schema.
+    '
+    ' Human audit actors require actor_id.
+    ' System-generated actions identify system_actor.
+    ' Actor type determines which identity field is required.
+    '
+    ' Generic entity references support administrative actions
+    ' and optional FR-27 requests without an optional-table FK.
+    '
+    ' For FR-27, use entity_type = 'RefundRequest'
+    ' and entity_reference = refund_requests.id.
+    ' Application validation checks this reference when enabled.
+    '
+    ' Mandatory audit coverage is a transactional guarantee.
+}
+
+' ==================== Cross-Module Relationships ====================
+
+' Inquiry ownership and service selection.
+
+users ||--o{ bill_inquiries : customer
+biller_services ||--o{ bill_inquiries : selected service
+
+' Distinct payment participants.
+
+users ||--o{ payments : customer
+users ||--o{ payments : initiating actor
+users |o--o{ payments : participating agent
+wallets ||--o{ payments : paying wallet
+biller_services ||--o{ payments : payment target
+
+' Holds and wallet movements.
+
+payments ||--o| fund_holds : reserved funds
+payments |o--o{ ledger_entries : payment movements
+
+' Historical pricing.
+
+service_categories ||--o{ fee_rules : pricing
+billers ||--o{ promotions : promotional periods
+
+fee_rules ||--o{ bill_inquiries : quoted rule
+promotions |o--o{ bill_inquiries : quoted promotion
+
+fee_rules ||--o{ payments : applied rule
+promotions |o--o{ payments : applied promotion
+
+' Realized fee income and commission expense.
+
+payments ||--o| financial_records : financial recognition
+ledger_entries |o--o| financial_records : commission credit
+
+' Callback correlation.
+
+billers ||--o{ biller_callbacks : callback source
+payments |o--o{ biller_callbacks : correlated payment
+
+' Outcome notifications.
+
+payments ||--o{ notifications : outcome messages
+users ||--o{ notifications : recipient
+
+' Settlement and reconciliation.
+
+billers ||--o{ settlement_records : settlement data
+billers ||--o{ reconciliation_reports : daily reports
+payments |o--o{ reconciliation_results : local payment
+
+' Provisional FR-27 relationships.
+
+payments ||--o{ refund_requests : refund requests
+users ||--o{ refund_requests : requesting customer
+users |o--o{ refund_requests : reviewing support
+
+' Auditing.
+' The minimum audit-record requirement is enforced transactionally.
+
+users |o--o{ audit_logs : responsible user
+ledger_entries |o--|{ audit_logs : movement audit
+financial_records |o--|{ audit_logs : financial audit
+
+' Durable work and scheduled attempts.
+
+payments ||--o{ outbox_events : durable work
+biller_callbacks |o--o{ outbox_events : callback outcome
+payment_retries |o--o| outbox_events : status-query work
+notifications |o--o{ outbox_events : delivery attempts
+
+' No FK or crow's-foot relationship from audit_logs
+' to refund_requests. FR-27 can be omitted independently.
+
+' ==================== Durable Work and Event Types ====================
+'
+' outbox_events is an accepted working architectural component.
+' The following processing details are proposed implementation choices.
+'
+' Supported event/work types:
+'
+' PaymentDispatchRequested
+' BillerOutcomeReceived
+' FailedHoldReleaseRequested
+' PaymentStatusQueryRequested
+' PaymentCompleted
+' PaymentFailed
+' NotificationDeliveryRequested
+'
+' Proposed processing statuses:
+'
+' Pending
+' Claimed
+' Processed
+' NeedsReview
+'
+' These are work-processing statuses, not payment states.
+'
+' Database constraints:
+'
+' - event_key is globally unique per logical event/work item.
+' - attempt_count >= 0.
+' - Claimed requires claim_token and claimed_until.
+' - Non-Claimed work has no active claim token or expiry.
+' - Processed requires processed_at.
+' - payment_retry_id is present only for status-query work.
+' - notification_id and notification_attempt are present
+'   together only for notification-delivery work.
+' - notification_attempt BETWEEN 0 AND 3 when present.
+' - callback_id is optional and used for callback outcome work.
+'
+' Cross-table transactional constraints:
+'
+' - Referenced retry, callback and notification records
+'   must correlate to the same payment_id.
+' - A status-query record has exactly one durable work item
+'   once scheduled.
+' - A notification has at most one logical delivery work
+'   item per attempt number.
+'
+' attempt_count counts worker claims/execution attempts.
+' It does not replace the business retry counters.
+
+' ==================== Claiming and Recovery ====================
+'
+' Proposed shared worker protocol:
+'
+' 1. Select eligible Pending work whose available_at is due.
+' 2. Atomically claim it in a short PostgreSQL transaction.
+' 3. Assign a new claim_token and claimed_until.
+' 4. Commit the claim before executing external operations.
+' 5. Validate current claim ownership when recording results.
+' 6. Complete work or schedule safe retry transactionally.
+'
+' SELECT FOR UPDATE SKIP LOCKED is a candidate mechanism
+' for atomic work claiming; no SQL implementation is implied.
+'
+' Claim-token validation prevents stale workers from
+' committing results after another worker takes ownership.
+'
+' Expired internal work claims may be safely reclaimed
+' when the operation is protected by transactional
+' idempotency and appropriate state guards.
+'
+' Financial operations remain protected by payment locking,
+' immutable ledger uniqueness and allowed state transitions.
+'
+' Before an external operation starts, persist
+' external_attempt_started_at under the current claim.
+' This marker records potential external exposure.
+' It does not prove external success or failure.
+'
+' External network calls occur outside financial transactions.
+'
+' Claim duration, renewal policy, worker retry backoff
+' and recovery timing remain unresolved implementation details.
+
+' ==================== Financial Dispatch Recovery ====================
+'
+' PaymentDispatchRequested uses a stable payment reference
+' and one logical dispatch work key per payment.
+'
+' A dispatch whose external operation has not started
+' may be reclaimed using the approved claim mechanism.
+'
+' If an external submission may already have occurred,
+' claim expiry does NOT authorize another payment submission.
+'
+' Retain ambiguous dispatch work and its evidence.
+' Use safe status queries or authoritative reconciliation
+' where supported by the provider contract.
+'
+' Unresolved work may be classified as NeedsReview.
+' This does not change PaymentStatus.
+'
+' An external submission cannot be made safe merely
+' through a local database uniqueness constraint.
+'
+' Provider idempotency, safe dispatch recovery and the
+' definitively-undispatchable FundsHeld scenario remain open.
+'
+' Preserve FundsHeld -> SentToBiller when dispatch is established.
+' Early outcome work waits until SentToBiller is committed.
+' No unauthorized state transition or automatic refund is assumed.
+
+' ==================== Status-Query Scheduling ====================
+'
+' When a payment becomes Unknown:
+'
+' - Persist the retry schedule and associated durable work.
+' - Use one payment_retries record per logical query attempt.
+' - Schedule up to three queries after 1, 5 and 15 minutes.
+' - Absolute versus successive timing remains unresolved.
+'
+' UNIQUE(payment_id, attempt_number) prevents duplicate
+' logical retry records.
+'
+' UNIQUE(outbox_events.payment_retry_id) prevents duplicate
+' work items for the same status-query attempt.
+'
+' Workers claim the corresponding durable work before querying.
+' Recheck that the payment remains Unknown before execution.
+'
+' Query the original payment reference.
+' Never resubmit the financial payment.
+'
+' Persist query results, durable outcome work and successful
+' query-work completion within one transaction.
+'
+' Recovered workers reuse the existing logical retry record
+' rather than allocating a new attempt automatically.
+'
+' Status-query recovery must respect the configured retry budget.
+' The treatment of ambiguous query execution after a crash
+' remains subject to the approved worker recovery policy.
+'
+' Later outcomes use the shared PaymentState guards.
+' A resolved payment cannot incur another financial effect.
+'
+' After three inconclusive logical queries, remain Unknown
+' and await reconciliation or a definitive callback.
+'
+' The full original hold remains active.
+
+' ==================== Notification Scheduling ====================
+'
+' PaymentCompleted and PaymentFailed events become available
+' only after their corresponding outcome transactions commit.
+'
+' NotificationService consumes each committed event and:
+'
+' - Resolves the required channels and simulated destinations.
+' - Creates or retrieves deduplicated notification records.
+' - Retains rendered template content.
+' - Creates initial delivery work with notification_attempt = 0.
+'
+' Notification creation and initial work scheduling are atomic.
+' Repeated event delivery does not create duplicate records/work.
+'
+' Delivery attempt numbers:
+' 0 = Initial delivery.
+' 1 = First retry.
+' 2 = Second retry.
+' 3 = Third retry.
+'
+' UNIQUE(notification_id, notification_attempt) prevents
+' duplicate logical work items for the same delivery attempt.
+'
+' Each attempt is claimed using outbox_events.
+' Recheck that the notification remains Pending.
+'
+' Delivery occurs outside financial transactions.
+' Persist the normalized delivery result under the active claim.
+'
+' On success:
+' Mark Delivered and complete the current work atomically.
+'
+' On failure with retry budget remaining:
+' Record diagnostics, update retry information,
+' complete current work and schedule the next attempt atomically.
+'
+' On failure of the third retry:
+' Mark Undelivered and complete the current work atomically.
+'
+' Recoverable worker claims reuse the existing attempt number.
+' They must not reset or bypass the three-retry budget.
+'
+' If a provider may have received a delivery before a worker
+' crashes, local uniqueness cannot guarantee exactly-once
+' external delivery.
+'
+' Use a stable attempt-level delivery identity when the
+' provider supports deduplication. Otherwise, uncertain-delivery
+' recovery requires an approved provider-specific policy.
+'
+' Notification claim recovery does not guarantee that an
+' external provider cannot receive duplicate messages.
+'
+' No notification operation changes PaymentStatus or rolls
+' back financial completion or hold release.
+
+' ==================== Ledger Integrity Constraints ====================
+'
+' Database-enforced constraints:
+'
+' Every ledger entry references exactly one of:
+' payment_id or wallet_topup_id.
+'
+' CHECK amount > 0.
+' Monetary values and deltas must be finite exact decimals.
+'
+' Valid movement types and corresponding row-level checks:
+'
+' Movement          Available delta   Held delta   Source
+' ---------------------------------------------------------
+' WalletTopUp       +amount           0            Top-up
+' FundHold          -amount           +amount      Payment
+' HoldCapture        0                -amount      Payment
+' HoldRelease       +amount           -amount      Payment
+' CommissionCredit  +amount           0            Payment
+'
+' UNIQUE(operation_key).
+'
+' Additional partial unique indexes:
+'
+' UNIQUE(payment_id, movement_type)
+' WHERE payment_id IS NOT NULL.
+'
+' UNIQUE(wallet_topup_id)
+' WHERE movement_type = 'WalletTopUp'.
+'
+' UNIQUE(payment_id)
+' WHERE movement_type IN ('HoldCapture', 'HoldRelease').
+'
+' These enforce one reservation, one commission credit
+' and mutual exclusivity of hold capture and hold release.
+'
+' Transactional cross-table guarantees:
+'
+' - Ledger amounts match their source operations.
+' - Hold wallet matches the payment's payer_wallet_id.
+' - Hold amount equals the original total_amount.
+' - Capture/release requires an active hold.
+' - CommissionCredit belongs to the participating agent's wallet.
+' - Top-up credit belongs to the funded wallet.
+' - Available and held balance aggregates never become negative.
+'
+' Balances derive exclusively from immutable ledger movements.
+'
+' Ledger entries must be protected against UPDATE and DELETE
+' through database permissions and/or protective triggers.
+' Immutability is not enforced by column types alone.
+
+' ==================== Official Payment Lifecycle ====================
+'
+' CHECK payments.status and history state values:
+'
+' Initiated
+' FundsHeld
+' SentToBiller
+' Completed
+' Failed
+' Unknown
+' Rejected
+' Refunded
+'
+' Exactly nine permitted business-state transitions:
+'
+' Initiated    -> FundsHeld
+' Initiated    -> Rejected
+' FundsHeld    -> SentToBiller
+' SentToBiller -> Completed
+' SentToBiller -> Failed
+' SentToBiller -> Unknown
+' Unknown      -> Completed
+' Unknown      -> Failed
+' Failed       -> Refunded
+'
+' Initial history record:
+' sequence_number = 1
+' previous_state IS NULL
+' new_state = 'Initiated'
+'
+' Subsequent history records require previous_state.
+' Row-level CHECK constraints may validate allowed state pairs.
+'
+' History continuity, current payment state and corresponding
+' financial effects require transactional validation and
+' the accepted PaymentState domain behavior.
+'
+' Payment state        Required hold condition
+' ---------------------------------------------------------
+' Initiated            No hold
+' Rejected             No hold
+' FundsHeld            Active
+' SentToBiller         Active
+' Unknown              Active
+' Failed               Active
+' Completed            Captured
+' Refunded             Released
+'
+' Completed, Rejected and Refunded are final.
+' completed_at is present only for Completed payments.
+'
+' TopUpNet acceptance retains SentToBiller while unresolved.
+' A live biller timeout of 10 seconds produces Unknown.
+' Unknown must never be automatically refunded.
+'
+' FR-27 approval does not alter PaymentStatus.
+
+' ==================== Transactional Financial Guarantees ====================
+'
+' Ordinary foreign keys and CHECK constraints cannot independently
+' guarantee multi-row financial and lifecycle consistency.
+'
+' Reservation transaction:
+' - Serialize actor/idempotency-key access.
+' - Lock applicable account/limit subjects and paying wallet.
+' - Derive ledger balances and validate funds.
+' - Create one hold, reservation ledger entry, FundsHeld history,
+'   audit and durable dispatch work atomically.
+'
+' Completion transaction:
+' - Lock payment, hold and affected wallets.
+' - Validate definitive success and active hold.
+' - Capture existing held funds exactly once.
+' - Credit applicable commission exactly once.
+' - Create one immutable payment_financial_records record.
+' - Commit Completed, history, audits and PaymentCompleted event.
+' - Complete corresponding outcome work atomically.
+'
+' Definitive failure transaction:
+' - Preserve normalized refusal reason and provider diagnostics.
+' - Commit Failed, history, audit, PaymentFailed event
+'   and durable hold-release work.
+'
+' Failed-payment refund transaction:
+' - Lock payment, hold and original paying wallet.
+' - Validate Failed state and active hold.
+' - Release the original total held amount exactly once.
+' - Commit HoldRelease, Released hold, Refunded history,
+'   audit and successful work completion atomically.
+'
+' No commission expense or fee income for unsuccessful payments.
+' No PaymentFinancialRecord for non-Completed payments.
+'
+' Unique payment_id guarantees at most one financial record.
+' Transactional enforcement guarantees exactly one upon completion.
+'
+' All financial transactions use a consistent locking order.
+' Callback, retry and reconciliation outcomes share payment locks
+' and state-transition guards.
+'
+' Failed transactions roll back their staged financial changes.
+' Uncertain commit results must be checked before retry.
+'
+' Required immutable records:
+' ledger_entries, payment_financial_records,
+' payment_state_history, audit_logs.
+'
+' Use restrictive deletion policies for historical references.
+' Never cascade-delete financial or audit history.
+' Deactivation preserves existing records and relationships.
+
+' ==================== Proposed Supporting Indexes ====================
+'
+' payments(customer_id, created_at)
+' payments(initiated_by_id, created_at)
+' payments(payer_wallet_id, created_at)
+' payments(status, created_at)
+' payments(service_id, created_at)
+' ledger_entries(wallet_id, created_at)
+' payment_retries(scheduled_at)
+' biller_callbacks(biller_id, external_reference)
+' notifications(status, next_retry_at)
+' outbox_events(status, available_at)
+' outbox_events(status, claimed_until)
+' outbox_events(payment_id, event_type)
+' settlement_records(biller_id, settlement_date)
+' reconciliation_reports(biller_id, report_date)
+' audit_logs(entity_type, entity_reference, created_at)
+'
+' Final index selection and performance require implementation
+' and measurement. No benchmark results are claimed.
+
+' ==================== Functional Requirement Traceability ====================
+'
+' FR-1  [Must]   users
+' FR-2  [Should] users.verification_level
+' FR-3  [Must]   wallets, ledger_entries
+' FR-4  [Must]   wallet_topups, ledger_entries
+' FR-5  [Must]   ledger_entries and derived balances
+' FR-6  [Must]   billers, biller_services, service_categories
+' FR-7  [Must]   biller_services.required_input_fields
+' FR-8  [Must]   bill_inquiries, fee_rules, promotions
+' FR-9  [Must]   payments, wallets, fund_holds
+' FR-10 [Must]   Request identity and financial-operation uniqueness
+' FR-11 [Must]   payments.status, payment_state_history
+' FR-12 [Must]   fund_holds, ledger_entries, outbox_events
+' FR-13 [Must]   payment_retries, outbox_events, reconciliation_results
+' FR-14 [Must]   biller_callbacks, outbox_events
+' FR-15 [Must]   billers.adapter_code, biller_services
+' FR-16 [Must]   fee_rules, promotions, pricing snapshots
+' FR-17 [Should] Commission snapshot, financial_records, ledger_entries
+' FR-18 [Must]   limit_rules, payments, transactional locking
+' FR-19 [Should] users.blocked_until, payment history
+' FR-20 [Must]   payments, payment_state_history, callbacks, retries
+' FR-21 [Should] users.manual_blocked, audit_logs
+' FR-22 [Must]   notifications, committed outcome events
+' FR-23 [Should] Notification retries and durable delivery work
+' FR-24 [Should] fee_rules, limit_rules, audit_logs
+' FR-25 [Must]   audit_logs and atomic financial auditing
+' FR-26 [Should] Settlement records, reports and reconciliation_results
+' FR-27 [Could]  refund_requests - Provisional
+' FR-28 [Could]  payments, history, financial_records, biller_services
+'
+' Original priorities: 19 Must, 7 Should, 2 Could.
+
+' ==================== Remaining Unresolved Decisions ====================
+'
+' Business decisions:
+' - Agent-assisted funding wallet and customer authorization.
+' - Verification evidence and approving role.
+' - Quote expiry, reuse and TopUpNet inquiry contract.
+' - Monetary rounding and promotion overlap.
+' - Daily-limit basis, timezone and counted states.
+' - Velocity counting and automatic-block trigger.
+' - FR-27 eligibility and eventual financial execution mechanism.
+'
+' Technical decisions:
+' - Idempotency retention and replay semantics.
+' - Callback authentication and deduplication identity.
+' - Dispatch crash recovery and provider idempotency.
+' - TopUpNet final-callback deadline.
+' - Absolute versus successive payment retry intervals.
+' - Worker claim duration, renewal and recovery policies.
+' - Authoritative settlement evidence and reporting semantics.
+' - Notification destinations, email triggers and retry timing.
+' - Notification-provider acknowledgments and uncertain-delivery
+'   recovery guarantees.
+'
+' No additional payment states or transitions are assumed.
+
+' ==================== Table Count and Revision Review ====================
+'
+' Accounts and Wallet:        5
+' Biller Catalog:             3
+' Payment Processing:         4
+' Biller Integration:         1
+' Fees and Commissions:       3
+' Fraud Checks:               1
+' Notifications:              1
+' Reconciliation:             3
+' Shared Infrastructure:      2
+' ------------------------------
+' Working baseline tables:   23
+'
+' Provisional FR-27:          1
+' ------------------------------
+' Total represented tables:  24
+'
+' Revision 1:
+' outbox_events is now part of the working architectural baseline.
+' Recoverable internal work is distinguished from ambiguous
+' external financial dispatch.
+'
+' Revision 2:
+' Status queries and notification retries reuse outbox_events.
+' Unique logical attempts and recoverable claims are represented.
+' Local duplicate protection is distinguished from external
+' notification-provider delivery guarantees.
+'
+' Revision 3:
+' Removed refund_request_id from core audit_logs.
+' Optional FR-27 uses generic audited entity references.
+' The 23-table baseline can exist independently of FR-27.
+'
+' Revision 4:
+' Added notification destination_ref.
+' Simulated SMS, email and push destinations are supported
+' without additional device-management tables.
+'
+' No additional database tables have been introduced.
+' Eight business modules and all 28 functional requirements
+' are preserved.
+'
+' Review status: Static schema and architectural consistency review.
+' Constraints in comments are design specifications, not executable SQL.
+' Rendering, database execution and constraint testing have not
+' been performed. Rendered dimensions remain unverified.
+
+@enduml

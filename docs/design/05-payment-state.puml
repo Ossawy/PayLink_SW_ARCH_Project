@@ -1,0 +1,236 @@
+@startuml
+
+' PayLink - Phase 1 Design Pack
+' File: /docs/design/05-payment-state.puml
+' Diagram: UML Payment State Machine
+' Baseline: Official Student Brief Section 2.5,
+' Design Foundation Revision 2 and accepted domain class diagram.
+' UML guidance: Labs 1, 2 and 5.
+
+title PayLink - Payment Lifecycle
+
+skinparam shadowing false
+skinparam defaultFontSize 12
+
+' ==================== Official Payment States ====================
+
+state Initiated
+state FundsHeld
+state SentToBiller
+state Completed
+state Failed
+state Unknown
+state Rejected
+state Refunded
+
+Initiated : No funds held
+FundsHeld : Total payment amount reserved
+SentToBiller : Funds remain held
+Unknown : Outcome unresolved; funds remain held
+Failed : Confirmed failure; hold awaits release
+
+Completed : Final state
+Completed : Hold captured and financial records committed
+
+Rejected : Final state
+Rejected : No funds held or charged
+
+Refunded : Final state
+Refunded : Held funds returned to paying wallet
+
+' ==================== Initial Pseudostate ====================
+
+[*] --> Initiated : Payment created
+
+' ==================== Nine Official Transitions ====================
+
+' Transition 1 - FR-5, FR-9, FR-12, FR-18, FR-19, FR-25
+
+Initiated --> FundsHeld : Validation completed\n[Fraud checks pass and sufficient funds]\n/ Reserve total amount; record ledger and audit
+
+' Transition 2 - FR-9, FR-18, FR-19
+
+Initiated --> Rejected : Validation completed\n[Fraud checks fail or insufficient funds]\n/ Record rejection reason
+
+' Transition 3 - FR-9, FR-11, FR-12
+
+FundsHeld --> SentToBiller : Payment request sent\n[Active fund hold exists]\n/ Submit bill principal using unique reference
+
+' Transition 4 - FR-5, FR-9, FR-11, FR-17, FR-25
+
+SentToBiller --> Completed : Biller confirms success\n[Definitive confirmation and active hold]\n/ Capture hold; recognize fee income;\ncredit applicable commission; record ledger and audit
+
+' Transition 5 - FR-9, FR-11, FR-12, FR-22
+
+SentToBiller --> Failed : Biller refuses payment\n[Definitive refusal]\n/ Record normalized failure reason
+
+' Transition 6 - FR-11, FR-13
+
+SentToBiller --> Unknown : after (10 seconds)\n[Live biller request receives no answer]\n/ Retain hold; schedule status queries
+
+' Transition 7 - FR-5, FR-11, FR-13, FR-14, FR-17, FR-25, FR-26
+
+Unknown --> Completed : Later confirmation\n[Authoritative success evidence and active hold]\n/ Capture hold; recognize fee income;\ncredit applicable commission; record ledger and audit
+
+' Transition 8 - FR-11, FR-12, FR-13, FR-14, FR-26
+
+Unknown --> Failed : Later refusal or reconciliation\n[Non-payment definitively established]\n/ Record normalized failure reason
+
+' Transition 9 - FR-5, FR-11, FR-12, FR-25
+
+Failed --> Refunded : Hold release succeeds\n[Active hold and confirmed failure]\n/ Restore available funds; record ledger and audit
+
+' ==================== Final Pseudostate Connections ====================
+
+Completed --> [*]
+Rejected --> [*]
+Refunded --> [*]
+
+' These termination connections do not represent additional
+' business-state transitions or changes to PaymentStatus.
+
+' ==================== Important Constraints ====================
+
+note left of FundsHeld
+    Reserve bill amount plus service fee.
+
+    Available balance decreases.
+    Held balance increases by the same amount.
+
+    Funds must be held before biller contact.
+
+    Unresolved: recovery when a payment
+    definitively cannot be dispatched.
+    No additional transition is assumed.
+end note
+
+note right of SentToBiller
+    TopUpNet initial acceptance is not success.
+
+    Provisional behavior:
+    Remain SentToBiller awaiting the final callback.
+
+    The final-callback deadline remains unresolved.
+
+    Definitive callbacks may resolve
+    SentToBiller or Unknown.
+
+    Duplicate callbacks and idempotent replays
+    cause no additional financial effects or
+    state transitions. Duplicates are logged.
+end note
+
+note right of Unknown
+    Re-query payment status up to three times:
+    after 1, 5 and 15 minutes.
+
+    Do not resubmit the financial payment.
+
+    Inconclusive queries leave the state unchanged.
+    After all three, await reconciliation.
+
+    Absolute versus successive retry timing
+    remains unresolved.
+
+    Never release funds while the outcome
+    remains uncertain.
+end note
+
+note left of Completed
+    Capture the existing hold exactly once.
+    Do not deduct available funds again.
+
+    Create one PaymentFinancialRecord.
+    Credit applicable agent commission once.
+
+    Commit financial movements, state history
+    and corresponding audit records atomically.
+end note
+
+note right of Failed
+    Confirmed failure is not an unknown outcome.
+
+    Preserve the customer-facing refusal reason.
+
+    Release held funds automatically.
+    No customer or support approval is required.
+
+    If release fails, remain Failed and
+    retry safely without duplicate credit.
+end note
+
+note bottom of Refunded
+    Held balance decreases.
+    Available balance increases by the same amount.
+
+    Release, ledger entry, audit record and
+    Refunded transition are committed atomically.
+end note
+
+' ==================== Cross-Cutting Behavior ====================
+'
+' All monetary calculations use exact-decimal Money values.
+' Wallet balances are derived from immutable ledger entries.
+' Available and held balances must never become negative.
+' One hold per qualifying payment; capture or release, never both.
+'
+' Hold reservation, successful completion and hold release
+' each require atomic financial and lifecycle operations.
+' PostgreSQL locking and operation-level idempotency protect
+' concurrent payments and repeated outcome processing.
+'
+' Payment delegates transition validation to its current
+' PaymentState implementation. PaymentStatus is derived from it.
+' Persist each successful transition in PaymentStateChange,
+' including the initial Initiated history record.
+'
+' Notifications:
+' - Publish completion or confirmed-failure events after commit.
+' - Send SMS and push independently of financial processing.
+' - Failure messages include the normalized refusal reason.
+' - Do not claim funds were returned before release commits.
+' - Notification failure never reverses payment completion.
+' - Unknown does not generate a definitive outcome notification.
+'
+' FR-27 completed-payment refund requests remain a separate
+' provisional workflow and cannot change PaymentStatus.
+'
+' Reconciliation may resolve Unknown using authoritative evidence.
+' Conflicting evidence concerning final payments is reported
+' as a discrepancy, not applied as an unauthorized transition.
+'
+' ==================== Requirement Traceability ====================
+'
+' FR-5  [Must]   Ledger-recorded holds, captures and releases.
+' FR-9  [Must]   Wallet-funded payment lifecycle.
+' FR-10 [Must]   Idempotent requests and financial effects.
+' FR-11 [Must]   Eight official states and nine transitions.
+' FR-12 [Must]   Reserve funds before dispatch; release on failure.
+' FR-13 [Must]   Timeout, Unknown, status queries and reconciliation.
+' FR-14 [Must]   Asynchronous callbacks and duplicate handling.
+' FR-17 [Should] Agent commission credited only on completion.
+' FR-18 [Must]   Payment-limit validation and rejection reasons.
+' FR-19 [Should] Velocity checks and temporary blocking.
+' FR-22 [Must]   Independent completion and failure notifications.
+' FR-25 [Must]   Audited financial movements.
+' FR-26 [Should] Authoritative settlement outcomes.
+'
+' ==================== Static Review ====================
+'
+' Named payment states: 8
+' Business-state transitions: 9
+' Initial pseudostate connections: 1
+' Termination pseudostate connections: 3
+'
+' Final states: Completed, Rejected, Refunded.
+'
+' No self-transitions.
+' No Unknown -> Refunded transition.
+' No Completed -> Refunded transition.
+' No additional payment states.
+' No financial execution of FR-27.
+'
+' Review status: Static source and UML consistency review only.
+' Rendering and executable testing have not been performed.
+
+@enduml

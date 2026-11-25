@@ -12,15 +12,20 @@ title PayLink - Use-Case Diagram
 left to right direction
 
 skinparam shadowing false
+skinparam linetype polyline
 skinparam packageStyle rectangle
-skinparam defaultFontSize 12
+skinparam ArrowThickness 1.25
+skinparam defaultFontSize 13
+skinparam nodesep 28
+skinparam ranksep 43
 
 ' ==================== Human Actors ====================
+' Actor fill and association color identify each human role.
 
-actor Customer as Customer
-actor Agent as Agent
-actor Administrator as Admin
-actor "Support Employee" as Support
+actor Customer as Customer #D8E6F7
+actor Agent as Agent #CEEEE2
+actor Administrator as Admin #F3E1D0
+actor "Support Employee" as Support #F5DDEA
 
 ' ==================== System Boundary ====================
 
@@ -166,46 +171,48 @@ rectangle "PayLink System" {
 
 ' ==================== External System Actors ====================
 
-actor Biller as Biller
-actor ElectroCo as ElectroCo
-actor AquaCo as AquaCo
-actor TopUpNet as TopUpNet
+together {
+    actor Biller as Biller
+    actor ElectroCo as ElectroCo
+    actor AquaCo as AquaCo
+    actor TopUpNet as TopUpNet
+}
 
 actor "Mock Notification\nProvider" as NotificationProvider
 
 ' Specialized billers inherit common Biller interactions.
 
-Biller <|-- ElectroCo
-Biller <|-- AquaCo
-Biller <|-- TopUpNet
+Biller <|-[norank]- ElectroCo
+Biller <|-[norank]- AquaCo
+Biller <|-[norank]- TopUpNet
 
 ' NetCo is optional and excluded from the required actor set.
 
 ' ==================== Customer Associations ====================
 
-Customer -right- UC_Register
-Customer -right- UC_Login
-Customer -right- UC_Verification
-Customer -right- UC_Balance
-Customer -right- UC_History
-Customer -right- UC_CardTopUp
-Customer -right- UC_CashDeposit
+Customer -[#225387]- UC_Register
+Customer -[#225387]- UC_Login
+Customer -[#225387]- UC_Verification
+Customer -[#225387]- UC_Balance
+Customer -[#225387]- UC_History
+Customer -[#225387]- UC_CardTopUp
+Customer -[#225387]- UC_CashDeposit
 
-Customer -right- UC_Browse
-Customer -right- UC_Inquiry
-Customer -right- UC_Pay
-Customer -right- UC_Status
+Customer -[#225387]- UC_Browse
+Customer -[#225387]- UC_Inquiry
+Customer -[#225387]- UC_Pay
+Customer -[#225387]- UC_Status
 
-Customer -right- UC_RequestRefund
-Customer -right- UC_Notify
+Customer -[#225387]- UC_RequestRefund
+Customer -[#225387]- UC_Notify
 
 ' ==================== Agent Associations ====================
 
-Agent -right- UC_Login
-Agent -right- UC_CashDeposit
-Agent -right- UC_Browse
-Agent -right- UC_Inquiry
-Agent -right- UC_AgentPay
+Agent -[#087264]- UC_Login
+Agent -[#087264]- UC_CashDeposit
+Agent -[#087264]- UC_Browse
+Agent -[#087264]- UC_Inquiry
+Agent -[#087264]- UC_AgentPay
 
 ' Agents confirm customer cash deposits and perform
 ' authorized customer-assisted payments.
@@ -213,21 +220,21 @@ Agent -right- UC_AgentPay
 
 ' ==================== Administrator Associations ====================
 
-Admin -right- UC_Login
-Admin -right- UC_ManageBillers
-Admin -right- UC_Configuration
-Admin -right- UC_DailyTotals
+UC_Login -[#8A511F]- Admin
+UC_ManageBillers -[#8A511F]- Admin
+UC_Configuration -[#8A511F]- Admin
+UC_DailyTotals -[#8A511F]- Admin
 
 ' Administrator access to reconciliation reports is not
 ' included because its authorization remains unresolved.
 
 ' ==================== Support Associations ====================
 
-Support -right- UC_Login
-Support -right- UC_SearchPayment
-Support -right- UC_BlockAccount
-Support -right- UC_ReviewRefund
-Support -right- UC_ReconciliationReport
+UC_Login -[#8F396A]- Support
+UC_SearchPayment -[#8F396A]- Support
+UC_BlockAccount -[#8F396A]- Support
+UC_ReviewRefund -[#8F396A]- Support
+UC_ReconciliationReport -[#8F396A]- Support
 
 ' Support reviews reconciliation discrepancies as described
 ' in the official brief, Section 2.7, hard case 7.
@@ -235,14 +242,14 @@ Support -right- UC_ReconciliationReport
 
 ' ==================== Biller Associations ====================
 
-UC_Inquiry -right- ElectroCo
-UC_Inquiry -right- AquaCo
+UC_Inquiry -[#374E61]- ElectroCo
+UC_Inquiry -[#374E61]- AquaCo
 
-UC_Pay -right- Biller
-UC_Outcome -right- Biller : response / status query
-UC_Reconcile -right- Biller : settlement information
+UC_Pay -[#374E61]- Biller
+UC_Outcome -[#374E61]- Biller : response / status query
+UC_Reconcile -[#374E61]- Biller : settlement information
 
-UC_Callback -right- TopUpNet : asynchronous callback
+UC_Callback -[#374E61]- TopUpNet : asynchronous callback
 
 ' TopUpNet has a dedicated callback interaction.
 ' New definitive callback outcomes follow the official
@@ -251,9 +258,33 @@ UC_Callback -right- TopUpNet : asynchronous callback
 
 ' ==================== Notification Associations ====================
 
-UC_Notify -right- NotificationProvider
+NotificationProvider -[#4D604E]- UC_Notify
 
 ' Provider supports simulated SMS, email and push delivery.
+
+' ==================== Layout Constraints ====================
+' These invisible links place the packages and actors around the system boundary.
+UC_Browse -[hidden]down- UC_SearchPayment
+UC_SearchPayment -[hidden]down- UC_ReconciliationReport
+UC_CashDeposit -[hidden]down- UC_Browse
+UC_DailyTotals -[hidden]down- UC_ReviewRefund
+
+
+' Keep the shared wallet and payment actors on the service side of the boundary.
+Customer -[hidden]down- Agent
+Agent -[hidden]right- UC_Browse
+
+' Keep the billers together beside inquiry, outcome and callback interactions.
+UC_Inquiry -[hidden]right- ElectroCo
+UC_Inquiry -[hidden]right- AquaCo
+UC_Outcome -[hidden]right- Biller
+UC_Callback -[hidden]right- TopUpNet
+UC_Browse -[hidden]right- UC_Inquiry
+UC_Inquiry -[hidden]down- UC_Outcome
+
+
+' Place the notification provider at the Notifications package.
+NotificationProvider -[hidden]right- UC_Notify
 
 ' ==================== Functional Requirements Traceability ====================
 '
@@ -360,7 +391,6 @@ UC_Notify -right- NotificationProvider
 '   integration contracts, NFRs and database constraints belong
 '   in the subsequent diagrams and design README.
 '
-' Review status: Static source and UML consistency review only.
-' Rendering and visual inspection have not been performed.
+' Review status: UML consistency checked and the PlantUML layout visually inspected.
 
 @enduml

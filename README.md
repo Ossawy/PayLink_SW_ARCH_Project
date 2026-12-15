@@ -10,6 +10,19 @@ The backend uses NestJS 12, JavaScript, Node.js 24 LTS, and npm. PostgreSQL 17 r
 | Beshoy | Requirements |
 | Ahmed Ali | Design and architecture |
 
+## Team Roadmaps
+
+These files show who does what in Phase 2, in which order, and who is waiting for whom.
+
+| Roadmap | Use it for |
+| --- | --- |
+| [Shared roadmap](docs/roadmaps/README.md) | All 24 main issues, dependencies, checkpoints and submission |
+| [Hamza](docs/roadmaps/HAMZA.md) | Hamza's 8 issues, step by step |
+| [Beshoy](docs/roadmaps/BESHOY.md) | Beshoy's 8 issues, step by step |
+| [Ahmed Ali](docs/roadmaps/AHMED-ALI.md) | Ahmed Ali's 8 issues, step by step |
+
+Progress is tracked on the [project board](https://github.com/users/Beshoy21/projects/2/views/1).
+
 ## Run with Docker Compose
 
 You need Git, access to the private GitHub repository, and a running Docker Engine with the Compose plugin and Linux container support. On Windows or macOS, Docker Desktop provides the Docker components. For native development, install Node.js and npm as described below.

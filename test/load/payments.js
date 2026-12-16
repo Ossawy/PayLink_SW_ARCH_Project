@@ -13,7 +13,7 @@ async function pay(url, { token, inquiryId }) {
     const response = await fetch(new URL('/payments', url), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'Idempotency-Key': randomUUID() },
-      body: JSON.stringify({ inquiryId }), signal: AbortSignal.timeout(15_000),
+      body: JSON.stringify({ inquiryId }), signal: AbortSignal.timeout(15_000), redirect: 'error',
     });
     const result = await response.json();
     return { elapsed: performance.now() - start, outcome: response.ok ? result.status ?? 'missing-status' : `HTTP ${response.status}` };
@@ -44,14 +44,14 @@ async function run() {
   }
   const outcomes = await Promise.all(requests);
   const duration = (performance.now() - start) / 1000;
-  const counts = {};
+  const counts = new Map();
   const latencies = outcomes.map(({ elapsed, outcome }) => {
-    counts[outcome] = (counts[outcome] ?? 0) + 1;
+    counts.set(outcome, (counts.get(outcome) ?? 0) + 1);
     return elapsed;
   }).sort((first, second) => first - second);
   console.log(JSON.stringify({
-    requested: TOTAL, durationSeconds: duration, outcomes: counts,
-    completedPerSecond: (counts.Completed ?? 0) / duration,
+    requested: TOTAL, durationSeconds: duration, outcomes: Object.fromEntries(counts),
+    completedPerSecond: (counts.get('Completed') ?? 0) / duration,
     p95Milliseconds: latencies[Math.ceil(latencies.length * 0.95) - 1],
     slowestMilliseconds: latencies.at(-1),
   }, null, 2));

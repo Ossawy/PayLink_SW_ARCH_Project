@@ -10,7 +10,7 @@ async function post(url, route, body, token, key) {
   if (token) headers.Authorization = `Bearer ${token}`;
   if (key) headers['Idempotency-Key'] = key;
   const response = await fetch(new URL(route, url), {
-    method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000),
+    method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000), redirect: 'error',
   });
   if (!response.ok) throw new Error(`${route} returned HTTP ${response.status}`);
   return response.json();

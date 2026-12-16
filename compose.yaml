@@ -25,7 +25,7 @@ services:
       retries: 10
 
   db:
-    image: postgres:17-bookworm
+    image: public.ecr.aws/docker/library/postgres:17-bookworm
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-paylink}
       POSTGRES_USER: ${POSTGRES_USER:-paylink}

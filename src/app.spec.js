@@ -7,6 +7,7 @@ import { IsNumberString, IsUUID } from 'class-validator';
 import request from 'supertest';
 import { AppModule } from './app.module.js';
 import { setupApp } from './app.setup.js';
+import { DatabaseModule } from './shared/database/database.module.js';
 import { DomainError, ERROR_KINDS } from './shared/errors/domain-error.js';
 import { validBody } from './shared/errors/valid-body.js';
 
@@ -40,7 +41,8 @@ class SampleController {
   }
 }
 
-@Module({ imports: [AppModule], controllers: [SampleController] })
+// This test needs no real database, so the pool is empty.
+@Module({ imports: [AppModule, DatabaseModule.register({ end() {} })], controllers: [SampleController] })
 class SampleModule {}
 
 const validBodyValue = { serviceId: '00000000-0000-4000-8000-000000000801', amount: '50.00' };

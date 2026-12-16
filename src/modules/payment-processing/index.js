@@ -13,6 +13,7 @@ import { PaymentRepository } from './adapters/payment.repository.js';
 import { CreatePaymentService } from './application/create-payment.service.js';
 import { InquiryService } from './application/inquiry.service.js';
 import { PaymentDispatcher } from './application/payment-dispatcher.js';
+import { PaymentJobs } from './application/payment-jobs.js';
 import { PaymentOutcomeService } from './application/payment-outcome.service.js';
 import { PaymentQueryService } from './application/payment-query.service.js';
 
@@ -25,6 +26,7 @@ import { PaymentQueryService } from './application/payment-query.service.js';
     InquiryService,
     InquiryRepository,
     PaymentDispatcher,
+    PaymentJobs,
     PaymentOutcomeService,
     PaymentRepository,
     { provide: PAYMENT_OUTCOME_PORT, useExisting: PaymentOutcomeService },

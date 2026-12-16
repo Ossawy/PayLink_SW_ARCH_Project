@@ -171,6 +171,17 @@ export class PaymentRepository {
     await tx.query('UPDATE payment_retries SET outcome_type = $2, outcome_details = $3 WHERE id = $1', [retryId, type, details]);
   }
 
+  /** Payments that did not change since that time, although they were waiting for their next step. */
+  async findStuck(tx, since) {
+    const { rows } = await tx.query(`
+      SELECT reference, status FROM payments
+      WHERE status IN ('FundsHeld', 'SentToBiller')
+        AND (SELECT MAX(created_at) FROM payment_state_history WHERE payment_id = payments.id) < $1
+      ORDER BY created_at
+    `, [since]);
+    return rows;
+  }
+
   async findByReference(tx, reference) {
     const { rows: [row] } = await tx.query(`${SUMMARY} WHERE payments.reference = $1`, [reference]);
     return row ? toSummary(row) : null;

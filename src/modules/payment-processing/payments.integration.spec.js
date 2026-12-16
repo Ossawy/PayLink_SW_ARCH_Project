@@ -13,9 +13,9 @@ import { PaymentRepository } from './adapters/payment.repository.js';
 import { changePaymentStatus } from './application/change-payment-status.js';
 import { CreatePaymentService } from './application/create-payment.service.js';
 import { PaymentDispatcher } from './application/payment-dispatcher.js';
+import { PaymentJobs } from './application/payment-jobs.js';
 import { PaymentOutcomeService } from './application/payment-outcome.service.js';
 import { PaymentQueryService } from './application/payment-query.service.js';
-import { PaymentJobs } from './application/payment-jobs.js';
 
 // Uses the PostgreSQL server from CI, but creates its own database there.
 const serverUrl = process.env.PAYLINK_H1_TEST_DATABASE_URL;
@@ -351,6 +351,36 @@ integration('payments in PostgreSQL', () => {
       expect(await apply('Refused')).toMatchObject({ applied: true, status: 'Refunded' });
       expect((await statuses()).slice(-2)).toEqual(['Failed', 'Refunded']);
       expect(wallet.available.toString()).toBe('1000.00');
+    });
+
+    describe('finishing stuck payments', () => {
+      const afterDeadline = () => new Date(Date.now() + 121_000);
+      let jobs;
+
+      beforeEach(async () => {
+        await pool.query("UPDATE payments SET status = 'Rejected', completed_at = NULL WHERE reference <> $1", [reference]);
+        jobs = new PaymentJobs(catalog, billers, payments, outcomes, dispatcher, transactions);
+      });
+
+      test('PayLink stopped before sending: the payment is sent once', async () => {
+        await jobs.run();
+        expect(gateway.submitted).toHaveLength(0); // still inside the deadline
+
+        await Promise.all([jobs.run(afterDeadline()), jobs.run(afterDeadline())]);
+        expect(gateway.submitted).toHaveLength(1);
+        expect((await statuses()).at(-1)).toBe('Completed');
+      });
+
+      test('no result after sending: becomes Unknown, and is never sent again', async () => {
+        gateway.nextOutcome = { type: 'Accepted', billerReference: 'T-7' };
+        await dispatcher.send(reference);
+        await jobs.run(afterDeadline());
+
+        expect((await statuses()).at(-1)).toBe('Unknown');
+        expect(await payments.findByReference(pool, reference)).toMatchObject({ billerReference: 'T-7' });
+        expect(gateway.submitted).toHaveLength(1);
+        expect(wallet.held.toString()).toBe('352.50');
+      });
     });
 
     describe('asking again about unknown payments', () => {

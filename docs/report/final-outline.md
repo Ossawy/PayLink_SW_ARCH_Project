@@ -2,6 +2,8 @@
 
 Working outline for [H8, issue #132](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/132). The final PDF has a maximum of **15 pages**, including the cover and references. Use the exact final revision for measured results and evidence links. Branch and PR results are useful during assembly. Replace them with results from the integrated stack where the brief requires it.
 
+[Working report draft](final-draft.md)
+
 | Pages | Section | Owner and material to include |
 | --- | --- | --- |
 | 1 | Cover and summary | **Hamza.** Team, course, deadlines, repository and final revision. Briefly explain the wallet and the three biller integrations. List the Phase 1 and Phase 2 leads. |

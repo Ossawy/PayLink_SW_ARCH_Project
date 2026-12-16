@@ -1,7 +1,7 @@
 import { Dependencies, Global, Module } from '@nestjs/common';
 import { TransactionRunner } from './transaction-runner.js';
 
-const DATABASE_POOL = Symbol('DATABASE_POOL');
+export const DATABASE_POOL = Symbol('DATABASE_POOL');
 
 @Global()
 @Module({})
@@ -22,7 +22,7 @@ export class DatabaseModule {
           useFactory: (databasePool) => new TransactionRunner(databasePool),
         },
       ],
-      exports: [TransactionRunner],
+      exports: [DATABASE_POOL, TransactionRunner],
     };
   }
 

@@ -30,6 +30,6 @@ async function bootstrap() {
 }
 
 bootstrap().catch((error) => {
-  console.error('PayLink API startup failed. Check the database settings and migrations.', error.code ?? '');
+  console.error('PayLink API startup failed. Check configuration and database migrations.', error.code ?? '');
   process.exitCode = 1;
 });

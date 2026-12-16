@@ -55,7 +55,7 @@ Keep unit specs beside the code they test. Within a module, use `domain/` for bu
 Use Astra as Codex's name in this project. Implement directly in the current workspace using the existing plans and designs. Continue through routine implementation and verification decisions. Ask Hamza only when a critical decision needs his input.
 
 1. Check the ticket, existing plan and teammate contracts.
-2. Implement, review the diff, run focused checks and fix failures within scope.
+2. Implement, review the diff against the quality checks below, run focused verification and fix failures within scope.
 3. Update the local explanation and record outstanding dependencies.
 4. Commit the reviewed changes, push the feature branch and open a draft PR or update the existing PR.
 
@@ -115,6 +115,20 @@ Insert one numbered entry before the final Entry format heading. Follow the temp
 - Follow `package.json`, `.nvmrc` and the npm lockfile. Keep runtime configuration centralized, validate required settings at startup and document safe placeholders in `.env.example`. Keep secrets out of source, images, browser bundles and logs.
 - Use correlation IDs across HTTP, outbox and worker logs. Redact tokens, credentials and personal data. Keep business audit records separate from diagnostic logs.
 - Preserve `GET /health` as API liveness. Check dependency readiness separately. Keep Docker Compose changes compatible with CI and preserve local database volumes.
+
+## SonarQube quality checks
+
+Apply these checks while writing code and reviewing the complete diff before pushing. Use the active rules and quality gate in [PayLink on SonarQube Cloud](https://sonarcloud.io/dashboard?id=Ossawy_PayLink_SW_ARCH_Project). Aim for zero new issues and review all new security hotspots. Check changes to tests, SQL, Dockerfiles and CI as well as application code.
+
+- **Security.** Never embed credentials in source, connection URLs, fixtures, logs or workflows. Generate disposable credentials for tests and CI. Keep deployed secrets in the approved secret store. Validate inputs, enforce access checks and parameterize SQL.
+- **Reliability.** Handle missing values and failures explicitly. Await asynchronous work, preserve useful error context and release resources even when an operation fails. Keep retries bounded and financial writes idempotent.
+- **Maintainability.** Prefer clear names, early returns and short functions with one purpose. Simplify complex conditions and nested branches. Remove unused imports, dead code, debug output and commented-out implementations.
+- **Duplication.** Reuse existing domain rules, ports and helpers. Extract genuinely repeated logic when it improves readability. Avoid abstractions introduced solely to reduce a metric.
+- **Coverage.** Exercise changed behavior, including relevant failures and boundaries. Keep the coursework target above 70% domain line coverage in Jest. Check the project's separate SonarQube coverage and duplication conditions when reported.
+
+Before pushing code, inspect the diff for secrets and new issues. Run ESLint on affected files and the smallest relevant tests. Use SonarQube for IDE in connected mode when available. Local checks alone cannot establish a passing quality gate.
+
+After pushing, check GitHub Actions and SonarQube separately for the latest commit or PR. If analysis is unavailable, pending or tied to an earlier revision, say so. For a failure, report the rule, location and impact, fix the cause within scope, then verify the updated revision. Review hotspots in context. Never hide findings with blanket suppressions, exclusions, weaker thresholds or unverified false-positive labels.
 
 ## Verification and reporting
 

@@ -15,5 +15,6 @@ Phase 2 entries. They use the format from the [main prompt log](../prompt-log.md
   - Decorators on DTO fields built without an error but crashed on the first request. Two Babel plugins fixed it.
   - `@ApiProperty()` without a type broke `/docs` for the whole app. Every property now needs a type, and a test opens `/docs`.
   - The planned interfaces did not match the tables from #8. The wallet now returns `ledgerEntryId`, and the commission includes `policyVersion`.
+  - `AccountsPort` did not match the accounts code in #145. It now returns `null` for a missing account, and includes `blocked`.
 - **Associated files** `src/shared/contracts/`, `src/shared/errors/`, `src/modules/`, `src/app.module.js`, `src/app.setup.js`, `babel.config.json`, `docs/adr/ADR-001-architecture-style.md`, `docs/patterns/factory.md`
 - **Pull requests** [#144](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/144), [#146](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/146), and the one that adds this entry

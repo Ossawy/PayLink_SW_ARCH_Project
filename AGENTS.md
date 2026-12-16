@@ -50,18 +50,14 @@ PayLink_SW_ARCH_Project/
 
 Keep unit specs beside the code they test. Within a module, use `domain/` for business rules, `application/` for use cases and `adapters/` for external systems as needed. For example, H1.2 can start with just `money.js` and `money.spec.js` in `src/shared/money/`.
 
-## Astra and Sol workflow
+## Astra workflow
 
-Use Astra as Codex's name in this project. Combine closely related phases that share dependencies or verification into one Sol prompt and one Astra review. Keep the roadmap labels for traceability. Keep tests, implementation and refactoring together without intermediate review stops. Preserve separate commits or PRs where the roadmap requires them.
+Use Astra as Codex's name in this project. Implement directly in the current workspace using the existing plans and designs. Continue through routine implementation and verification decisions. Ask Hamza only when a critical decision needs his input.
 
-1. Astra reviews existing work and plans the phase.
-2. Astra prepares a self-contained prompt for Sol 6.2 with scope, constraints, acceptance criteria and verification.
-3. Sol implements and verifies the whole phase. Hamza passes the prompt and returns the changes for review.
-4. Astra reviews the actual diff against the ticket, requirements and teammate contracts.
-5. Astra runs focused verification, reports inconsistencies and fixes them within scope.
-6. Astra updates the local explanation with what changed, why and what remains open.
-7. After each completed review, Astra commits the reviewed changes, pushes the feature branch and opens a draft PR or reuses the existing PR. Follow the PR workflow below. Sol leaves work uncommitted for review.
-8. Record outstanding dependencies before starting the next phase.
+1. Check the ticket, existing plan and teammate contracts.
+2. Implement, review the diff, run focused checks and fix failures within scope.
+3. Update the local explanation and record outstanding dependencies.
+4. Commit the reviewed changes, push the feature branch and open a draft PR or update the existing PR.
 
 ## Prompt logging for Astra handoffs
 
@@ -71,7 +67,7 @@ Insert one numbered entry before the final Entry format heading. Follow the temp
 
 ## Pull request workflow
 
-- Follow the roadmap and ship the smallest independently reviewable change that unblocks a teammate. One Sol handoff can cover several related slices. Preserve separate PRs when a contract, working feature or coursework artifact can land independently. Keep each PR green on its own base.
+- Follow the roadmap and ship the smallest independently reviewable change that unblocks a teammate. Implement related slices together and publish them separately when they can land in dependency order. Keep each PR green on its own base.
 - Use a fresh branch from current main for independent work. If a slice needs an unmerged PR, base its draft on that branch and retarget after the parent merges. Check the resulting diff before marking it ready.
 - Before pushing, verify the branch and staged files, keep unrelated changes and local guides out, and check the remote commit afterward. Include AI attribution where the coursework requires it. Preserve required TDD commits. Never push directly to main or force-push.
 - Search for an open PR for the branch before creating one. Put `Part of #<issue>` in intermediate PRs and `Closes #<issue>` only on the final PR that fulfills the ticket. Include a short summary, actual verification and dependencies. Reuse the PR on subsequent pushes.

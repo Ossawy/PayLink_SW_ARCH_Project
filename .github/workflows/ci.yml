@@ -41,6 +41,8 @@ jobs:
             sleep 1
           done
           export PAYLINK_H1_TEST_DATABASE_URL="postgresql://paylink@127.0.0.1:$port/paylink_test"
+          docker exec "$db" createdb -U paylink paylink_h2_test
+          export PAYLINK_H2_TEST_DATABASE_URL="postgresql://paylink@127.0.0.1:$port/paylink_h2_test"
           PGPASSWORD="$POSTGRES_PASSWORD" npm test -- --coverage
 
   compose:

@@ -15,14 +15,17 @@ test('FakeTransactionRunner gives a tx to the work and returns its result', asyn
   await expect(new FakeTransactionRunner().run(async (client) => ({ client }))).resolves.toEqual({ client: {} });
 });
 
-test('FakeAccountsPort finds, blocks and refuses unknown accounts', async () => {
+test('FakeAccountsPort finds and blocks accounts, and returns null for unknown ones', async () => {
   const accounts = new FakeAccountsPort();
-  const until = new Date();
+  const until = new Date(Date.now() + 600_000);
+  expect(await accounts.getAccount(tx, 'customer-1')).toMatchObject({ blocked: false });
   await accounts.blockTemporarily(tx, 'customer-1', until, 'velocity');
+  await accounts.blockTemporarily(tx, 'customer-1', new Date(), 'must not shorten the block');
 
-  expect(await accounts.getAccount(tx, 'customer-1')).toMatchObject({ walletId: 'wallet-1', blockedUntil: until });
-  expect(await accounts.getContact('customer-1')).toMatchObject({ accountId: 'customer-1' });
-  await expect(accounts.getAccount(tx, 'nobody')).rejects.toMatchObject({ code: 'ACCOUNT_NOT_FOUND' });
+  expect(await accounts.getAccount(tx, 'customer-1')).toMatchObject({ walletId: 'wallet-1', blocked: true, blockedUntil: until });
+  expect(await accounts.getContact('customer-1')).toMatchObject({ phoneNumber: expect.any(String) });
+  expect([await accounts.getAccount(tx, 'nobody'), await accounts.getContact('nobody')]).toEqual([null, null]);
+  await expect(accounts.blockTemporarily(tx, 'nobody', until, 'x')).rejects.toMatchObject({ code: 'ACCOUNT_NOT_FOUND' });
 });
 
 describe('FakeWalletPort', () => {

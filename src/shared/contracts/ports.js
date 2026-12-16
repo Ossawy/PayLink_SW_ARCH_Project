@@ -45,21 +45,22 @@ export const EVENT_PUBLISHER = 'EventPublisher';
  * @property {string|null} walletId null for administrators and support
  * @property {boolean} manualBlocked blocked by support
  * @property {Date|null} blockedUntil temporary block by the fraud checks
+ * @property {boolean} blocked true when either block is active now
  */
 
 /**
  * @typedef {object} Contact
- * @property {string} accountId also the address for push messages
  * @property {string|null} phoneNumber
  * @property {string|null} email
  */
 
 /**
  * @typedef {object} AccountsPort
- * @property {(tx: Tx, id: string, options?: { lock?: boolean }) => Promise<Account>} getAccount
- *   With lock: true, other payments of this account wait until tx ends. Throws ACCOUNT_NOT_FOUND.
- * @property {(tx: Tx, id: string, until: Date, reason: string) => Promise<void>} blockTemporarily
- * @property {(id: string) => Promise<Contact>} getContact Throws ACCOUNT_NOT_FOUND.
+ * @property {(tx: Tx, id: string, options?: { lock?: boolean }) => Promise<Account|null>} getAccount
+ *   With lock: true, other payments of this account wait until tx ends. Null when it does not exist.
+ * @property {(tx: Tx, id: string, until: Date, reason: string) => Promise<Account>} blockTemporarily
+ *   Never shortens an existing block.
+ * @property {(id: string) => Promise<Contact|null>} getContact Null when the account does not exist.
  */
 
 /**

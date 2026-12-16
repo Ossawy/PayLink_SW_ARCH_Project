@@ -6,6 +6,8 @@ import { seedDevelopmentData } from '../../../scripts/seed.js';
 import { WalletService } from '../../modules/accounts-wallet/wallet.service.js';
 import { AuditService } from '../../modules/audit/audit.service.js';
 import { FeesService } from '../../modules/fees-commissions/fees.service.js';
+import { AccountsService } from '../../modules/accounts-wallet/accounts.service.js';
+import { FraudService } from '../../modules/fraud-checks/fraud.service.js';
 import { Money } from '../money/money.js';
 import { runMigrations } from './migrate.js';
 import { TransactionRunner } from './transaction-runner.js';
@@ -43,8 +45,9 @@ async function seedSnapshot(pool) {
         'maximum_amount', maximum_amount::text
       ) ORDER BY verification_level) FROM limit_rules) AS limits,
       (SELECT jsonb_agg(to_jsonb(promotions) ORDER BY id) FROM promotions) AS promotions,
-      (SELECT jsonb_agg(role ORDER BY role) FROM users) AS roles,
-      (SELECT jsonb_agg(identifier ORDER BY identifier) FROM users JOIN wallets ON wallets.owner_id = users.id) AS wallet_owners
+      (SELECT jsonb_agg(role ORDER BY role) FROM users WHERE identifier LIKE 'demo-%@example.test') AS roles,
+      (SELECT jsonb_agg(identifier ORDER BY identifier) FROM users JOIN wallets ON wallets.owner_id = users.id
+       WHERE identifier LIKE 'demo-%@example.test') AS wallet_owners
   `);
   return snapshot;
 }
@@ -151,6 +154,34 @@ integration('H1 database foundation', () => {
     } finally {
       await pool.query('DELETE FROM promotions WHERE id = $1', [promotion.id]);
     }
+  });
+
+  test('the sixth qualifying attempt records a temporary block in the caller transaction', async () => {
+    const { rows: [created] } = await pool.query(`
+      INSERT INTO users (identifier, password_hash, role, verification_level)
+      VALUES ('velocity@example.test','fixture-hash','Customer','Basic') RETURNING id
+    `);
+    const transactions = new TransactionRunner(pool);
+    const accounts = new AccountsService(pool, transactions, new AuditService(pool), null);
+    const fraud = new FraudService(accounts);
+    const now = new Date();
+    const input = { now, amount: new Money('10'), paidToday: new Money('0') };
+    const results = await transactions.run(async (tx) => {
+      const account = await accounts.getAccount(tx, created.id, { lock: true });
+      return [
+        await fraud.evaluate(tx, { ...input, account, attemptsLast60s: 5 }),
+        await fraud.evaluate(tx, { ...input, account, attemptsLast60s: 6 }),
+      ];
+    });
+    expect(results[0].approved).toBe(true);
+    expect(results[1]).toMatchObject({ approved: false, reasonCode: 'VELOCITY_LIMIT' });
+    const account = await accounts.getAccount(pool, created.id);
+    expect(account.manualBlocked).toBe(false);
+    expect(account.blockedUntil.getTime()).toBe(now.getTime() + 600_000);
+    const { rowCount } = await pool.query(`
+      SELECT id FROM audit_logs WHERE action = 'AccountTemporarilyBlocked' AND entity_reference = $1
+    `, [created.id]);
+    expect(rowCount).toBe(1);
   });
 
   test('migrates the 13 base tables then all 23 and preserves data on a repeat run', async () => {

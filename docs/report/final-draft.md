@@ -94,4 +94,4 @@ The Money implementation helped establish a shared decimal contract early and su
 
 ## 8. Release and evidence
 
-H1 is merged. H2 through H7 have separate PRs. The report uses their results as interim evidence. H7 still needs an integrated benchmark and final evidence from the rest of the team. **Pending** Add the final requirements checklist, two-command startup verified from a clean clone, final tag and CI links, and the measured outcomes for the exact submitted revision. [H8 tracking issue](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/132) · [Eight-minute demo script](../demo.md)
+H1 is merged. H2 through H7 have separate PRs. The report uses their results as interim evidence. H7 still needs an integrated benchmark and final evidence from the rest of the team. **Pending** Verify two-command startup from a clean clone, complete the grading checklist and attach the final tag, CI links and measured outcomes for the submitted revision. [Grading checklist](../grading-checklist.md) · [Eight-minute demo script](../demo.md) · [H8 tracking issue](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/132)

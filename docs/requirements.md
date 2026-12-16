@@ -66,7 +66,7 @@ The system also focuses on preventing duplicate charges, protecting wallet balan
 #### F. Notifications and Support
 
 - Notify customers about payment completion and failure.
-- Retry failed SMS or email notifications.
+- Retry failed SMS, push or email notifications.
 - Allow support staff to search for payments using transaction references.
 - Display transaction details and payment history.
 - Support account blocking and unblocking where required.
@@ -98,7 +98,7 @@ The system also focuses on preventing duplicate charges, protecting wallet balan
 - Deploying the system to a production cloud environment.
 - Splitting the application into independently deployed microservices.
 - Advanced machine-learning-based fraud detection.
-- Implementing refunds for completed payments until the conflict between FR-27 and the defined payment lifecycle is resolved.
+- Returning money after an optional FR-27 approval, pending TA clarification. Completed remains final.
 
 ### 3.3 Future Enhancements
 
@@ -140,7 +140,7 @@ FR-15   Support ElectroCo, AquaCo and TopUpNet                                  
 FR-16   Apply fee rules and promotions                                              Must
 FR-17   Agent pays for customer and earns commission                                Should
 FR-18   Reject payments above limits with a reason                                  Must
-FR-19   Block account after more than 5 payments in 60 seconds for 10 minutes       Should
+FR-19   Block account on the sixth qualifying attempt in 60 seconds for 10 minutes  Should
 FR-20   Support searches for payments and full history                              Must
 FR-21   Support employee can block/unblock accounts                                 Should
 FR-22   Send SMS and push on completion and failure                                 Must
@@ -317,7 +317,7 @@ Given that the same request is submitted again with the same idempotency key, wh
 
 Given that a payment request has already been processed with an idempotency key, when a retry is received, then the system does not create another wallet deduction or biller payment.
 
-Given that an idempotency key is reused with different request details, when the system receives the request, then it rejects the conflicting request with a clear error.
+Given that an idempotency key is reused with different request details, when the system receives the request, then it rejects the conflict with a clear error without creating another payment.
 
 FR-11 — Enforce the Payment Lifecycle
 
@@ -338,7 +338,7 @@ Given that a payment is Unknown, when a later confirmation or refusal is receive
 
 Given that a payment is Failed, when its held funds are released, then it moves to Refunded.
 
-Given that a payment is in a final state, when an invalid state transition is requested, then the system rejects that transition.
+Given that a payment is Completed, Rejected or Refunded, when a state change is requested, then the system rejects it because those states are final.
 
 FR-12 — Hold and Release Wallet Funds Safely
 
@@ -370,13 +370,13 @@ Acceptance Criteria:
 
 Given that a live biller request exceeds the configured 10-second timeout, when the timeout occurs, then the system marks the payment Unknown rather than Failed.
 
-Given that a payment is Unknown, when its first retry is due, then the system checks its status again after 1 minute.
+Given that a payment remains Unknown, when a status check is due, then the system re-queries its status using BR-10. Each check uses the existing payment reference.
 
-Given that the payment remains Unknown, when the next retry is due, then the system retries after 5 minutes and then after 15 minutes.
+The system never resubmits the payment as part of a status check.
 
 Given that all three retries have been used without establishing the outcome, when the retry process finishes, then the payment waits for reconciliation rather than being automatically marked Failed.
 
-Given that a later status check confirms success or refusal, when the system receives the result, then it updates the payment to the appropriate final outcome.
+Given that a later status check confirms success or refusal, when the system receives the result, then the payment moves to Completed on success or Failed on confirmed refusal. A Failed payment moves to Refunded only when the hold release succeeds.
 
 Given that a payment remains Unknown, when the customer checks its status, then the system communicates that the payment is still being processed.
 
@@ -389,13 +389,13 @@ As a PayLink system operator, I want the system to process asynchronous callback
 
 Acceptance Criteria:
 
-Given that a TopUpNet payment request is accepted, when TopUpNet returns its initial response, then the system records that the request has been accepted without treating acceptance alone as final success.
+Given that TopUpNet acknowledges receipt, when the acknowledgement arrives, then the system does not treat it as a definitive outcome. Section 9 records the proposed waiting state, callback expiry and authentication.
 
-Given that TopUpNet later sends a success callback, when the system validates and processes it, then the corresponding payment is updated to Completed.
+Given a valid callback that confirms success for the matched payment in SentToBiller or Unknown, when the system applies the outcome, then the payment moves to Completed.
 
-Given that TopUpNet later sends a failure callback, when the system validates and processes it, then the corresponding payment is updated to Failed and the held funds are released.
+Given a valid callback that confirms refusal for the matched payment in SentToBiller or Unknown, when the system applies the outcome, then the payment moves to Failed and then Refunded once the hold is released.
 
-Given that the same callback is received more than once, when the system processes the duplicate, then it ignores the duplicate and does not repeat the wallet or payment operation.
+Given that the same callback is received more than once, when the system processes the duplicate, then it records the handling result without repeating any state transition or financial operation.
 
 Given that a callback is received, when it is processed or rejected, then the system records the callback handling result for investigation.
 
@@ -482,13 +482,13 @@ FR-19 — Block Accounts After Excessive Payment Attempts
 Priority: Should
 
 User Story:
-As a PayLink security operator, I want accounts making more than five payments within 60 seconds to be blocked temporarily so that suspicious payment activity can be limited.
+As a PayLink security operator, I want accounts making more than five payment attempts within 60 seconds to be blocked temporarily so that suspicious activity can be limited.
 
 Acceptance Criteria:
 
-Given that an account makes five or fewer payment attempts within a 60-second period, when the system checks its activity, then this rule does not block the account.
+Given that an account makes five or fewer qualifying attempts within a 60-second period, when the system checks its activity, then this rule does not trigger a block.
 
-Given that an account makes more than five payments within 60 seconds, when the system detects the activity, then it blocks the account for 10 minutes.
+Given a sixth qualifying attempt within 60 seconds, when the system detects the threshold breach, then it blocks the account for 10 minutes. Section 9 proposes which attempts qualify and whether to reject the triggering attempt.
 
 Given that an account is blocked by this rule, when it attempts another payment during the block period, then the system rejects the request with a clear reason.
 
@@ -558,7 +558,7 @@ Acceptance Criteria:
 
 Given that an SMS, email, or push notification fails to send, when the system detects the failure, then it schedules a retry.
 
-Given that a notification retry also fails, when the retry process runs, then the system continues retrying until it has made three retry attempts.
+Given an initial delivery failure, when the retry process runs, then it stops on successful delivery or after three failed retries.
 
 Given that all three retry attempts fail, when the retry process finishes, then the notification is marked Undelivered.
 
@@ -638,11 +638,11 @@ Given that a refund request exists, when an authorized support employee reviews 
 
 Given that support rejects the request, when the decision is recorded, then the request is marked rejected and no refund is credited to my wallet.
 
-Given that support approves the request, when the approval is recorded, then the system records the decision and makes the request available for the agreed refund-processing procedure.
+Given that support approves the request, when the approval is recorded, then the request is marked approved and the original payment remains Completed.
 
 Given that a refund request is submitted or reviewed, when its status changes, then the system records the action and its responsible actor.
 
-Requirement clarification needed: The brief describes a refund request for a Completed payment, while its payment lifecycle says Completed is a final state and defines Refunded only after Failed. The team must decide how an approved refund of a completed payment should work before implementation. This story does not assume that Completed can transition directly to Refunded.
+FR-27 is optional. Approval records a support decision. Any separate transfer of money awaits TA clarification. The Failed to Refunded transition only records the successful release of a hold after confirmed failure.
 
 FR-28 — View Daily Payment and Financial Totals
 
@@ -743,7 +743,7 @@ Basic accounts can make payments up to 5,000 EGP per day.
 
 Verified accounts can make payments up to 30,000 EGP per day.
 
-Payments exceeding the account's daily limit must be rejected.
+Payments exceeding the account's daily limit must be rejected. The day resets at midnight in Africa/Cairo. See section 9 for the proposed calculation basis.
 
 ### BR-02: Single Payment Limits
 
@@ -773,11 +773,11 @@ Internet payments above 200 EGP have a service fee of 4 EGP.
 
 ### BR-06: Promotional Fees
 
-During an active promotion period, the service fee for one selected biller becomes 0 EGP.
+Each active promotion sets the service fee to 0 EGP for its selected biller.
 
 The selected biller and promotion start and end dates must be configurable.
 
-The promotional fee applies only during the configured period.
+Promotions may run concurrently for different billers. Each biller may have only one active promotion at a time, within its configured dates.
 
 ### BR-07: Agent Commission
 
@@ -787,7 +787,7 @@ The commission is credited to the agent's wallet only when the payment reaches t
 
 ### BR-08: Velocity Rule
 
-If an account makes more than 5 payments within 60 seconds, the account must be blocked for 10 minutes.
+More than five qualifying payment attempts from one account within 60 seconds trigger a 10-minute block. See section 9 for the proposed treatment of rejected attempts and replays.
 
 The system must prevent additional payments from the blocked account during that period.
 
@@ -801,7 +801,7 @@ The system must keep the funds held until the payment outcome is confirmed.
 
 ### BR-10: Unknown Payment Retry
 
-Payments in the Unknown state must be re-queried after:
+Re-query payment status only while the payment is Unknown, up to three times. Stop as soon as the outcome is confirmed. Section 9 proposes measuring each delay from entry into Unknown.
 
 First retry: 1 minute.
 
@@ -815,7 +815,7 @@ An Unknown payment must not be automatically refunded while its outcome remains 
 
 ### BR-11: Notification Retry
 
-Failed SMS or email notifications must be retried 3 times.
+After an initial delivery failure, retry the failed SMS, push or email notification up to three times. Stop on successful delivery.
 
 If all retries fail, the notification must be marked as Undelivered.
 
@@ -841,151 +841,28 @@ Business-rule values, including payment limits, fees, promotional dates, commiss
 
 ## 9. Ambiguities and Decisions
 
-### 1. Refund of Completed Payments
-
-**Ambiguity:**
-
-Functional Requirement FR-27 states that a customer can request a refund for a completed payment and support can approve it.
-
-However, the payment lifecycle states that Completed is a final state and only a Failed payment can transition to Refunded.
-
-**Decision:**
-
-This is a contradiction in the brief and must be discussed with the project team.
-
-Until clarified, the team will not implement a refund transition from Completed.
-
-The existing lifecycle will remain unchanged.
-
-Status: Open – Team clarification required.
-
-### 2. NetCo Internet Biller
-
-**Ambiguity:**
-
-The brief describes NetCo as an internet biller that uses daily CSV batch processing.
-
-However, it states that NetCo is optional, while ElectroCo, AquaCo, and TopUpNet are required for Phase 1.
-
-**Decision:**
-
-Phase 1 must support ElectroCo, AquaCo, and TopUpNet.
-
-NetCo will be treated as optional and will not be considered a mandatory Phase 1 integration.
-
-Status: Decided.
-
-### 3. Customer Name in Bill Inquiry
-
-**Ambiguity:**
-
-The bill inquiry response may include the customer's name, but the brief does not make this field mandatory.
-
-**Decision:**
-
-The system must display the bill amount, service fee, and total amount before payment.
-
-The customer name is optional and must not prevent a successful inquiry if it is unavailable.
-
-Status: Decided.
-
-### 4. Promotional Fee Configuration
-
-**Ambiguity:**
-
-The brief states that one selected biller can have a zero service fee during a promotion period.
-
-It does not specify whether multiple promotions can run simultaneously.
-
-**Decision:**
-
-The selected biller, promotion start date, and promotion end date must be configurable.
-
-The promotion applies only to the selected biller during the configured period.
-
-Whether multiple promotions can overlap requires team clarification.
-
-Status: Partially decided – Overlapping promotions need clarification.
-
-### 5. Daily Payment Limit Calculation
-
-**Ambiguity:**
-
-The brief specifies daily limits of 5,000 EGP for basic accounts and 30,000 EGP for verified accounts.
-
-It does not explicitly define when a new day begins or the timezone used to reset the limit.
-
-**Decision:**
-
-The configured daily limits must be enforced.
-
-The reset time and timezone should be confirmed before implementation.
-
-Status: Open – Team clarification required.
-
-### 6. Velocity Rule and Account Blocking
-
-**Ambiguity:**
-
-The brief states that more than 5 payments within 60 seconds from one account results in a 10-minute block.
-
-It does not explicitly describe whether the system should count successful payments only or all payment attempts.
-
-**Decision:**
-
-The threshold remains more than 5 payments within 60 seconds.
-
-The account must be blocked for 10 minutes when the rule is triggered.
-
-The exact events counted toward the threshold should be confirmed with the team.
-
-Status: Open – Team clarification required.
-
-### 7. Unknown Payment After Three Retries
-
-**Ambiguity:**
-
-The brief specifies retries after 1, 5, and 15 minutes, up to three times.
-
-It does not specify an exact reconciliation schedule for payments that remain Unknown.
-
-**Decision:**
-
-After three unsuccessful retries, the payment must wait for reconciliation.
-
-Funds must remain held until the system can determine the actual payment outcome.
-
-An Unknown payment must not be automatically treated as Failed or refunded.
-
-Status: Decided.
-
-### 8. Payment Processing and Real Payment Providers
-
-**Ambiguity:**
-
-The project describes wallet top-ups through simulated card payments or agent cash.
-
-It does not require integration with a real payment gateway
-
-**Decision:**
-
-Real payment gateway integration, such as Paymob, is outside the Phase 1 scope and can be considered in a future phase.
-
-Status: Decided.
-
-Summary of Open Questions
-
-#### Should completed payments support refunds, despite the current payment lifecycle?
-
-Yes, but this requires changing the payment lifecycle to support refunds.
-
-#### Can multiple biller promotions run at the same time?
-
-Yes, allow multiple promotions for different billers simultaneously, but only one active promotion per biller.
-
-#### When does the daily payment limit reset, and which timezone applies?
-
-Reset daily limits at 12:00 AM Egypt time (Africa/Cairo).
+The [H1 recommendations in issue #8](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/8) guide choices within existing requirements. For example, H1.2 uses half-up rounding to two decimal places. Proposals that require additional behavior remain open for team review. The TA question concerns the financial effect of FR-27 approval.
+
+| Topic | Status | Rule and acceptance example |
+| --- | --- | --- |
+| Completed payments (FR-11, FR-27) | Final state fixed, TA clarification pending | A support decision belongs to an optional refund request. Approval leaves the payment Completed. Ask whether approval also requires a separate credit. Only a Failed payment can become Refunded after hold release. |
+| Retry timing (FR-13, BR-10) | Proposed | Measure all checks from entry into Unknown. For entry at 12:00, check status at 12:01, 12:05 and 12:15 while unresolved. After the third inconclusive check, retain the hold and wait for reconciliation. |
+| Daily usage (FR-18, BR-01) | Proposed | Count the bill amount excluding fees. Exclude Rejected, Failed and Refunded payments. An Unknown payment still counts. A 100 EGP bill with a 2.50 EGP fee uses 100 EGP of the limit. Confirm which timestamp assigns a payment to a Cairo day and how in-flight payments count. |
+| Daily reset (BR-01) | Phase 1 decision | Start each day at midnight in Africa/Cairo. |
+| Velocity (FR-10, FR-19, BR-08) | Threshold fixed, counting and rejection proposed | Count each new attempt, including rejected requests, once per account in a rolling 60-second window. An idempotent replay adds no attempt. Reject the sixth qualifying attempt and start the 10-minute block immediately. Confirm which account is counted for agent-assisted requests. |
+| Agent funding (FR-4, FR-17) | Proposed | Reserve the bill and fee in the customer's wallet. The agent can first make a separate cash top-up. Credit commission to the agent only on completion. |
+| Rounding (BR-12) | H1.2 working default | Use exact decimal arithmetic. Round each final monetary result once, half up to two decimal places. For example, 1.005 EGP becomes 1.01 EGP. |
+| Promotions (FR-16, BR-06) | Phase 1 decision | Allow simultaneous promotions for different billers. Prevent overlapping active promotions for the same biller. |
+| TopUpNet silence (FR-14) | Proposed | After acknowledgement, wait in SentToBiller until the configured callback deadline. On expiry enter Unknown with the hold intact and follow BR-10. Confirm the callback deadline and reflect the approved expiry transition in the state diagram. BR-09's 10-second live request timeout is separate. |
+| Callback authentication (FR-14) | Proposed | Verify the signature header with the shared secret and validate the payload and payment reference before applying an outcome. Reject invalid or unmatched callbacks without changing the payment or wallet. Log handling. Confirm the signature and deduplication contract. |
+| Settlement evidence (FR-26) | Proposed | For an Unknown payment, a matching authoritative paid record establishes Completed. Absence establishes Failed only if the provider guarantees that the complete final file covers the payment's biller and settlement period and proves non-payment. A missing file or inconclusive evidence leaves the payment Unknown with its hold intact. Report conflicts for investigation and preserve final states. Confirm which files can establish non-payment. |
+| Notification timing (FR-23, BR-11) | Configurable delays proposed | After the initial failure, apply BR-11 separately to each failed delivery. Proposed delays are configurable. Agree the delay values before implementation. |
+
+### Other Phase 1 decisions
+
+- ElectroCo, AquaCo and TopUpNet are required. NetCo's daily CSV integration is optional. BR-05 still defines internet fees.
+- A bill inquiry displays the bill amount, service fee and total. A missing customer name does not prevent a successful inquiry.
+- Simulate card and agent-cash top-ups. Real payment gateway integration is outside Phase 1.
 
 ## 10. Assumptions and Out of Scope
 
@@ -1017,13 +894,13 @@ Monetary calculations will use exact decimal types.
 
 ### AS-05: Customer Notifications
 
-SMS and email notifications will be simulated or handled through a mock notification provider if real provider credentials are unavailable.
+SMS, push and email notifications will be simulated or handled through a mock notification provider if real provider credentials are unavailable.
 
 Notification failures must not prevent payment processing.
 
 ### AS-06: Agent Operations
 
-Agents will have their own wallets.
+Agents have their own wallets for commissions. Section 9 identifies the proposed funding source for agent-assisted payments.
 
 Agent commissions will be credited only after a payment reaches the Completed state.
 
@@ -1049,7 +926,7 @@ PostgreSQL will be used as the relational database.
 
 The system will follow a modular monolith architecture using NestJS and JavaScript.
 
-## 2.10 Out of Scope
+### Out of Scope
 
 The following features are not required for Phase 1 and will not be implemented as real production integrations.
 
@@ -1097,4 +974,4 @@ Only the fraud and velocity rules explicitly required by the project brief will 
 
 ### OOS-08: Completed Payment Refund Workflow
 
-Implementing refunds for completed payments is excluded until the contradiction between FR-27 and the payment lifecycle is resolved by the team.
+The optional FR-27 request and support review are separate from financial execution. Returning money after approval remains outside the baseline pending TA clarification. Completed is final.

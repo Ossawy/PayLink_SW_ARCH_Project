@@ -47,7 +47,7 @@ Run `docker compose up --build` after changes to the API or Dockerfile. Use Ctrl
 
 ## Run and test locally
 
-Install Node.js 24 LTS, version 24.11.0 or newer within the 24.x line. From the repository root, run these commands. The native API and its HTTP test can run without PostgreSQL.
+Install Node.js 24 LTS, version 24.11.0 or newer within the 24.x line. The HTTP health test runs without PostgreSQL. The API applies migrations before listening, so native startup requires a reachable PostgreSQL database and the [database settings](docs/adr/ADR-003-data-ownership.md#local-setup). Run these commands from the repository root.
 
 ```sh
 npm ci

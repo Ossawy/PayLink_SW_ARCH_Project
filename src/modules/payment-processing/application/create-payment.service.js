@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Dependencies } from '@nestjs/common';
-import { ACCOUNTS_PORT, FRAUD_PORT, WALLET_PORT } from '../../../shared/contracts/ports.js';
+import { ACCOUNTS_PORT, FEES_PORT, FRAUD_PORT, WALLET_PORT } from '../../../shared/contracts/ports.js';
 import { TransactionRunner } from '../../../shared/database/transaction-runner.js';
 import { DomainError, ERROR_KINDS } from '../../../shared/errors/domain-error.js';
 import { InquiryRepository } from '../adapters/inquiry.repository.js';
@@ -8,17 +8,19 @@ import { PaymentRepository } from '../adapters/payment.repository.js';
 import { changePaymentStatus } from './change-payment-status.js';
 
 /** Creates a payment once, checks it and holds the money. The biller is called later, in #46. */
-@Dependencies(ACCOUNTS_PORT, FRAUD_PORT, WALLET_PORT, InquiryRepository, PaymentRepository, TransactionRunner)
+@Dependencies(ACCOUNTS_PORT, FRAUD_PORT, WALLET_PORT, FEES_PORT, InquiryRepository, PaymentRepository, TransactionRunner)
 export class CreatePaymentService {
-  constructor(accounts, fraud, wallet, inquiries, payments, transactions) {
+  constructor(accounts, fraud, wallet, fees, inquiries, payments, transactions) {
     this.accounts = accounts;
     this.fraud = fraud;
     this.wallet = wallet;
+    this.fees = fees;
     this.inquiries = inquiries;
     this.payments = payments;
     this.transactions = transactions;
   }
 
+  /** The customer's wallet always pays. user is that customer, or an agent who pays for them. */
   async create({ user, customerId, inquiryId, idempotencyKey }) {
     if (!idempotencyKey?.trim() || idempotencyKey.length > 255) {
       throw new DomainError(ERROR_KINDS.INVALID, 'IDEMPOTENCY_KEY_REQUIRED', 'Send an Idempotency-Key header of 1 to 255 characters.');
@@ -27,6 +29,9 @@ export class CreatePaymentService {
     if (inquiry?.customerId !== user.id) {
       throw new DomainError(ERROR_KINDS.NOT_FOUND, 'INQUIRY_NOT_FOUND', 'This inquiry does not exist. Please ask for the bill again.');
     }
+
+    // Only saved here. The agent receives it when the payment completes, in #46.
+    const commission = user.role === 'Agent' ? await this.fees.commissionFor(inquiry.serviceFee) : null;
 
     // Everything below is saved together, or not at all.
     return this.transactions.run(async (tx) => {
@@ -40,6 +45,7 @@ export class CreatePaymentService {
       const payment = await this.payments.create(tx, {
         reference: `PL-${randomBytes(8).toString('hex').toUpperCase()}`,
         customerId, initiatedById: user.id, payerWalletId: account.walletId, inquiryId, idempotencyKey, requestFingerprint,
+        agentId: commission && user.id, commissionAmount: commission?.amount, commissionPolicyVersion: commission?.policyVersion,
       });
       const { reference } = payment ?? await this.#findRepeated(tx, user.id, idempotencyKey, requestFingerprint);
       if (payment) {

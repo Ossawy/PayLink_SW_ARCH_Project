@@ -138,6 +138,28 @@ test("nobody can pay another person's inquiry", async () => {
   expect((await pay()).body.code).toBe('INQUIRY_NOT_FOUND');
 });
 
+test('an agent pays from the customer\'s wallet, and the commission is only saved', async () => {
+  user = { id: agentId, role: 'Agent' };
+  inquiries.owner = agentId;
+  const response = await pay({ customerId }, 'key-1', '/agent/payments');
+
+  expect(response.body).toMatchObject({ status: 'FundsHeld', customerId, agentId, payerWalletId: 'wallet-1' });
+  expect(payments.rows[0].commissionAmount.toString()).toBe('1.00');
+  expect(wallet.commission.toString()).toBe('0.00');
+});
+
+test('an agent cannot pay for an unknown customer or for another agent', async () => {
+  user = { id: agentId, role: 'Agent' };
+  inquiries.owner = agentId;
+
+  expect((await pay({ customerId: inquiryId }, 'key-1', '/agent/payments')).body.code).toBe('CUSTOMER_NOT_FOUND');
+  expect((await pay({ customerId: agentId }, 'key-1', '/agent/payments')).body.code).toBe('CUSTOMER_NOT_FOUND');
+});
+
+test('only an agent can use the agent endpoint', async () => {
+  expect((await pay({ customerId }, 'key-1', '/agent/payments')).status).toBe(403);
+});
+
 test.each([[undefined, 401], [{ id: agentId, role: 'Agent' }, 403]])('%j cannot use the customer endpoint', async (other, status) => {
   user = other;
 

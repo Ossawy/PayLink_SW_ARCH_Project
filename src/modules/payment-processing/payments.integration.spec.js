@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
 import pg from 'pg';
 import { seedDevelopmentData } from '../../../scripts/seed.js';
-import { FakeAccountsPort, FakeFraudPort, FakeWalletPort } from '../../shared/contracts/fakes.js';
+import { FakeAccountsPort, FakeFeesPort, FakeFraudPort, FakeWalletPort } from '../../shared/contracts/fakes.js';
 import { runMigrations } from '../../shared/database/migrate.js';
 import { TransactionRunner } from '../../shared/database/transaction-runner.js';
 import { Money } from '../../shared/money/money.js';
@@ -178,9 +178,11 @@ integration('payments in PostgreSQL', () => {
         return fraud.result;
       };
       const accounts = new FakeAccountsPort([{ id: inquiry.customer_id, walletId: inquiry.wallet_id }]);
-      const service = new CreatePaymentService(accounts, fraud, wallet, new InquiryRepository(), payments, transactions);
-      pay = (idempotencyKey, inquiryId = inquiry.id) => service.create({
-        user: { id: inquiry.customer_id }, customerId: inquiry.customer_id, inquiryId, idempotencyKey,
+      const service = new CreatePaymentService(
+        accounts, fraud, wallet, new FakeFeesPort(), new InquiryRepository(), payments, transactions,
+      );
+      pay = (idempotencyKey, inquiryId = inquiry.id, user = { id: inquiry.customer_id, role: 'Customer' }) => service.create({
+        user, customerId: inquiry.customer_id, inquiryId, idempotencyKey,
       });
     });
 
@@ -188,14 +190,14 @@ integration('payments in PostgreSQL', () => {
       const { rows } = await pool.query('SELECT id FROM payments WHERE idempotency_key = $1', [key]);
       return rows.length;
     };
-    const newInquiry = async () => {
+    const newInquiry = async (ownerId = inquiry.customer_id) => {
       const { rows: [{ id }] } = await pool.query(`
         INSERT INTO bill_inquiries (customer_id, service_id, fee_rule_id, fee_rule_version, account_reference,
           account_inputs, bill_amount, quoted_fee, total_amount)
-        SELECT customer_id, service_id, fee_rule_id, fee_rule_version, account_reference,
+        SELECT $2, service_id, fee_rule_id, fee_rule_version, account_reference,
           account_inputs, bill_amount, quoted_fee, total_amount
         FROM bill_inquiries WHERE id = $1 RETURNING id
-      `, [inquiry.id]);
+      `, [inquiry.id, ownerId]);
       return id;
     };
 
@@ -218,6 +220,17 @@ integration('payments in PostgreSQL', () => {
       expect([rejected.status, held.status]).toEqual(['Rejected', 'FundsHeld']);
       await expect(pay('bill-3')).rejects.toMatchObject({ code: 'BILL_ALREADY_SUBMITTED' });
       expect(await countPayments('bill-3')).toBe(0);
+    });
+
+    test('an agent payment saves the customer, the agent and the commission', async () => {
+      const { rows: [agent] } = await pool.query("SELECT id, role FROM users WHERE role = 'Agent'");
+      const payment = await pay('agent', await newInquiry(agent.id), agent);
+
+      expect(payment).toMatchObject({ customerId: inquiry.customer_id, agentId: agent.id, status: 'FundsHeld' });
+      const { rows: [saved] } = await pool.query(
+        'SELECT initiated_by_id, payer_wallet_id, commission_amount FROM payments WHERE reference = $1', [payment.reference],
+      );
+      expect(saved).toEqual({ initiated_by_id: agent.id, payer_wallet_id: inquiry.wallet_id, commission_amount: '1.00' });
     });
 
     test('a refusal is saved with its reason and history', async () => {

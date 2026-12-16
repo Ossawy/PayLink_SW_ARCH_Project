@@ -4,6 +4,8 @@
 !babel.config.json
 !src/
 !src/**
+!migrations/
+!migrations/*.sql
 src/**/*.spec.js
 **/.env
 **/.env.*

@@ -1,6 +1,6 @@
 # PayLink
 
-PayLink is a university project for paying electricity, water, mobile, and internet bills from a digital wallet. Phase 1 provides a runnable API skeleton with `GET /health` and a PostgreSQL service for local development. Wallets, bill payments, biller integrations, and database access are Phase 2 work.
+PayLink is a university project for paying bills from a digital wallet. The H1 foundation includes `GET /health`, exact decimal money, PostgreSQL transactions, startup migrations and [development seeds](docs/adr/ADR-003-data-ownership.md#local-setup). Customer wallet operations, bill payments and biller integrations are still planned.
 
 The backend uses NestJS 12, JavaScript, Node.js 24 LTS, and npm. PostgreSQL 17 runs through Docker Compose. GitHub Actions runs the CI checks. The team will develop the backend as a modular monolith with hexagonal boundaries.
 
@@ -47,7 +47,7 @@ Run `docker compose up --build` after changes to the API or Dockerfile. Use Ctrl
 
 ## Run and test locally
 
-Install Node.js 24 LTS, version 24.11.0 or newer within the 24.x line. From the repository root, run these commands. The native API and its HTTP test can run without PostgreSQL.
+Install Node.js 24 LTS, version 24.11.0 or newer within the 24.x line. The HTTP health test runs without PostgreSQL. The API applies migrations before listening, so native startup requires a reachable PostgreSQL database and the [database settings](docs/adr/ADR-003-data-ownership.md#local-setup). Run these commands from the repository root.
 
 ```sh
 npm ci
@@ -63,7 +63,7 @@ npm start
 
 `main` is the default branch. Track work in GitHub issues, branch from `main`, and open a pull request back into `main`. The active **Protect main** ruleset requires one approving review and successful **Node checks** and **Compose smoke test** results. Ask a teammate to review the PR and resolve all review conversations before merging.
 
-On GitHub-hosted runners, the **CI** workflow runs on all branch and tag pushes, including `phase-1`, and on pull requests into `main`. **Node checks** installs from the npm lockfile, lints, builds, and runs Jest. **Compose smoke test** starts both services from a clean checkout, waits for them to become healthy, and checks `/health`. It repeats the check after an explicit rebuild. See the **Checks** tab on the pull request or the repository's **Actions** tab for hosted results.
+The **CI** workflow runs on pushes and pull requests into `main`. **Node checks** installs from the lockfile, lints, builds and runs Jest against a fresh PostgreSQL 17 service. It reports line coverage for Money and module domain code and requires more than 70%. A local run skips database tests unless `PAYLINK_H1_TEST_DATABASE_URL` points to an empty disposable database. **Compose smoke test** checks `/health` on startup and after rebuilding the image. See the PR checks for hosted results.
 
 Confirm that the instructor and TAs have repository access. After the Phase 1 pull requests are reviewed and merged, place `phase-1` on the exact submission commit, push the tag, and check that both jobs are green under **Actions**.
 

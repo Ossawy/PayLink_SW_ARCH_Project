@@ -13,18 +13,6 @@ jobs:
     name: Node checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    services:
-      postgres:
-        image: postgres:17-bookworm
-        env:
-          POSTGRES_DB: paylink_test
-          POSTGRES_USER: paylink
-          POSTGRES_PASSWORD: ci-only
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U paylink -d paylink_test"
-          --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -37,9 +25,23 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - name: Run tests and report domain coverage
-        env:
-          PAYLINK_H1_TEST_DATABASE_URL: postgresql://paylink:ci-only@127.0.0.1:5432/paylink_test
-        run: npm test -- --coverage
+        shell: bash
+        run: |
+          POSTGRES_PASSWORD=$(openssl rand -hex 32)
+          export POSTGRES_PASSWORD
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          db=$(docker run --detach --rm --publish 127.0.0.1::5432 \
+            --env POSTGRES_USER=paylink --env POSTGRES_DB=paylink_test \
+            --env POSTGRES_PASSWORD postgres:17-bookworm)
+          trap 'docker stop "$db" >/dev/null' EXIT
+          port=$(docker port "$db" 5432/tcp | cut -d: -f2)
+          for attempt in {1..30}; do
+            if docker exec "$db" pg_isready -q -h 127.0.0.1 -U paylink -d paylink_test; then break; fi
+            if [ "$attempt" -eq 30 ]; then echo "PostgreSQL did not start"; exit 1; fi
+            sleep 1
+          done
+          export PAYLINK_H1_TEST_DATABASE_URL="postgresql://paylink@127.0.0.1:$port/paylink_test"
+          PGPASSWORD="$POSTGRES_PASSWORD" npm test -- --coverage
 
   compose:
     name: Compose smoke test

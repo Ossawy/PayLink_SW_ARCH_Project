@@ -3,6 +3,8 @@ import pg from 'pg';
 import { seedDevelopmentData } from '../../../scripts/seed.js';
 import { runMigrations } from '../../shared/database/migrate.js';
 import { TransactionRunner } from '../../shared/database/transaction-runner.js';
+import { Money } from '../../shared/money/money.js';
+import { InquiryRepository } from './adapters/inquiry.repository.js';
 import { PaymentRepository } from './adapters/payment.repository.js';
 import { changePaymentStatus } from './application/change-payment-status.js';
 import { PaymentQueryService } from './application/payment-query.service.js';
@@ -48,15 +50,18 @@ integration('payments in PostgreSQL', () => {
     await runMigrations(pool);
     await seedDevelopmentData(pool, 'fixture-password-hash');
     const { rows: [saved] } = await pool.query(`
-      INSERT INTO bill_inquiries (customer_id, service_id, fee_rule_id, fee_rule_version, account_reference,
-        account_inputs, bill_amount, quoted_fee, total_amount)
-      SELECT users.id, services.id, fee_rules.id, fee_rules.version, 'meter-1', '{}', 350.00, 2.50, 352.50
-      FROM users, biller_services AS services JOIN fee_rules USING (category_id)
+      SELECT users.id AS customer_id, wallets.id AS wallet_id, services.id AS service_id, services.biller_id,
+        fee_rules.id AS fee_rule_id, fee_rules.version AS fee_rule_version
+      FROM users JOIN wallets ON wallets.owner_id = users.id,
+        biller_services AS services JOIN fee_rules USING (category_id)
       WHERE users.identifier = 'demo-customer@example.test' AND services.name = 'Electricity'
-      RETURNING id, customer_id, service_id,
-        (SELECT id FROM wallets WHERE owner_id = customer_id) AS wallet_id,
-        (SELECT biller_id FROM biller_services WHERE id = service_id) AS biller_id
     `);
+    saved.id = await transactions.run((tx) => new InquiryRepository().save(tx, {
+      customerId: saved.customer_id, serviceId: saved.service_id, accountReference: 'meter-1',
+      accountInputs: { meterNumber: 'meter-1' }, feeRuleId: saved.fee_rule_id, feeRuleVersion: saved.fee_rule_version,
+      promotionId: null, customerName: 'Mona Ahmed',
+      billAmount: new Money('350.00'), serviceFee: new Money('2.50'), totalAmount: new Money('352.50'),
+    }));
     inquiry = saved;
   }, 30_000);
 
@@ -96,6 +101,15 @@ integration('payments in PostgreSQL', () => {
     );
     expect(saved).toEqual({
       status: 'Refunded', failure_reason_code: 'BILL_ALREADY_PAID', failure_message: 'This bill is already paid.',
+    });
+  });
+
+  test('saves the quote exactly as the customer saw it', async () => {
+    const { rows: [quote] } = await pool.query('SELECT * FROM bill_inquiries WHERE id = $1', [inquiry.id]);
+
+    expect(quote).toMatchObject({
+      bill_amount: '350.00', quoted_fee: '2.50', total_amount: '352.50', customer_name: 'Mona Ahmed',
+      account_inputs: { meterNumber: 'meter-1' }, biller_inquiry_reference: null,
     });
   });
 

@@ -315,8 +315,10 @@ integration('H1 database foundation', () => {
     });
     await expect(transactions.run((tx) => wallets.capture(tx, hold))).resolves.toEqual(capture);
     expect(await wallets.overview(payment.customer_id)).toMatchObject({ available: '0.00', held: '0.00' });
-    const credited = await transactions.run((tx) => wallets.creditCommission(tx, commission));
-    await expect(transactions.run((tx) => wallets.creditCommission(tx, commission))).resolves.toEqual(credited);
+    const credit = () => transactions.run((tx) => wallets.creditCommission(tx, commission));
+    const [credited, replay] = await Promise.all([credit(), credit()]);
+    expect(replay).toEqual(credited);
+    await expect(credit()).resolves.toEqual(credited);
     expect(await wallets.overview(agent.id)).toMatchObject({ available: '1.00', held: '0.00' });
   });
 });

@@ -78,6 +78,28 @@ async function createPaymentFixture(pool, fixture = 'payment-fixture', owner = '
   return { payment, insertPayment };
 }
 
+async function createFundedPaymentFixture(pool, fixture) {
+  const owner = `${fixture}@example.test`;
+  const { rows: [customer] } = await pool.query(`
+    INSERT INTO users (identifier, password_hash, role, verification_level)
+    VALUES ($1, 'fixture-hash', 'Customer', 'Basic') RETURNING id
+  `, [owner]);
+  await pool.query('INSERT INTO wallets (owner_id) VALUES ($1)', [customer.id]);
+  const paymentFixture = await createPaymentFixture(pool, fixture, owner);
+  const walletId = paymentFixture.payment.payer_wallet_id;
+  const reference = `${fixture}-funding`;
+  const { rows: [deposit] } = await pool.query(`
+    INSERT INTO wallet_topups (wallet_id, reference, amount, method, status)
+    VALUES ($1, $2, 102.50, 'SimulatedCard', 'Confirmed') RETURNING id
+  `, [walletId, reference]);
+  await pool.query(`
+    INSERT INTO ledger_entries (wallet_id, wallet_topup_id, operation_key, movement_type, amount,
+      available_delta, held_delta, transaction_reference)
+    VALUES ($1, $2, $3, 'WalletTopUp', 102.50, 102.50, 0, $3)
+  `, [walletId, deposit.id, reference]);
+  return paymentFixture;
+}
+
 integration('H1 database foundation', () => {
   let pool;
   let initialNames;
@@ -233,21 +255,7 @@ integration('H1 database foundation', () => {
   });
 
   test('serializes competing holds and releases a failed payment exactly once', async () => {
-    const { rows: [customer] } = await pool.query(`
-      INSERT INTO users (identifier, password_hash, role, verification_level)
-      VALUES ('wallet-race@example.test', 'fixture-hash', 'Customer', 'Basic') RETURNING id, identifier
-    `);
-    await pool.query('INSERT INTO wallets (owner_id) VALUES ($1)', [customer.id]);
-    const { payment, insertPayment } = await createPaymentFixture(pool, 'wallet-race', customer.identifier);
-    const { rows: [deposit] } = await pool.query(`
-      INSERT INTO wallet_topups (wallet_id, reference, amount, method, status)
-      VALUES ($1, 'race-funding', 102.50, 'SimulatedCard', 'Confirmed') RETURNING id
-    `, [payment.payer_wallet_id]);
-    await pool.query(`
-      INSERT INTO ledger_entries (wallet_id, wallet_topup_id, operation_key, movement_type, amount,
-        available_delta, held_delta, transaction_reference)
-      VALUES ($1, $2, 'race-funding', 'WalletTopUp', 102.50, 102.50, 0, 'race-funding')
-    `, [payment.payer_wallet_id, deposit.id]);
+    const { payment, insertPayment } = await createFundedPaymentFixture(pool, 'wallet-race');
 
     const competing = await Promise.all(Array.from({ length: 9 }, async (_, index) => {
       const reference = `wallet-race-${index}`;
@@ -278,7 +286,37 @@ integration('H1 database foundation', () => {
     expect(capture).toMatchObject({ status: 'rejected', reason: { code: 'HOLD_NOT_ACTIVE' } });
     await expect(transactions.run((tx) => wallets.release(tx, winner))).resolves.toEqual(release.value);
     expect(await wallets.overview(payment.customer_id)).toMatchObject({ available: '102.50', held: '0.00' });
-    const { rowCount } = await pool.query("SELECT id FROM audit_logs WHERE entity_type = 'LedgerEntry'");
+    const { rowCount } = await pool.query(`
+      SELECT id FROM audit_logs WHERE entity_type = 'LedgerEntry' AND details->>'walletId' = $1
+    `, [payment.payer_wallet_id]);
     expect(rowCount).toBe(2);
+  });
+
+  test('captures a completed hold and credits the named agent once', async () => {
+    const { payment } = await createFundedPaymentFixture(pool, 'commission-payment');
+    const { rows: [agent] } = await pool.query(`
+      SELECT users.id, wallets.id AS "walletId" FROM users JOIN wallets ON wallets.owner_id = users.id
+      WHERE users.identifier = 'demo-agent@example.test'
+    `);
+    const transactions = new TransactionRunner(pool);
+    const wallets = new WalletService(pool, new AuditService(pool));
+    const hold = { paymentId: payment.id, walletId: payment.payer_wallet_id, amount: new Money('102.50'), reason: 'Confirmed bill' };
+    const commission = { ...hold, walletId: agent.walletId, amount: new Money('1.00'), reason: 'Agent commission' };
+    await transactions.run((tx) => wallets.hold(tx, hold));
+    await expect(transactions.run((tx) => wallets.creditCommission(tx, commission)))
+      .rejects.toMatchObject({ code: 'COMMISSION_MISMATCH' });
+    const capture = await transactions.run(async (tx) => {
+      await tx.query(`
+        UPDATE payments SET status = 'Completed', completed_at = now(), agent_id = $2,
+          commission_amount = 1.00, commission_policy_version = 'test'
+        WHERE id = $1
+      `, [payment.id, agent.id]);
+      return wallets.capture(tx, hold);
+    });
+    await expect(transactions.run((tx) => wallets.capture(tx, hold))).resolves.toEqual(capture);
+    expect(await wallets.overview(payment.customer_id)).toMatchObject({ available: '0.00', held: '0.00' });
+    const credited = await transactions.run((tx) => wallets.creditCommission(tx, commission));
+    await expect(transactions.run((tx) => wallets.creditCommission(tx, commission))).resolves.toEqual(credited);
+    expect(await wallets.overview(agent.id)).toMatchObject({ available: '1.00', held: '0.00' });
   });
 });

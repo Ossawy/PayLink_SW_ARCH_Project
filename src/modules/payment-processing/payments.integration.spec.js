@@ -1,0 +1,149 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
+import pg from 'pg';
+import { seedDevelopmentData } from '../../../scripts/seed.js';
+import { runMigrations } from '../../shared/database/migrate.js';
+import { TransactionRunner } from '../../shared/database/transaction-runner.js';
+import { PaymentRepository } from './adapters/payment.repository.js';
+import { changePaymentStatus } from './application/change-payment-status.js';
+import { PaymentQueryService } from './application/payment-query.service.js';
+
+// Uses the PostgreSQL server from CI, but creates its own database there.
+const serverUrl = process.env.PAYLINK_H1_TEST_DATABASE_URL;
+const integration = serverUrl ? describe : describe.skip;
+const DATABASE = 'paylink_payments_test';
+
+async function onServer(sql) {
+  const client = new pg.Client({ connectionString: serverUrl });
+  await client.connect();
+  try {
+    await client.query(sql);
+  } finally {
+    await client.end();
+  }
+}
+
+integration('payments in PostgreSQL', () => {
+  const payments = new PaymentRepository();
+  let pool;
+  let transactions;
+  let inquiry;
+  let count = 0;
+  let reference;
+
+  const change = (action, details) => transactions.run((tx) => (
+    changePaymentStatus(payments, tx, reference, action, { reason: action, ...details })
+  ));
+  const history = async () => {
+    const { id } = await payments.findByReference(pool, reference);
+    return payments.history(pool, id);
+  };
+
+  beforeAll(async () => {
+    await onServer(`DROP DATABASE IF EXISTS ${DATABASE}`);
+    await onServer(`CREATE DATABASE ${DATABASE}`);
+    const url = new URL(serverUrl);
+    url.pathname = DATABASE;
+    pool = new pg.Pool({ connectionString: url.href });
+    transactions = new TransactionRunner(pool);
+    await runMigrations(pool);
+    await seedDevelopmentData(pool, 'fixture-password-hash');
+    const { rows: [saved] } = await pool.query(`
+      INSERT INTO bill_inquiries (customer_id, service_id, fee_rule_id, fee_rule_version, account_reference,
+        account_inputs, bill_amount, quoted_fee, total_amount)
+      SELECT users.id, services.id, fee_rules.id, fee_rules.version, 'meter-1', '{}', 350.00, 2.50, 352.50
+      FROM users, biller_services AS services JOIN fee_rules USING (category_id)
+      WHERE users.identifier = 'demo-customer@example.test' AND services.name = 'Electricity'
+      RETURNING id, customer_id, service_id,
+        (SELECT id FROM wallets WHERE owner_id = customer_id) AS wallet_id,
+        (SELECT biller_id FROM biller_services WHERE id = service_id) AS biller_id
+    `);
+    inquiry = saved;
+  }, 30_000);
+
+  afterAll(async () => {
+    await pool?.end();
+    await onServer(`DROP DATABASE IF EXISTS ${DATABASE}`);
+  });
+
+  beforeEach(async () => {
+    count += 1;
+    reference = `PL-TEST-${count}`;
+    await transactions.run((tx) => payments.create(tx, {
+      reference, initiatedById: inquiry.customer_id, payerWalletId: inquiry.wallet_id, inquiryId: inquiry.id,
+      idempotencyKey: reference, requestFingerprint: 'test',
+    }));
+  });
+
+  test('saves one history row for each change, in order', async () => {
+    await change('holdFunds');
+    await change('sendToBiller');
+    await change('fail', {
+      reasonCode: 'BILL_ALREADY_PAID', customerMessage: 'This bill is already paid.', providerErrorCode: 'E-17',
+    });
+    await change('refund');
+
+    const rows = await history();
+    expect(rows.map((row) => [row.previousState, row.newState])).toEqual([
+      [null, 'Initiated'], ['Initiated', 'FundsHeld'], ['FundsHeld', 'SentToBiller'],
+      ['SentToBiller', 'Failed'], ['Failed', 'Refunded'],
+    ]);
+    expect(rows[3]).toMatchObject({
+      reason: 'fail', reasonCode: 'BILL_ALREADY_PAID', customerMessage: 'This bill is already paid.',
+      providerErrorCode: 'E-17', createdAt: expect.any(Date),
+    });
+    const { rows: [saved] } = await pool.query(
+      'SELECT status, failure_reason_code, failure_message FROM payments WHERE reference = $1', [reference],
+    );
+    expect(saved).toEqual({
+      status: 'Refunded', failure_reason_code: 'BILL_ALREADY_PAID', failure_message: 'This bill is already paid.',
+    });
+  });
+
+  test('a forbidden change or an unknown reference saves nothing', async () => {
+    await expect(change('complete')).rejects.toMatchObject({ code: 'INVALID_PAYMENT_TRANSITION' });
+    expect(await history()).toHaveLength(1);
+
+    reference = 'PL-MISSING';
+    await expect(change('holdFunds')).rejects.toMatchObject({ code: 'PAYMENT_NOT_FOUND' });
+  });
+
+  test('a rollback removes the status and its history row together', async () => {
+    await expect(transactions.run(async (tx) => {
+      await changePaymentStatus(payments, tx, reference, 'holdFunds', { reason: 'hold' });
+      throw new Error('wallet failed');
+    })).rejects.toThrow('wallet failed');
+
+    expect(await payments.findByReference(pool, reference)).toMatchObject({ status: 'Initiated' });
+    expect(await history()).toHaveLength(1);
+  });
+
+  test('two results at the same moment: the first wins, and the second is refused', async () => {
+    await change('holdFunds');
+    await change('sendToBiller');
+
+    const results = await Promise.allSettled([change('complete'), change('fail')]);
+
+    expect(results.map(({ status }) => status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(results.find(({ status }) => status === 'rejected').reason).toMatchObject({ code: 'INVALID_PAYMENT_TRANSITION' });
+    expect(await history()).toHaveLength(4);
+  });
+
+  test('PaymentQueryPort finds payments by reference and by Cairo day', async () => {
+    const queries = new PaymentQueryService(transactions, payments);
+    await change('holdFunds');
+    await change('sendToBiller');
+    await change('complete', { billerReference: 'EC-1' });
+    // 22:30 UTC in December is 00:30 of the next day in Cairo.
+    await pool.query("UPDATE payments SET created_at = '2026-12-10T22:30:00Z' WHERE reference = $1", [reference]);
+
+    const found = await queries.getByReference(reference);
+    expect(found).toMatchObject({
+      reference, customerId: inquiry.customer_id, billerId: inquiry.biller_id, status: 'Completed',
+      billerReference: 'EC-1', completedAt: expect.any(Date),
+    });
+    expect(found.billAmount.toString()).toBe('350.00');
+    expect(await queries.getByReference('PL-MISSING')).toBeNull();
+    expect(await queries.findForReconciliation(inquiry.biller_id, '2026-12-11')).toEqual([found]);
+    expect(await queries.findForReconciliation(inquiry.biller_id, '2026-12-10')).toEqual([]);
+  });
+});

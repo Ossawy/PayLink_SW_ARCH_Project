@@ -1,6 +1,6 @@
 # PayLink — Software Architecture final report
 
-**Working draft · 16 December 2026**
+**Working draft · 17 December 2026**
 
 **Team** Hamza, Beshoy and Ahmed Ali
 
@@ -21,7 +21,7 @@ The payment flow starts with an inquiry and a quote. An example electricity bill
 
 The shared database keeps related writes atomic while assigning each table a sole writing module. Separate databases could isolate deployment and credentials, but would add cross-system coordination and recovery. Outbox records give asynchronous work a durable reference to the transaction that created it. The schema verifies that a payment-linked event refers to a notification, retry or callback belonging to the same payment. [ADR-003](../adr/ADR-003-data-ownership.md) · [H1 foundation](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/143)
 
-**Pending** Add the final runtime diagram and ADR-001. Summarize ADR-002’s comparison of in-process events, a broker and separate services. Identify the broker and worker paths for Notifications and Reconciliation and attach evidence of the deployed behavior. [Architecture review #134](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/134) · [Broker integration #72](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/72)
+ADR-001 is in review with the Factory note. **Pending** Add the accepted ADR-001 and final runtime diagram. Summarize ADR-002’s comparison of in-process events, a broker and separate services. Identify the broker and worker paths for Notifications and Reconciliation and attach evidence of the deployed behavior. [ADR-001 draft](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/147) · [Architecture review #134](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/134) · [Broker integration #72](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/72)
 
 ## 2. Pattern catalogue
 
@@ -50,7 +50,15 @@ The v2 change requires renamed fields, conversion between EGP and piastres, and 
 
 ## 5. Verification and results
 
-H1 passed a clean install, lint, build, Compose startup and a 32-test run against PostgreSQL 17. Money recorded 100% line coverage when it was the only domain code measured. H2 passed 19 focused tests during its initial review. H3’s focused verification exercised competing holds, capture or release and repeat deposits or commission credits. H5 and H6 preserve their failing-test, passing implementation and refactor commits. The final domain-wide coverage, test count and third complete TDD example remain **pending**. These runs cover overlapping work, so their counts cannot be summed. [H1 CI](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/49803215132) · [H2 review](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/145) · [H3 deposits](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/157) · [Coverage and TDD #79](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/79)
+H1 passed a clean install, lint, build, Compose startup and a 32-test run against PostgreSQL 17. H2 passed 19 focused tests during its initial review and is now merged. On H7 commit `120faca`, CI passed 240 tests across 22 suites and reported 100% line coverage for the files selected by Jest, which include shared Money and module `domain/` files. These are interim measurements. The final integrated test count, coverage scope and coverage percentage remain **pending**. [H1 CI](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/49803215132) · [H2 review](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/145) · [H7 Node checks](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/49873300250/job/153689045856)
+
+| Feature | Test first | Implementation | Refactor |
+| --- | --- | --- | --- |
+| Payment lifecycle (merged) | [Specify the nine transitions](https://github.com/Ossawy/PayLink_SW_ARCH_Project/commit/b47344f6a9e35552f9a316d37bca56497f77d465) | [Enforce transitions with conditions](https://github.com/Ossawy/PayLink_SW_ARCH_Project/commit/4fba42118dc79941fb49c385a1f5cec6830ffe71) | [Extract classes for each state](https://github.com/Ossawy/PayLink_SW_ARCH_Project/commit/b5ae9e487bb246b74c9c62565992894b324d9663) |
+| Fee rules (H5 draft) | [Specify fee and commission behavior](https://github.com/Ossawy/PayLink_SW_ARCH_Project/commit/9a09e76d2662c2da6d8bb42faa84b1f904efe0eb) | [Calculate exact fees and commissions](https://github.com/Ossawy/PayLink_SW_ARCH_Project/commit/22d195a7501c1d69c05ff728f33222e4ebd85b8d) | [Extract fee strategies](https://github.com/Ossawy/PayLink_SW_ARCH_Project/commit/81efc9301110ff24b30cef51679dca811187fc8b) |
+| Fraud checks (H6 draft) | [Specify limit and velocity refusals](https://github.com/Ossawy/PayLink_SW_ARCH_Project/commit/0604c9147fc7cdfd781d7aa81e49a60a9a1c872d) | [Implement payment limit decisions](https://github.com/Ossawy/PayLink_SW_ARCH_Project/commit/9aedd4179ca939b6d2aa2136b819c0af53351e92) | [Chain rules and add versioned limit administration](https://github.com/Ossawy/PayLink_SW_ARCH_Project/commit/e95ffa204883e1587ab65bee81bada9e2f801f1d) |
+
+**Pending** Capture the first failing run for each graded example and confirm the histories are in the final revision. Notification retries are also pending as a named example in the CI roadmap. [Coverage and TDD #79](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/79)
 
 | Case | Evidence at draft time |
 | --- | --- |
@@ -72,11 +80,13 @@ H1 passed a clean install, lint, build, Compose startup and a 32-test run agains
 | Resilience | The ElectroCo timeout scenario is covered. Payments continuing through a different biller during an outage are **pending**. |
 | Modifiability | The HC-08 inquiry and payment passed with adapter and catalog additions. ElectroCo v2 diff evidence is **pending**. |
 | Auditability | All three ledger movements in HC-04 had matching audit entries. The system-wide percentage is **pending**. |
-| Testability | CI enforces domain line coverage above 70%. The final measured percentage is **pending**. |
+| Testability | H7 reported 100% line coverage for shared Money and module `domain/` files selected by Jest. The integrated coverage result is **pending**. |
 
 ## 6. Pipeline and deployment
 
 GitHub Actions installs from the lockfile, lints the project, builds the API and runs Jest with disposable PostgreSQL. The Compose job builds and starts the API and database, checks health and repeats the health check after a rebuild. This demonstrates repeatable startup for the components included in that run. **Pending** Attach the full-stack local deployment, image revision, final health check and an exercised rollback procedure. [Workflow](../../.github/workflows/ci.yml) · [Deployment and rollback #108](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/108)
+
+The `main` run at `e541311` failed before tests and Compose startup could complete because both jobs failed to pull PostgreSQL from Docker Hub. A registry change is in review. [Failed main run](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/49899260465) · [Registry fix PR](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/163)
 
 | Deployment option | Cost, scaling and operational trade-off |
 | --- | --- |
@@ -94,4 +104,4 @@ The Money implementation helped establish a shared decimal contract early and su
 
 ## 8. Release and evidence
 
-H1 is merged. H2 through H7 have separate PRs. The report uses their results as interim evidence. H7 still needs an integrated benchmark and final evidence from the rest of the team. **Pending** Verify two-command startup from a clean clone, complete the grading checklist and attach the final tag, CI links and measured outcomes for the submitted revision. [Grading checklist](../grading-checklist.md) · [Eight-minute demo script](../demo.md) · [H8 tracking issue](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/132)
+H1 and H2 are merged. H3 through H7 remain in draft PRs, starting with the wallet ledger and holds PR against `main`. H7 still needs an integrated benchmark. **Pending** Verify two-command startup from a clean clone, complete the grading checklist and attach the final tag, CI links and measured outcomes for the submitted revision. [Wallet PR](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/156) · [Grading checklist](../grading-checklist.md) · [Eight-minute demo script](../demo.md) · [H8 tracking issue](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/132)

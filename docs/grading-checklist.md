@@ -6,7 +6,7 @@ Working checklist for [H8, issue #132](https://github.com/Ossawy/PayLink_SW_ARCH
 
 | Grading item | Status | Evidence or remaining check |
 | --- | --- | --- |
-| Two-command setup on a clean machine | Pending | Verify the [README](../README.md) commands on a clean clone and update its Phase 2 status. [#108](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/108) |
+| Two-command setup on a clean machine | Pending | The [README](../README.md) describes the current setup. Publish the full-stack two-command instructions for #132, then have #108 follow them from an empty directory and pay a bill through each biller. [#79](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/79) · [#108](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/108) |
 | API, worker, PostgreSQL, RabbitMQ and three mocks healthy | Interim | API and PostgreSQL passed startup and rebuild. Verify all seven containers, each runnable image and payments through all three billers. [H1 CI](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/49803215132) · [#79](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/79) |
 | At least six modules with public interfaces and tests | Interim | Verify final runtime providers and tests for each module. [Module map](../src/modules/README.md) · [Shared contracts](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/144) |
 | At least ten tables and tracked migrations | Verified on merged H1 | H1 has 23 baseline tables and versioned migrations. [H1 PR](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/143) · [ADR-003](adr/ADR-003-data-ownership.md) |
@@ -14,7 +14,7 @@ Working checklist for [H8, issue #132](https://github.com/Ossawy/PayLink_SW_ARCH
 | ElectroCo v2 and isolated changes | Pending | Link v1/v2 diff, changed files, signing and amount-conversion tests. Verify the other billers on the same revision. [#101](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/101) |
 | Business values come from configuration | Interim | Fees and limits are seeded and versioned. Verify every §4.7 value, including timeout and retry settings. [Seed](../scripts/seed.js) · [H5](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/158) · [H6](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/159) |
 | Simple client | Interim | H7 adds a CLI. Rehearse payment and status lookup with the integrated API. [H7](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/161) |
-| Push pipeline lints, builds, tests, reports coverage and builds images | Interim | Node and Compose passed on H7. Verify the final pipeline covers the whole stack. [Workflow](../.github/workflows/ci.yml) · [H7 CI](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/49873300250) |
+| Push pipeline lints, builds, tests, reports coverage and builds images | Interim | Node and Compose passed on H7. Main at `e541311` failed to pull PostgreSQL. Verify the registry fix and the final pipeline for the whole stack. [H7 CI](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/49873300250) · [Main CI](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/49899260465) · [Registry fix](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/163) |
 | Main deploys locally, checks health and supports rollback | Pending | Link the successful deployment and a tested rollback. Confirm the runner is online for the demo and grading. [#108](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/108) |
 | All eight hard cases | Interim | [HC-01 and HC-02](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/154) and [HC-04 and HC-08](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/161) have evidence. HC-03 AquaCo refusal and SMS, HC-05 SMS outage, HC-06 duplicate callback and HC-07 settlement discrepancy still need integrated results. |
 | Correctness | Interim | HC-01 covers duplicate requests. HC-04 showed one capture and no negative balance. Repeat against the final stack. |
@@ -22,8 +22,8 @@ Working checklist for [H8, issue #132](https://github.com/Ossawy/PayLink_SW_ARCH
 | Resilience when one biller is down | Pending | HC-02 covers a timeout. Demonstrate another biller completing payments during an outage. [#66](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/66) |
 | Modifiability when adding a biller | Interim | HC-08 passed by adding an adapter and catalog configuration. [H7](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/161) |
 | Audit trail for every money movement | Interim | All three wallet movements in HC-04 had audit entries. Record matching and unmatched counts across the final run. [H7](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/161) |
-| Domain line coverage above 70% | Interim | [CI](../.github/workflows/ci.yml) reports coverage. Record the final percentage and link the exact run. [#79](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/79) |
-| Three complete TDD histories | Interim | [H5](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/158) and [H6](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/159) have test, implementation and refactor commits. Confirm the third three-stage history. [#79](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/79) |
+| Domain line coverage above 70% | Interim | H7 `120faca` reported 240 passing tests and 100% line coverage for the configured Money and module `domain/` files. Verify the final coverage scope and link the final run. [H7 Node checks](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/49873300250/job/153689045856) · [#79](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/79) |
+| Three complete TDD histories | Interim | The [report](report/final-draft.md#5-verification-and-results) links the three-stage commit sequences for Payment State, Fees and Fraud. Verify the failing-test runs and final ancestry. The notification retry history named in #79 remains pending. [#79](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/79) |
 
 ## Functional requirements
 
@@ -31,7 +31,7 @@ Priorities follow [requirements.md](requirements.md). Verify every Must and Shou
 
 | ID | Priority | Status and evidence |
 | --- | --- | --- |
-| FR-1 | Must | Interim · Basic registration and empty wallet in [H2](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/145). |
+| FR-1 | Must | Verified on merged H2 · Basic registration and empty wallet in the [reviewed changes](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/145). |
 | FR-2 | Should | Interim · Verification in [H2](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/145). Verify the higher limit after upgrade. |
 | FR-3 | Must | Interim · Separate balances and history in [H3](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/156). |
 | FR-4 | Must | Interim · Simulated-card and agent cash tests in [H3 deposits](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/157). |
@@ -64,7 +64,7 @@ Priorities follow [requirements.md](requirements.md). Verify every Must and Shou
 
 | Check | Status | Evidence or remaining check |
 | --- | --- | --- |
-| Three ADRs comparing at least two options each | Interim | [ADR-003](adr/ADR-003-data-ownership.md) exists. Attach ADR-001 and ADR-002, including the Notifications and Reconciliation alternatives. [#134](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/134) · [#72](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/72) |
+| Three ADRs comparing at least two options each | Interim | [ADR-003](adr/ADR-003-data-ownership.md) is merged and [ADR-001](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/147) is in review. Attach the accepted ADR-001 and ADR-002, including the Notifications and Reconciliation alternatives. [#134](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/134) · [#72](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/72) |
 | One-page architecture analysis and one-page deployment comparison | Interim | [Report draft](report/final-draft.md) covers both structures. Add final measured results and comparable cost, scaling and risk assumptions for local deployment, a cloud VM and managed containers. |
 | Five complete pattern notes and folder map | Interim | [Draft catalogue](report/final-draft.md#2-pattern-catalogue) and [Command note](patterns/command.md). Add before/after code, prompt, response and critique for each of five patterns. [#134](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/134) |
 | Combined prompt log and AI lessons | Interim | [Phase 2 entries 18–22](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/e2f371e9477d5f597d16d976395c9a5287ccb2ae/docs/prompt-log.md) show three accepted and two fixed. Merge teammate entries in the brief’s format and confirm five new entries and five rejected or corrected suggestions with reasons. |

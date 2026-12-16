@@ -86,7 +86,7 @@ H1 passed a clean install, lint, build, Compose startup and a 32-test run agains
 
 GitHub Actions installs from the lockfile, lints the project, builds the API and runs Jest with disposable PostgreSQL. The Compose job builds and starts the API and database, checks health and repeats the health check after a rebuild. This demonstrates repeatable startup for the components included in that run. **Pending** Attach the full-stack local deployment, image revision, final health check and an exercised rollback procedure. [Workflow](../../.github/workflows/ci.yml) · [Deployment and rollback #108](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/108)
 
-The `main` run at `e541311` failed before tests and Compose startup could complete because both jobs failed to pull PostgreSQL from Docker Hub. A registry change is in review. [Failed main run](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/49899260465) · [Registry fix PR](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/163)
+The `main` run at `e541311` failed while pulling PostgreSQL from Docker Hub. After the switch to Amazon Public ECR, Node checks and the API-and-database Compose smoke test passed on `main` at `35c4539`. Full-stack deployment evidence remains **pending**. [Failed main run](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/49899260465) · [Registry fix PR](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/163) · [Passing main run](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/49934159323)
 
 | Deployment option | Cost, scaling and operational trade-off |
 | --- | --- |

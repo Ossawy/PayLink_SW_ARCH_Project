@@ -9,6 +9,14 @@
 - Record the deployment segment early using a successful run of the local deployment pipeline. Show its revision, deployment step and health check. A Compose smoke test alone does not satisfy this scene.
 - Use demo accounts and redact credentials and access tokens. Keep wallet balances, payment references and status history large enough to read.
 
+## Evidence to capture at rehearsal
+
+| Scene | Keep for the recording | Check before recording |
+| --- | --- | --- |
+| ElectroCo success | Quote, payment reference, status history and wallet before and after | The bill plus the fee equals the quoted total. The available balance decreases by that total exactly once and the payment has no remaining hold. |
+| AquaCo refusal | Starting wallet, failed and refunded history, ending wallet and simulated failure SMS | Link the refusal, released hold and notification to the same payment. The available balance returns to its starting value and the payment has no remaining hold. |
+| Local deployment | Workflow run, deployed revision and health response | Match the deployed revision to the run. Use application and payment clips from the same revision. |
+
 ## Run of show
 
 | Time | Speaker | Show on screen | Say |

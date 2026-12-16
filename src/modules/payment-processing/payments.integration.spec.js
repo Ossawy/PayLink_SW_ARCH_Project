@@ -15,6 +15,7 @@ import { CreatePaymentService } from './application/create-payment.service.js';
 import { PaymentDispatcher } from './application/payment-dispatcher.js';
 import { PaymentOutcomeService } from './application/payment-outcome.service.js';
 import { PaymentQueryService } from './application/payment-query.service.js';
+import { PaymentJobs } from './application/payment-jobs.js';
 
 // Uses the PostgreSQL server from CI, but creates its own database there.
 const serverUrl = process.env.PAYLINK_H1_TEST_DATABASE_URL;
@@ -350,6 +351,91 @@ integration('payments in PostgreSQL', () => {
       expect(await apply('Refused')).toMatchObject({ applied: true, status: 'Refunded' });
       expect((await statuses()).slice(-2)).toEqual(['Failed', 'Refunded']);
       expect(wallet.available.toString()).toBe('1000.00');
+    });
+
+    describe('asking again about unknown payments', () => {
+      const MINUTE = 60_000;
+      let jobs;
+      let queries;
+      let unknownSince;
+
+      // The tests choose the time, so nobody waits 15 minutes.
+      const runAfter = (minutes) => jobs.run(new Date(unknownSince.getTime() + minutes * MINUTE + 1000));
+      const attempts = async () => {
+        const { rows } = await pool.query(`
+          SELECT attempt_number, ROUND(EXTRACT(EPOCH FROM scheduled_at - $2) / 60, 2)::float AS minutes, outcome_type
+          FROM payment_retries JOIN payments ON payments.id = payment_id WHERE reference = $1 ORDER BY attempt_number
+        `, [reference, unknownSince]);
+        return rows;
+      };
+
+      beforeEach(async () => {
+        // Finish the payments of the earlier tests, so the jobs find only this one.
+        await pool.query("UPDATE payments SET status = 'Rejected', completed_at = NULL WHERE reference <> $1", [reference]);
+        queries = [];
+        gateway.queryStatus = async (request) => {
+          queries.push(request);
+          return { occurredAt: new Date(), ...gateway.nextOutcome };
+        };
+        gateway.submitPayment = async (request) => {
+          gateway.submitted.push(request);
+          return { type: 'Indeterminate', occurredAt: new Date() };
+        };
+        gateway.nextOutcome = { type: 'Indeterminate' };
+        jobs = new PaymentJobs(catalog, billers, payments, outcomes, dispatcher, transactions);
+        await dispatcher.send(reference);
+        unknownSince = (await history()).at(-1).createdAt;
+      });
+
+      test('asks after 1, 5 and 15 minutes, then waits for reconciliation', async () => {
+        expect((await attempts()).map((row) => row.minutes)).toEqual([1, 5, 15]);
+
+        const asked = [];
+        for (const minutes of [0.9, 1, 4.9, 5, 14.9, 15, 60]) {
+          await runAfter(minutes);
+          asked.push(queries.length);
+        }
+        expect(asked).toEqual([0, 1, 1, 2, 2, 3, 3]);
+        expect(gateway.submitted).toHaveLength(1);
+        expect(await payments.findByReference(pool, reference)).toMatchObject({ status: 'Unknown' });
+        expect(wallet.held.toString()).toBe('352.50');
+      });
+
+      test('stops asking when the biller confirms', async () => {
+        await runAfter(1);
+        gateway.nextOutcome = { type: 'Confirmed', billerReference: 'EC-9' };
+        await runAfter(5);
+        await runAfter(15);
+
+        expect(queries).toHaveLength(2);
+        expect((await attempts()).map((row) => row.outcome_type)).toEqual(['Indeterminate', 'Confirmed', null]);
+        expect(await payments.findByReference(pool, reference)).toMatchObject({ status: 'Completed', billerReference: 'EC-9' });
+      });
+
+      test('returns the money when the biller says it was not paid', async () => {
+        gateway.nextOutcome = { type: 'Refused' };
+        await runAfter(1);
+
+        expect((await statuses()).slice(-2)).toEqual(['Failed', 'Refunded']);
+        expect(wallet.available.toString()).toBe('1000.00');
+      });
+
+      test('two workers never run the same attempt', async () => {
+        await Promise.all([runAfter(1), runAfter(1), runAfter(1)]);
+
+        expect(queries).toHaveLength(1);
+      });
+
+      test('an error in one attempt does not stop the next one', async () => {
+        const { queryStatus } = gateway;
+        gateway.queryStatus = async () => { throw new Error('adapter crashed'); };
+        await runAfter(1);
+        gateway.queryStatus = queryStatus;
+        gateway.nextOutcome = { type: 'Confirmed' };
+        await runAfter(5);
+
+        expect((await statuses()).at(-1)).toBe('Completed');
+      });
     });
   });
 });

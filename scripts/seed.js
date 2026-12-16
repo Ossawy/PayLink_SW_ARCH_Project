@@ -38,7 +38,7 @@ async function seedCatalogAndFees(client) {
 
   for (const [id, code, name, category, field] of SERVICES) {
     await client.query(`
-      INSERT INTO billers (code, name, adapter_code, active) VALUES ($1, $2, $2, TRUE)
+      INSERT INTO billers (code, name, adapter_code, active) VALUES ($1, $2, $1, TRUE)
       ON CONFLICT (code) DO NOTHING`, [code, name]);
     await client.query(`
       INSERT INTO biller_services (id, biller_id, category_id, name, required_input_fields, active)

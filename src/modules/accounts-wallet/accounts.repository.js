@@ -5,8 +5,8 @@ const PROFILE_FIELDS = `${ACCESS_FIELDS}, identifier, email, phone_number AS "ph
 export async function insertCustomer(tx, { identifier, passwordHash, email, phoneNumber }) {
   const { rows: [customer] } = await tx.query(`
     INSERT INTO users (identifier, password_hash, role, verification_level, email, phone_number)
-    VALUES ($1, $2, 'Customer', 'Basic', $3, $4)
-    ON CONFLICT (identifier) DO NOTHING
+    VALUES (lower($1), $2, 'Customer', 'Basic', $3, $4)
+    ON CONFLICT (lower(identifier)) DO NOTHING
     RETURNING ${PROFILE_FIELDS}
   `, [identifier, passwordHash, email, phoneNumber]);
   return customer ?? null;
@@ -18,7 +18,8 @@ export function createEmptyWallet(tx, ownerId) {
 
 export async function findAccount(client, id, lock) {
   const { rows: [account] } = await client.query(
-    `SELECT ${ACCESS_FIELDS} FROM users WHERE id = $1 ${lock ? 'FOR UPDATE' : ''}`, [id],
+    `SELECT ${ACCESS_FIELDS}, (SELECT id FROM wallets WHERE owner_id = users.id) AS "walletId"
+     FROM users WHERE id = $1 ${lock ? 'FOR UPDATE' : ''}`, [id],
   );
   return account ?? null;
 }
@@ -37,7 +38,7 @@ export async function findProfile(client, id) {
 
 export async function findLogin(client, identifier) {
   const { rows: [login] } = await client.query(
-    'SELECT id, role, password_hash AS "passwordHash" FROM users WHERE identifier = $1', [identifier],
+    'SELECT id, role, password_hash AS "passwordHash" FROM users WHERE lower(identifier) = lower($1)', [identifier],
   );
   return login ?? null;
 }

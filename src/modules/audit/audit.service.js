@@ -1,7 +1,7 @@
 import { Dependencies, Injectable } from '@nestjs/common';
 import { DATABASE_POOL } from '../../shared/database/database.module.js';
 
-export const AUDIT_PORT = Symbol('AuditPort');
+export { AUDIT_PORT } from '../../shared/contracts/ports.js';
 
 @Injectable()
 @Dependencies(DATABASE_POOL)

@@ -3,14 +3,14 @@ import {
 } from '@nestjs/common';
 import { hashPassword, verifyPassword } from '../../shared/auth/password.js';
 import { AuthTokens, Role } from '../../shared/auth/tokens.js';
+import { AUDIT_PORT } from '../../shared/contracts/ports.js';
 import { DATABASE_POOL } from '../../shared/database/database.module.js';
 import { TransactionRunner } from '../../shared/database/transaction-runner.js';
-import { AUDIT_PORT } from '../audit/audit.service.js';
 import { parseReason } from './account-input.js';
 import * as accounts from './accounts.repository.js';
 import { isPaymentBlocked } from './domain/account-block.js';
 
-export const ACCOUNTS_PORT = Symbol('AccountsPort');
+export { ACCOUNTS_PORT } from '../../shared/contracts/ports.js';
 
 function withBlockStatus(account) {
   return { ...account, blocked: isPaymentBlocked(account) };

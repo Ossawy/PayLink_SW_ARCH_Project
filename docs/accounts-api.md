@@ -1,6 +1,6 @@
 # H2 accounts and audit API
 
-Public registration creates the customer, one empty EGP wallet and the registration audit record in a single transaction. The server sets the role to `Customer` and verification to `Basic`. Use an identifier without spaces, a password of at least 15 characters and at most 256 UTF-8 bytes, and optionally an email or a phone number of 7–15 digits with an optional leading `+`. Identifiers use the database's case-sensitive uniqueness rule.
+Public registration creates the customer, one empty EGP wallet and the registration audit record in a single transaction. The server sets the role to `Customer` and verification to `Basic`. Use an identifier without spaces, a password of at least 15 characters and at most 256 UTF-8 bytes, and optionally an email or a phone number of 7–15 digits with an optional leading `+`. Registration and login treat identifier case variants as the same account. If an existing database has identifiers that differ only by case, resolve those accounts before applying the unique index in migration 005.
 
 Send JSON with `Content-Type: application/json`. Protected requests use `Authorization: Bearer <access-token>`. Login returns an `accessToken` and `tokenType` of `Bearer`.
 
@@ -22,7 +22,7 @@ An account is blocked for payments while the manual flag is set or the temporary
 
 Import `AuthModule` in the module that owns the protected controller. Apply `@UseGuards(AuthenticationGuard, RolesGuard)` and `@Roles(Role.Support)` at the controller or handler. Use `@UseGuards(AuthenticationGuard)` when any authenticated role can call the handler. In JavaScript, use `@Bind(CurrentUser())` on the handler and read `{ id, role }` from its argument. Import the guards, decorator and `CurrentUser` from `src/shared/auth/guards.js` and `Role` from `src/shared/auth/tokens.js`. Use explicit relative imports. Resource ownership checks belong in the use case.
 
-Inject `ACCOUNTS_PORT` from the Accounts module and `AUDIT_PORT` from the Audit module using `@Dependencies()`. Payment use cases pass their transaction client to `getAccount(tx, id, { lock: true })`. Notifications can call `getContact(id)` for `email` and `phoneNumber`. Fraud can call `blockTemporarily(tx, id, until, reason)` without clearing a manual block or shortening a longer deadline. Supply only allowlisted business fields to audit `details`. `AuditPort.record` participates in the caller's transaction.
+Import the owner module and inject `ACCOUNTS_PORT` or `AUDIT_PORT` from `src/shared/contracts/ports.js` using `@Dependencies()`. Payment use cases pass their transaction client to `getAccount(tx, id, { lock: true })`, which includes the account’s wallet ID when present. Notifications can call `getContact(id)` for `email` and `phoneNumber`. Fraud can call `blockTemporarily(tx, id, until, reason)` without clearing a manual block or shortening a longer deadline. Supply only allowlisted business fields to audit `details`. `AuditPort.record` participates in the caller's transaction.
 
 ## JWT configuration and development users
 

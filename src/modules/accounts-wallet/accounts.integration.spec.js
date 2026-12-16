@@ -5,14 +5,14 @@ import { Test } from '@nestjs/testing';
 import pg from 'pg';
 import request from 'supertest';
 import { AppModule } from '../../app.module.js';
+import { setupApp } from '../../app.setup.js';
 import { hashPassword } from '../../shared/auth/password.js';
 import { AuthTokens, Role } from '../../shared/auth/tokens.js';
+import { ACCOUNTS_PORT, AUDIT_PORT } from '../../shared/contracts/ports.js';
 import { DatabaseModule } from '../../shared/database/database.module.js';
 import { runMigrations } from '../../shared/database/migrate.js';
 import { TransactionRunner } from '../../shared/database/transaction-runner.js';
-import { AUDIT_PORT } from '../audit/audit.service.js';
-import { AccountsModule } from './accounts.module.js';
-import { ACCOUNTS_PORT } from './accounts.service.js';
+import { AccountsWalletModule } from './index.js';
 
 const databaseUrl = process.env.PAYLINK_H2_TEST_DATABASE_URL;
 const integration = databaseUrl ? describe : describe.skip;
@@ -25,6 +25,10 @@ integration('H2 HTTP and PostgreSQL contracts', () => {
   let adminToken;
   let supportToken;
   let adminId;
+
+  function accountsPort() {
+    return app.select(AccountsWalletModule).get(ACCOUNTS_PORT, { strict: true });
+  }
 
   async function register(name) {
     const identifier = `${name}@example.test`;
@@ -50,9 +54,9 @@ integration('H2 HTTP and PostgreSQL contracts', () => {
     }
     await runMigrations(pool);
     const setup = await Test.createTestingModule({
-      imports: [AppModule, DatabaseModule.register(pool), AccountsModule],
+      imports: [AppModule, DatabaseModule.register(pool)],
     }).compile();
-    app = setup.createNestApplication({ logger: false });
+    app = setupApp(setup.createNestApplication({ logger: false }));
     await app.init();
     http = request(app.getHttpServer());
 
@@ -77,7 +81,10 @@ integration('H2 HTTP and PostgreSQL contracts', () => {
     await http.post('/auth/register').send({ identifier: 'invalid-contact', password, phoneNumber: 'abc' }).expect(400);
 
     const body = { identifier: 'race@example.test', password, email: 'notify@example.test', phoneNumber: '+201012345678' };
-    const replies = await Promise.all([http.post('/auth/register').send(body), http.post('/auth/register').send(body)]);
+    const replies = await Promise.all([
+      http.post('/auth/register').send(body),
+      http.post('/auth/register').send({ ...body, identifier: 'RACE@example.test' }),
+    ]);
     expect(replies.map(({ status }) => status).sort()).toEqual([201, 409]);
     const customer = replies.find(({ status }) => status === 201).body;
     expect(customer).toMatchObject({ role: Role.Customer, verificationLevel: 'Basic', blocked: false });
@@ -89,14 +96,19 @@ integration('H2 HTTP and PostgreSQL contracts', () => {
       FROM wallets WHERE owner_id = $1
     `, [customer.id]);
     expect(rows).toEqual([{ currency: 'EGP', movements: '0' }]);
-    await expect(app.get(ACCOUNTS_PORT).getContact(customer.id)).resolves.toEqual({
+    const account = await app.get(TransactionRunner).run((tx) => (
+      accountsPort().getAccount(tx, customer.id, { lock: true })
+    ));
+    const { rows: [wallet] } = await pool.query('SELECT id FROM wallets WHERE owner_id = $1', [customer.id]);
+    expect(account.walletId).toBe(wallet.id);
+    await expect(accountsPort().getContact(customer.id)).resolves.toEqual({
       email: 'notify@example.test', phoneNumber: '+201012345678',
     });
   });
 
   test('logs in, rejects invalid credentials and returns only the authenticated profile', async () => {
     const id = await register('profile');
-    const valid = await http.post('/auth/login').send({ identifier: 'profile@example.test', password }).expect(200);
+    const valid = await http.post('/auth/login').send({ identifier: 'PROFILE@example.test', password }).expect(200);
     const wrong = await http.post('/auth/login').send({ identifier: 'profile@example.test', password: 'wrong' }).expect(401);
     const missing = await http.post('/auth/login').send({ identifier: 'missing@example.test', password }).expect(401);
     expect(wrong.body.message).toBe(missing.body.message);
@@ -125,7 +137,7 @@ integration('H2 HTTP and PostgreSQL contracts', () => {
       .send(reason).expect(200);
     expect(blocked.body).toMatchObject({ blocked: true, manualBlocked: true, blockedUntil: null });
 
-    const accounts = app.get(ACCOUNTS_PORT);
+    const accounts = accountsPort();
     const transactions = app.get(TransactionRunner);
     const deadline = new Date(Date.now() + 60_000);
     const temporary = await transactions.run((tx) => accounts.blockTemporarily(tx, id, deadline, 'Velocity limit'));
@@ -155,7 +167,7 @@ integration('H2 HTTP and PostgreSQL contracts', () => {
   test('rolls back both an account change and its audit on the caller transaction', async () => {
     const id = await register('rollback');
     const transactions = app.get(TransactionRunner);
-    const accounts = app.get(ACCOUNTS_PORT);
+    const accounts = accountsPort();
     const audit = app.get(AUDIT_PORT);
     const failure = new Error('intentional rollback');
 

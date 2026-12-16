@@ -18,3 +18,65 @@ Phase 2 entries. They use the format from the [main prompt log](../prompt-log.md
   - `AccountsPort` did not match the accounts code in #145. It now returns `null` for a missing account, and includes `blocked`.
 - **Associated files** `src/shared/contracts/`, `src/shared/errors/`, `src/modules/`, `src/app.module.js`, `src/app.setup.js`, `babel.config.json`, `docs/adr/ADR-001-architecture-style.md`, `docs/patterns/factory.md`
 - **Pull requests** [#144](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/144), [#146](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/146), and the one that adds this entry
+
+## 2. Payment states and history (#38)
+
+- **Date** 2026-12-16
+- **Author** Beshoy
+- **Stage** Phase 2, implementation and TDD
+- **AI tool and model** Claude Code, Claude Opus 5.5
+- **Actual prompts**
+  1. "start but make all the code with the simplest way"
+  2. "continue but can you make all commits to my branch not to the main directly"
+- **Context the tool used** Issue #38, the roadmap, `AGENTS.md`, and the migrations from #8
+- **Summary** Claude wrote the payment states in three commits (failing tests, simple conditions, State pattern), then the payment repository, the history and `PaymentQueryPort`. It wrote nearly all of this change.
+- **Verdict** Pending Beshoy's review. Testing already led to this correction:
+  - The query that saves a status failed on a real PostgreSQL ("inconsistent types deduced for parameter $2"). A type in the query fixed it. Tests with fakes would not find this.
+- **Not finished** The payment lookup for customers and support. It needs the login from #145.
+- **Associated files** `src/modules/payment-processing/domain/`, `adapters/payment.repository.js`, `application/change-payment-status.js`, `application/payment-query.service.js`, `docs/patterns/state.md`
+- **Pull requests** [#148](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/148), [#149](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/149)
+
+## 3. ElectroCo and bill inquiry (#41)
+
+- **Date** 2026-12-16
+- **Author** Beshoy
+- **Stage** Phase 2, implementation
+- **AI tool and model** Claude Code, Claude Opus 5.5
+- **Actual prompt** "Start #41"
+- **Context the tool used** Issue #41, the roadmap, the requirements, and the contracts from #12
+- **Summary** Claude wrote the ElectroCo mock server, its adapter, `POST /inquiries` and the tests. The adapter tests use the real mock over HTTP. It wrote nearly all of this change.
+- **Verdict** Pending Beshoy's review. All 148 tests passed on a real PostgreSQL.
+- **Decisions by the tool to check** The brief does not give ElectroCo's field names or error codes, so Claude chose them. A payment that ElectroCo does not know stays `Unknown`, because it may still arrive.
+- **Associated files** `mocks/electroco/`, `src/modules/biller-integration/electroco/`, `src/modules/payment-processing/`
+- **Pull request** [#150](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/150)
+
+## 4. Payment creation and agent payments (#44)
+
+- **Date** 2026-12-16
+- **Author** Beshoy
+- **Stage** Phase 2, implementation
+- **AI tool and model** Claude Code, Claude Opus 5.5
+- **Actual prompt** "Start #44"
+- **Context the tool used** Issue #44, the roadmap, the requirements, the payment tables and the shared contracts
+- **Summary** Claude wrote `POST /payments`, `POST /agent/payments`, the protection against double charging, and the tests. It wrote nearly all of this change.
+- **Verdict** Pending Beshoy's review. All 168 tests passed on a real PostgreSQL, including five identical requests at the same moment.
+- **Decisions by the tool to check**
+  - The same inquiry cannot be paid again with a new key, unless the first payment was rejected, failed or refunded. The issue did not ask for this.
+  - The customer does not confirm an agent payment, because our documents do not describe that step.
+- **Associated files** `src/modules/payment-processing/application/create-payment.service.js`, `adapters/payment.controller.js`, `adapters/payment.repository.js`
+- **Pull request** [#151](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/151)
+
+## 5. Biller call, outcomes and re-query (#46)
+
+- **Date** 2026-12-16
+- **Author** Beshoy
+- **Stage** Phase 2, implementation
+- **AI tool and model** Claude Code, Claude Opus 5.5
+- **Actual prompt** "Start #46"
+- **Context the tool used** Issue #46, the roadmap, the requirements, the shared contracts, and Ahmed Ali's issues #54, #58 and #61
+- **Summary** Claude wrote the biller call, `applyOutcome`, the automatic refund, the re-query with the Command pattern, the recovery of stuck payments, the Command note and the tests. It wrote nearly all of this change.
+- **Verdict** Pending Beshoy's review. All 188 tests passed on a real PostgreSQL. Testing already led to this correction:
+  - One test compared times exactly, but PostgreSQL keeps microseconds and JavaScript keeps milliseconds. The test now rounds them.
+- **Decisions by the tool to check** A payment waits 2 minutes for a TopUpNet result before it becomes `Unknown`. Our documents do not give this time. The recovery of stuck payments was not in the issue.
+- **Associated files** `src/modules/payment-processing/application/`, `docs/patterns/command.md`
+- **Pull request** [#152](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/152)

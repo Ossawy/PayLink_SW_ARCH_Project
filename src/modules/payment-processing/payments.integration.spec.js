@@ -1,12 +1,14 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
 import pg from 'pg';
 import { seedDevelopmentData } from '../../../scripts/seed.js';
+import { FakeAccountsPort, FakeFraudPort, FakeWalletPort } from '../../shared/contracts/fakes.js';
 import { runMigrations } from '../../shared/database/migrate.js';
 import { TransactionRunner } from '../../shared/database/transaction-runner.js';
 import { Money } from '../../shared/money/money.js';
 import { InquiryRepository } from './adapters/inquiry.repository.js';
 import { PaymentRepository } from './adapters/payment.repository.js';
 import { changePaymentStatus } from './application/change-payment-status.js';
+import { CreatePaymentService } from './application/create-payment.service.js';
 import { PaymentQueryService } from './application/payment-query.service.js';
 
 // Uses the PostgreSQL server from CI, but creates its own database there.
@@ -74,7 +76,7 @@ integration('payments in PostgreSQL', () => {
     count += 1;
     reference = `PL-TEST-${count}`;
     await transactions.run((tx) => payments.create(tx, {
-      reference, initiatedById: inquiry.customer_id, payerWalletId: inquiry.wallet_id, inquiryId: inquiry.id,
+      reference, customerId: inquiry.customer_id, initiatedById: inquiry.customer_id, payerWalletId: inquiry.wallet_id, inquiryId: inquiry.id,
       idempotencyKey: reference, requestFingerprint: 'test',
     }));
   });
@@ -159,5 +161,104 @@ integration('payments in PostgreSQL', () => {
     expect(await queries.getByReference('PL-MISSING')).toBeNull();
     expect(await queries.findForReconciliation(inquiry.biller_id, '2026-12-11')).toEqual([found]);
     expect(await queries.findForReconciliation(inquiry.biller_id, '2026-12-10')).toEqual([]);
+  });
+
+  describe('creating a payment', () => {
+    let wallet;
+    let fraud;
+    let pay;
+
+    beforeEach(async () => {
+      // Each test starts with no earlier payments today.
+      await pool.query("UPDATE payments SET status = 'Rejected', completed_at = NULL, created_at = created_at - INTERVAL '2 days'");
+      wallet = new FakeWalletPort('10000.00');
+      fraud = new FakeFraudPort();
+      fraud.evaluate = async (tx, input) => {
+        fraud.input = input;
+        return fraud.result;
+      };
+      const accounts = new FakeAccountsPort([{ id: inquiry.customer_id, walletId: inquiry.wallet_id }]);
+      const service = new CreatePaymentService(accounts, fraud, wallet, new InquiryRepository(), payments, transactions);
+      pay = (idempotencyKey, inquiryId = inquiry.id) => service.create({
+        user: { id: inquiry.customer_id }, customerId: inquiry.customer_id, inquiryId, idempotencyKey,
+      });
+    });
+
+    const countPayments = async (key) => {
+      const { rows } = await pool.query('SELECT id FROM payments WHERE idempotency_key = $1', [key]);
+      return rows.length;
+    };
+    const newInquiry = async () => {
+      const { rows: [{ id }] } = await pool.query(`
+        INSERT INTO bill_inquiries (customer_id, service_id, fee_rule_id, fee_rule_version, account_reference,
+          account_inputs, bill_amount, quoted_fee, total_amount)
+        SELECT customer_id, service_id, fee_rule_id, fee_rule_version, account_reference,
+          account_inputs, bill_amount, quoted_fee, total_amount
+        FROM bill_inquiries WHERE id = $1 RETURNING id
+      `, [inquiry.id]);
+      return id;
+    };
+
+    test('five identical requests at the same moment create one payment and one hold', async () => {
+      const results = await Promise.all(Array.from({ length: 5 }, () => pay('same-moment')));
+
+      expect(new Set(results.map((payment) => payment.reference)).size).toBe(1);
+      expect(results.every((payment) => payment.status === 'FundsHeld')).toBe(true);
+      expect(results[0]).toMatchObject({ billAmount: '350.00', serviceFee: '2.50', totalAmount: '352.50', agentId: null });
+      expect(await countPayments('same-moment')).toBe(1);
+      expect(wallet.held.toString()).toBe('352.50');
+    });
+
+    test('the same bill with a new key is refused, unless the first payment was refused', async () => {
+      fraud.result = { approved: false, reasonCode: 'DAILY_LIMIT', message: 'Daily limit reached.' };
+      const rejected = await pay('bill-1');
+      fraud.result = { approved: true };
+      const held = await pay('bill-2');
+
+      expect([rejected.status, held.status]).toEqual(['Rejected', 'FundsHeld']);
+      await expect(pay('bill-3')).rejects.toMatchObject({ code: 'BILL_ALREADY_SUBMITTED' });
+      expect(await countPayments('bill-3')).toBe(0);
+    });
+
+    test('a refusal is saved with its reason and history', async () => {
+      fraud.result = { approved: false, reasonCode: 'DAILY_LIMIT', message: 'Daily limit reached.' };
+      const rejected = await pay('refused');
+      reference = rejected.reference;
+
+      expect(rejected.reason).toBe('Daily limit reached.');
+      expect((await history()).map((row) => [row.newState, row.reasonCode])).toEqual([['Initiated', null], ['Rejected', 'DAILY_LIMIT']]);
+    });
+
+    test('an unexpected error saves nothing, so the customer can retry with the same key', async () => {
+      const { hold } = wallet;
+      wallet.hold = async () => { throw new Error('wallet crashed'); };
+      await expect(pay('crash')).rejects.toThrow('wallet crashed');
+      expect(await countPayments('crash')).toBe(0);
+
+      wallet.hold = hold;
+      expect(await pay('crash')).toMatchObject({ status: 'FundsHeld' });
+    });
+
+    test('the fraud check gets the amount paid today in Cairo, and the recent attempts', async () => {
+      await pay('first');
+      expect(fraud.input.paidToday.toString()).toBe('0.00');
+      expect(fraud.input.attemptsLast60s).toBe(1);
+
+      fraud.result = { approved: false, reasonCode: 'X', message: 'x' };
+      await pay('second', await newInquiry());
+      expect(fraud.input.paidToday.toString()).toBe('350.00');
+
+      // A rejected payment is an attempt, but it does not count as paid.
+      await pay('third', await newInquiry());
+      expect(fraud.input.paidToday.toString()).toBe('350.00');
+      expect(fraud.input.attemptsLast60s).toBe(3);
+
+      // One second before midnight in Cairo is yesterday.
+      await pool.query(`UPDATE payments SET created_at =
+        (date_trunc('day', now() AT TIME ZONE 'Africa/Cairo') AT TIME ZONE 'Africa/Cairo') - INTERVAL '1 second'
+        WHERE idempotency_key = 'first'`);
+      await pay('fourth', await newInquiry());
+      expect(fraud.input.paidToday.toString()).toBe('0.00');
+    });
   });
 });

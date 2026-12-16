@@ -10,23 +10,64 @@ const toSummary = (row) => ({ ...row, billAmount: new Money(row.billAmount) });
 
 /** All SQL for payments and their history. Every method runs on the caller's transaction (tx). */
 export class PaymentRepository {
-  /** Creates an Initiated payment. The amounts and the fee rule come from the inquiry the customer saw. */
+  /**
+   * Creates an Initiated payment with the amounts and the fee rule that the customer saw.
+   * Returns null when this person already used this key. If two identical requests arrive
+   * together, the database makes the second one wait, and then returns null for it.
+   */
   async create(tx, payment) {
     const { rows: [saved] } = await tx.query(`
-      INSERT INTO payments (reference, initiated_by_id, payer_wallet_id, agent_id, commission_amount,
+      INSERT INTO payments (reference, customer_id, initiated_by_id, payer_wallet_id, agent_id, commission_amount,
         commission_policy_version, idempotency_key, request_fingerprint, status,
-        inquiry_id, customer_id, service_id, fee_rule_id, fee_rule_version, promotion_id,
+        inquiry_id, service_id, fee_rule_id, fee_rule_version, promotion_id,
         bill_amount, service_fee, total_amount)
-      SELECT $1, $2, $3, $4, $5, $6, $7, $8, 'Initiated',
-        id, customer_id, service_id, fee_rule_id, fee_rule_version, promotion_id,
+      SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, 'Initiated',
+        id, service_id, fee_rule_id, fee_rule_version, promotion_id,
         bill_amount, quoted_fee, total_amount
-      FROM bill_inquiries WHERE id = $9
+      FROM bill_inquiries WHERE id = $10
+      ON CONFLICT (initiated_by_id, idempotency_key) DO NOTHING
       RETURNING id, reference, status
-    `, [payment.reference, payment.initiatedById, payment.payerWalletId, payment.agentId ?? null,
+    `, [payment.reference, payment.customerId, payment.initiatedById, payment.payerWalletId, payment.agentId ?? null,
       payment.commissionAmount?.toString() ?? '0', payment.commissionPolicyVersion ?? null,
       payment.idempotencyKey, payment.requestFingerprint, payment.inquiryId]);
+    if (!saved) return null;
     await this.#addHistory(tx, saved.id, null, 'Initiated', { reason: 'Payment created' });
     return saved;
+  }
+
+  async findByKey(tx, initiatedById, idempotencyKey) {
+    const { rows: [payment] } = await tx.query(`
+      SELECT reference, request_fingerprint AS "requestFingerprint"
+      FROM payments WHERE initiated_by_id = $1 AND idempotency_key = $2
+    `, [initiatedById, idempotencyKey]);
+    return payment;
+  }
+
+  /** What the fraud checks need to know about the customer's other payments. */
+  async activity(tx, customerId, payment, inquiryId) {
+    const { rows: [activity] } = await tx.query(`
+      SELECT
+        COALESCE(SUM(bill_amount) FILTER (WHERE counts AND id <> $2 AND created_at >= today), 0)::text AS "paidToday",
+        (COUNT(*) FILTER (WHERE created_at > CURRENT_TIMESTAMP - INTERVAL '60 seconds'))::int AS "attemptsLast60s",
+        COALESCE(BOOL_OR(counts AND id <> $2 AND inquiry_id = $3), FALSE) AS "billAlreadyPaid"
+      FROM (
+        SELECT *, status NOT IN ('Rejected', 'Failed', 'Refunded') AS counts,
+          date_trunc('day', CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Cairo') AT TIME ZONE 'Africa/Cairo' AS today
+        FROM payments WHERE customer_id = $1
+      ) AS customer_payments
+    `, [customerId, payment.id, inquiryId]);
+    return { ...activity, paidToday: new Money(activity.paidToday) };
+  }
+
+  /** The payment as the API shows it. */
+  async details(tx, reference) {
+    const { rows: [payment] } = await tx.query(`
+      SELECT reference, status, customer_id AS "customerId", agent_id AS "agentId", bill_amount AS "billAmount",
+        service_fee AS "serviceFee", total_amount AS "totalAmount", failure_message AS reason,
+        created_at AS "createdAt", completed_at AS "completedAt"
+      FROM payments WHERE reference = $1
+    `, [reference]);
+    return payment;
   }
 
   /** Other transactions that want this payment wait until tx ends. */

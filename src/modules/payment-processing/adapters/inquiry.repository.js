@@ -1,3 +1,5 @@
+import { Money } from '../../../shared/money/money.js';
+
 /** All SQL for bill inquiries. */
 export class InquiryRepository {
   async save(tx, inquiry) {
@@ -11,5 +13,20 @@ export class InquiryRepository {
       inquiry.accountReference, inquiry.accountInputs, inquiry.billerInquiryReference, inquiry.customerName,
       inquiry.billAmount.toString(), inquiry.serviceFee.toString(), inquiry.totalAmount.toString()]);
     return id;
+  }
+
+  async find(tx, id) {
+    const { rows: [inquiry] } = await tx.query(`
+      SELECT id, customer_id AS "customerId", bill_amount AS "billAmount", quoted_fee AS "serviceFee",
+        total_amount AS "totalAmount"
+      FROM bill_inquiries WHERE id = $1
+    `, [id]);
+    if (!inquiry) return null;
+    return {
+      ...inquiry,
+      billAmount: new Money(inquiry.billAmount),
+      serviceFee: new Money(inquiry.serviceFee),
+      totalAmount: new Money(inquiry.totalAmount),
+    };
   }
 }

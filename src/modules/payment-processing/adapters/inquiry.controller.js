@@ -1,9 +1,9 @@
 import { Bind, Controller, Dependencies, Post, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { IsObject, IsOptional, IsUUID, Matches } from 'class-validator';
-import { DomainError, ERROR_KINDS } from '../../../shared/errors/domain-error.js';
 import { validBody } from '../../../shared/errors/valid-body.js';
 import { InquiryService } from '../application/inquiry.service.js';
+import { requireRole } from './require-role.js';
 
 export class CreateInquiryDto {
   @ApiProperty({ type: String, format: 'uuid' })
@@ -29,14 +29,11 @@ export class InquiryController {
     this.inquiries = inquiries;
   }
 
-  // The login guard from #21 sets request.user. Without it, this endpoint refuses everyone.
   @Post()
   @ApiBody({ type: CreateInquiryDto })
   @Bind(Req(), validBody(CreateInquiryDto))
   create(request, dto) {
-    if (!request.user) {
-      throw new DomainError(ERROR_KINDS.UNAUTHORIZED, 'UNAUTHORIZED', 'Please log in first.');
-    }
-    return this.inquiries.create(request.user.id, dto);
+    const user = requireRole(request, 'Customer', 'Agent');
+    return this.inquiries.create(user.id, dto);
   }
 }

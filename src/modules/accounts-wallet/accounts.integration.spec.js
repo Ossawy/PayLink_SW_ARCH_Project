@@ -121,6 +121,11 @@ integration('H2 HTTP and PostgreSQL contracts', () => {
       id, identifier: 'profile@example.test', role: Role.Customer, verificationLevel: 'Basic',
       email: null, phoneNumber: null, blocked: false, manualBlocked: false, blockedUntil: null,
     });
+    await http.get('/wallet').expect(401);
+    const wallet = await http.get('/wallet').auth(valid.body.accessToken, { type: 'bearer' }).expect(200);
+    expect(wallet.body).toMatchObject({ currency: 'EGP', available: '0.00', held: '0.00' });
+    const history = await http.get('/wallet/transactions').auth(valid.body.accessToken, { type: 'bearer' }).expect(200);
+    expect(history.body).toEqual([]);
     await http.get('/admin/audit-logs').auth(valid.body.accessToken, { type: 'bearer' }).expect(403);
     await http.post(`/admin/accounts/${id}/verify`).auth(valid.body.accessToken, { type: 'bearer' }).expect(403);
   });

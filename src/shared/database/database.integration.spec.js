@@ -3,6 +3,9 @@ import { afterAll, beforeAll, describe, expect, test } from '@jest/globals';
 import { runner } from 'node-pg-migrate';
 import pg from 'pg';
 import { seedDevelopmentData } from '../../../scripts/seed.js';
+import { WalletService } from '../../modules/accounts-wallet/wallet.service.js';
+import { AuditService } from '../../modules/audit/audit.service.js';
+import { Money } from '../money/money.js';
 import { runMigrations } from './migrate.js';
 import { TransactionRunner } from './transaction-runner.js';
 
@@ -45,7 +48,7 @@ async function seedSnapshot(pool) {
   return snapshot;
 }
 
-async function createPaymentFixture(pool) {
+async function createPaymentFixture(pool, fixture = 'payment-fixture', owner = 'demo-customer@example.test') {
   const { rows: [inquiry] } = await pool.query(`
     INSERT INTO bill_inquiries
       (customer_id, service_id, fee_rule_id, fee_rule_version, account_reference, account_inputs,
@@ -56,22 +59,22 @@ async function createPaymentFixture(pool) {
     JOIN fee_rules ON fee_rules.category_id = services.category_id
     WHERE users.identifier = $1 AND services.name = $2
     RETURNING *
-  `, ['demo-customer@example.test', 'Electricity']);
+  `, [owner, 'Electricity']);
 
-  const insertPayment = (reference) => pool.query(`
+  const insertPayment = (reference, idempotencyKey = fixture) => pool.query(`
     INSERT INTO payments
       (reference, customer_id, initiated_by_id, payer_wallet_id, inquiry_id, service_id,
        fee_rule_id, fee_rule_version, bill_amount, service_fee, total_amount, commission_amount,
        status, idempotency_key, request_fingerprint)
     SELECT $1, inquiry.customer_id, inquiry.customer_id, wallets.id, inquiry.id, inquiry.service_id,
       inquiry.fee_rule_id, inquiry.fee_rule_version, inquiry.bill_amount, inquiry.quoted_fee,
-      inquiry.total_amount, 0, 'Initiated', 'duplicate-key', 'fixture'
+      inquiry.total_amount, 0, 'Initiated', $3, 'fixture'
     FROM bill_inquiries AS inquiry JOIN wallets ON wallets.owner_id = inquiry.customer_id
     WHERE inquiry.id = $2
     RETURNING id, customer_id, payer_wallet_id, total_amount
-  `, [reference, inquiry.id]);
+  `, [reference, inquiry.id, idempotencyKey]);
 
-  const { rows: [payment] } = await insertPayment('payment-fixture');
+  const { rows: [payment] } = await insertPayment(fixture);
   return { payment, insertPayment };
 }
 
@@ -227,5 +230,55 @@ integration('H1 database foundation', () => {
     `, [payment.payer_wallet_id, payment.id])).rejects.toMatchObject({ code: '23505' });
     await expect(pool.query("DELETE FROM ledger_entries WHERE operation_key = 'fixture-capture'"))
       .rejects.toMatchObject({ code: '55000' });
+  });
+
+  test('serializes competing holds and releases a failed payment exactly once', async () => {
+    const { rows: [customer] } = await pool.query(`
+      INSERT INTO users (identifier, password_hash, role, verification_level)
+      VALUES ('wallet-race@example.test', 'fixture-hash', 'Customer', 'Basic') RETURNING id, identifier
+    `);
+    await pool.query('INSERT INTO wallets (owner_id) VALUES ($1)', [customer.id]);
+    const { payment, insertPayment } = await createPaymentFixture(pool, 'wallet-race', customer.identifier);
+    const { rows: [deposit] } = await pool.query(`
+      INSERT INTO wallet_topups (wallet_id, reference, amount, method, status)
+      VALUES ($1, 'race-funding', 102.50, 'SimulatedCard', 'Confirmed') RETURNING id
+    `, [payment.payer_wallet_id]);
+    await pool.query(`
+      INSERT INTO ledger_entries (wallet_id, wallet_topup_id, operation_key, movement_type, amount,
+        available_delta, held_delta, transaction_reference)
+      VALUES ($1, $2, 'race-funding', 'WalletTopUp', 102.50, 102.50, 0, 'race-funding')
+    `, [payment.payer_wallet_id, deposit.id]);
+
+    const competing = await Promise.all(Array.from({ length: 9 }, async (_, index) => {
+      const reference = `wallet-race-${index}`;
+      const { rows: [candidate] } = await insertPayment(reference, reference);
+      return candidate;
+    }));
+    const movements = [payment, ...competing].map((candidate) => ({
+      paymentId: candidate.id, walletId: candidate.payer_wallet_id,
+      amount: new Money(candidate.total_amount), reason: 'Reserve electricity bill',
+    }));
+    const transactions = new TransactionRunner(pool);
+    const wallets = new WalletService(pool, new AuditService(pool));
+    const outcomes = await Promise.allSettled(movements.map((movement) => transactions.run((tx) => wallets.hold(tx, movement))));
+    expect(outcomes.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
+    expect(outcomes.filter(({ status }) => status === 'rejected').map(({ reason }) => reason.code))
+      .toEqual(Array(9).fill('INSUFFICIENT_FUNDS'));
+    expect(await wallets.overview(payment.customer_id)).toMatchObject({ available: '0.00', held: '102.50' });
+
+    const winner = movements[outcomes.findIndex(({ status }) => status === 'fulfilled')];
+    await pool.query("UPDATE payments SET status = 'Unknown' WHERE id = $1", [winner.paymentId]);
+    await expect(transactions.run((tx) => wallets.release(tx, winner))).rejects.toMatchObject({ code: 'HOLD_NOT_ACTIVE' });
+    await pool.query("UPDATE payments SET status = 'Failed' WHERE id = $1", [winner.paymentId]);
+    const [release, capture] = await Promise.allSettled([
+      transactions.run((tx) => wallets.release(tx, winner)),
+      transactions.run((tx) => wallets.capture(tx, winner)),
+    ]);
+    expect(release.status).toBe('fulfilled');
+    expect(capture).toMatchObject({ status: 'rejected', reason: { code: 'HOLD_NOT_ACTIVE' } });
+    await expect(transactions.run((tx) => wallets.release(tx, winner))).resolves.toEqual(release.value);
+    expect(await wallets.overview(payment.customer_id)).toMatchObject({ available: '102.50', held: '0.00' });
+    const { rowCount } = await pool.query("SELECT id FROM audit_logs WHERE entity_type = 'LedgerEntry'");
+    expect(rowCount).toBe(2);
   });
 });

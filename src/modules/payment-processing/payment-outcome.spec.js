@@ -26,6 +26,7 @@ const payments = {
     payment.status = status;
     history.push(status);
   },
+  saveRetries: async (tx, paymentId, delays) => Object.assign(payment, { delays }),
   saveBillerReference: async (tx, old, billerReference) => Object.assign(payment, { billerReference }),
 };
 
@@ -90,6 +91,7 @@ test('timeout: becomes Unknown, keeps the money held and sends no event', async 
   await dispatcher.send(reference);
 
   expect(history).toEqual(['SentToBiller', 'Unknown']);
+  expect(payment.delays).toEqual([1, 5, 15]);
   expect(balance()).toEqual(['647.50', '352.50']);
   expect(events.events).toEqual([]);
 });

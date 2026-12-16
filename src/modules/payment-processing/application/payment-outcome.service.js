@@ -7,6 +7,7 @@ import { DomainError, ERROR_KINDS } from '../../../shared/errors/domain-error.js
 import { Money } from '../../../shared/money/money.js';
 import { PaymentRepository } from '../adapters/payment.repository.js';
 import { changePaymentStatus } from './change-payment-status.js';
+import { PAYMENT_SETTINGS } from './payment-settings.js';
 
 const NO_MONEY = new Money('0');
 
@@ -64,8 +65,14 @@ export class PaymentOutcomeService {
   #apply(tx, payment, biller, outcome, reason) {
     if (outcome.type === OUTCOME_TYPE.CONFIRMED) return this.#complete(tx, payment, biller, outcome, reason);
     if (outcome.type === OUTCOME_TYPE.REFUSED) return this.#failAndRefund(tx, payment, biller, outcome, reason);
-    // No clear answer. The money stays held.
-    return changePaymentStatus(this.payments, tx, payment.reference, 'markUnknown', { reason });
+    return this.#markUnknown(tx, payment, reason);
+  }
+
+  /** No clear answer: the money stays held, and PaymentJobs asks the biller again later. */
+  async #markUnknown(tx, payment, reason) {
+    const status = await changePaymentStatus(this.payments, tx, payment.reference, 'markUnknown', { reason });
+    await this.payments.saveRetries(tx, payment.id, PAYMENT_SETTINGS.requeryDelaysInMinutes);
+    return status;
   }
 
   async #complete(tx, payment, biller, { billerReference }, reason) {

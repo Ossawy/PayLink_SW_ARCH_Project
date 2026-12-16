@@ -141,6 +141,36 @@ export class PaymentRepository {
     return rows;
   }
 
+  /** Saves when to ask the biller again. The times are in the database, so they survive a restart. */
+  async saveRetries(tx, paymentId, delaysInMinutes) {
+    await tx.query(`
+      INSERT INTO payment_retries (payment_id, attempt_number, scheduled_at)
+      SELECT $1, number, CURRENT_TIMESTAMP + minutes * INTERVAL '1 minute'
+      FROM unnest($2::float[]) WITH ORDINALITY AS delays (minutes, number)
+    `, [paymentId, delaysInMinutes]);
+  }
+
+  /** Takes one due attempt of a payment that is still Unknown. SKIP LOCKED gives each worker a different one. */
+  async takeDueRetry(tx, now) {
+    const { rows: [retry] } = await tx.query(`
+      UPDATE payment_retries SET executed_at = $1
+      FROM payments JOIN biller_services AS services ON services.id = payments.service_id
+      WHERE payments.id = payment_retries.payment_id AND payment_retries.id = (
+        SELECT retries.id FROM payment_retries AS retries JOIN payments ON payments.id = retries.payment_id
+        WHERE retries.executed_at IS NULL AND retries.scheduled_at <= $1 AND payments.status = 'Unknown'
+        ORDER BY retries.scheduled_at LIMIT 1
+        FOR UPDATE OF retries SKIP LOCKED
+      )
+      RETURNING payment_retries.id, payments.reference AS "paymentReference", services.biller_id AS "billerId",
+        payments.biller_reference AS "billerReference"
+    `, [now]);
+    return retry ?? null;
+  }
+
+  async saveRetryResult(tx, retryId, { type, ...details }) {
+    await tx.query('UPDATE payment_retries SET outcome_type = $2, outcome_details = $3 WHERE id = $1', [retryId, type, details]);
+  }
+
   async findByReference(tx, reference) {
     const { rows: [row] } = await tx.query(`${SUMMARY} WHERE payments.reference = $1`, [reference]);
     return row ? toSummary(row) : null;

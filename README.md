@@ -2,6 +2,8 @@
 
 PayLink is a university project for paying bills from a digital wallet. The H1 foundation includes `GET /health`, exact decimal money, PostgreSQL transactions, startup migrations and [development seeds](docs/adr/ADR-003-data-ownership.md#local-setup). Customer wallet operations, bill payments and biller integrations are still planned.
 
+The [accounts and audit API](docs/accounts-api.md) covers registration, login, account administration, support blocks and audit searches.
+
 The backend uses NestJS 12, JavaScript, Node.js 24 LTS, and npm. PostgreSQL 17 runs through Docker Compose. GitHub Actions runs the CI checks. The team will develop the backend as a modular monolith with hexagonal boundaries.
 
 | Team member | Phase 1 responsibility |
@@ -57,13 +59,13 @@ npm test
 npm start
 ```
 
-`npm start` runs the compiled app on port `3000` by default. Set `PORT` to override the native port. Jest sends an HTTP request to the NestJS app and checks the health endpoint's status and JSON response.
+`npm start` runs the compiled app on port `3000` by default. Set `PORT` to override the native port. For local development, set `NODE_ENV=development` to use an ephemeral signing key or set `JWT_SECRET` to a randomly generated value of at least 32 bytes.
 
 ## Git workflow and CI
 
 `main` is the default branch. Track work in GitHub issues, branch from `main`, and open a pull request back into `main`. The active **Protect main** ruleset requires one approving review and successful **Node checks** and **Compose smoke test** results. Ask a teammate to review the PR and resolve all review conversations before merging.
 
-The **CI** workflow runs on pushes and pull requests into `main`. **Node checks** installs from the lockfile, lints, builds and runs Jest against a fresh PostgreSQL 17 service. It reports line coverage for Money and module domain code and requires more than 70%. A local run skips database tests unless `PAYLINK_H1_TEST_DATABASE_URL` points to an empty disposable database. **Compose smoke test** checks `/health` on startup and after rebuilding the image. See the PR checks for hosted results.
+The **CI** workflow runs on pushes and pull requests into `main`. **Node checks** installs from the lockfile, lints, builds and runs Jest against PostgreSQL 17. It reports line coverage for Money and module domain code and requires more than 70%. For local integration tests, set `PAYLINK_H1_TEST_DATABASE_URL` and `PAYLINK_H2_TEST_DATABASE_URL` to separate empty disposable databases. Each suite skips when its URL is unset. **Compose smoke test** checks `/health` on startup and after rebuilding the image. See the PR checks for hosted results.
 
 Confirm that the instructor and TAs have repository access. After the Phase 1 pull requests are reviewed and merged, place `phase-1` on the exact submission commit, push the tag, and check that both jobs are green under **Actions**.
 

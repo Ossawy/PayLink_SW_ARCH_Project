@@ -28,23 +28,21 @@ export class FakeAccountsPort {
     }));
   }
 
-  #find(id) {
-    const account = this.accounts.get(id);
-    if (!account) throw new DomainError(ERROR_KINDS.NOT_FOUND, 'ACCOUNT_NOT_FOUND', 'The account does not exist.');
-    return account;
-  }
-
   async getAccount(tx, id) {
-    return { ...this.#find(id) };
+    const account = this.accounts.get(id);
+    if (!account) return null;
+    return { ...account, blocked: account.manualBlocked || account.blockedUntil > new Date() };
   }
 
   async blockTemporarily(tx, id, until) {
-    this.#find(id).blockedUntil = until;
+    const account = this.accounts.get(id);
+    if (!account) throw new DomainError(ERROR_KINDS.NOT_FOUND, 'ACCOUNT_NOT_FOUND', 'The account does not exist.');
+    if (!(account.blockedUntil >= until)) account.blockedUntil = until;
+    return this.getAccount(tx, id);
   }
 
   async getContact(id) {
-    this.#find(id);
-    return { accountId: id, phoneNumber: '+201000000000', email: 'customer@example.test' };
+    return this.accounts.has(id) ? { phoneNumber: '+201000000000', email: 'customer@example.test' } : null;
   }
 }
 

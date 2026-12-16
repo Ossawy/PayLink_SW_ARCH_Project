@@ -92,10 +92,12 @@ export const ADAPTER_CODE = Object.freeze({
  * @typedef {object} PaymentDto
  * @property {string} reference
  * @property {string} status one of PAYMENT_STATUS
+ * @property {string} customerId
+ * @property {string|null} agentId the agent who paid for the customer
  * @property {string} billAmount
  * @property {string} serviceFee
  * @property {string} totalAmount
- * @property {string} [reason]
+ * @property {string|null} reason why it was rejected or failed
  * @property {string} createdAt
- * @property {string} [completedAt]
+ * @property {string|null} completedAt
  */

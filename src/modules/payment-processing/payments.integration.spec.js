@@ -1,14 +1,19 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
 import pg from 'pg';
 import { seedDevelopmentData } from '../../../scripts/seed.js';
-import { FakeAccountsPort, FakeFeesPort, FakeFraudPort, FakeWalletPort } from '../../shared/contracts/fakes.js';
+import {
+  FakeAccountsPort, FakeBillerGateway, FakeCatalogPort, FakeEventPublisher, FakeFeesPort, FakeFraudPort, FakeWalletPort,
+} from '../../shared/contracts/fakes.js';
 import { runMigrations } from '../../shared/database/migrate.js';
 import { TransactionRunner } from '../../shared/database/transaction-runner.js';
 import { Money } from '../../shared/money/money.js';
+import { BillerGatewayFactory } from '../biller-integration/index.js';
 import { InquiryRepository } from './adapters/inquiry.repository.js';
 import { PaymentRepository } from './adapters/payment.repository.js';
 import { changePaymentStatus } from './application/change-payment-status.js';
 import { CreatePaymentService } from './application/create-payment.service.js';
+import { PaymentDispatcher } from './application/payment-dispatcher.js';
+import { PaymentOutcomeService } from './application/payment-outcome.service.js';
 import { PaymentQueryService } from './application/payment-query.service.js';
 
 // Uses the PostgreSQL server from CI, but creates its own database there.
@@ -180,6 +185,7 @@ integration('payments in PostgreSQL', () => {
       const accounts = new FakeAccountsPort([{ id: inquiry.customer_id, walletId: inquiry.wallet_id }]);
       const service = new CreatePaymentService(
         accounts, fraud, wallet, new FakeFeesPort(), new InquiryRepository(), payments, transactions,
+        { send: async () => {} },
       );
       pay = (idempotencyKey, inquiryId = inquiry.id, user = { id: inquiry.customer_id, role: 'Customer' }) => service.create({
         user, customerId: inquiry.customer_id, inquiryId, idempotencyKey,
@@ -272,6 +278,78 @@ integration('payments in PostgreSQL', () => {
         WHERE idempotency_key = 'first'`);
       await pay('fourth', await newInquiry());
       expect(fraud.input.paidToday.toString()).toBe('0.00');
+    });
+  });
+
+  describe('finishing a payment', () => {
+    let wallet;
+    let gateway;
+    let events;
+    let catalog;
+    let billers;
+    let outcomes;
+    let dispatcher;
+
+    const statuses = async () => (await history()).map((row) => row.newState);
+    const apply = (type) => outcomes.applyOutcome({ paymentReference: reference, outcome: { type }, source: 'Callback' });
+
+    beforeEach(async () => {
+      wallet = new FakeWalletPort('1000.00');
+      gateway = Object.assign(new FakeBillerGateway(), { code: 'ELECTROCO' });
+      events = new FakeEventPublisher();
+      catalog = new FakeCatalogPort();
+      catalog.getBiller = async () => catalog.service.biller;
+      billers = new BillerGatewayFactory([gateway]);
+      outcomes = new PaymentOutcomeService(new FakeAccountsPort(), catalog, new FakeFeesPort(), wallet, events, payments, transactions);
+      dispatcher = new PaymentDispatcher(catalog, billers, payments, outcomes, transactions);
+      await change('holdFunds');
+      const { id } = await payments.findByReference(pool, reference);
+      await wallet.hold({}, { paymentId: id, amount: new Money('352.50') });
+    });
+
+    test('completes a payment, with no transaction open while the biller answers', async () => {
+      const submit = gateway.submitPayment.bind(gateway);
+      let openConnections;
+      gateway.submitPayment = (request) => {
+        openConnections = pool.totalCount - pool.idleCount;
+        return submit(request);
+      };
+      await dispatcher.send(reference);
+
+      expect(openConnections).toBe(0);
+      expect(gateway.submitted).toEqual([expect.objectContaining({ paymentReference: reference, accountReference: 'meter-1' })]);
+      expect(gateway.submitted[0].billAmount.toString()).toBe('350.00');
+      expect(await statuses()).toEqual(['Initiated', 'FundsHeld', 'SentToBiller', 'Completed']);
+      expect(await payments.details(pool, reference)).toMatchObject({ status: 'Completed', completedAt: expect.any(Date), reason: null });
+    });
+
+    test('five sends at the same moment reach the biller once', async () => {
+      await Promise.all(Array.from({ length: 5 }, () => dispatcher.send(reference)));
+
+      expect(gateway.submitted).toHaveLength(1);
+    });
+
+    test('success and refusal at the same moment: only the first one counts', async () => {
+      gateway.nextOutcome = { type: 'Indeterminate' };
+      await dispatcher.send(reference);
+      const results = await Promise.all([apply('Confirmed'), apply('Refused')]);
+
+      expect(results.filter(({ applied }) => applied)).toHaveLength(1);
+      expect(events.events).toHaveLength(1);
+    });
+
+    test('if the refund fails, nothing is saved, and the next result finishes it', async () => {
+      gateway.nextOutcome = { type: 'Indeterminate' };
+      await dispatcher.send(reference);
+      const { release } = wallet;
+      wallet.release = async () => { throw new Error('wallet crashed'); };
+      await expect(apply('Refused')).rejects.toThrow('wallet crashed');
+      expect((await statuses()).at(-1)).toBe('Unknown');
+
+      wallet.release = release;
+      expect(await apply('Refused')).toMatchObject({ applied: true, status: 'Refunded' });
+      expect((await statuses()).slice(-2)).toEqual(['Failed', 'Refunded']);
+      expect(wallet.available.toString()).toBe('1000.00');
     });
   });
 });

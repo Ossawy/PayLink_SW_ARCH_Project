@@ -6,6 +6,8 @@ const SUMMARY = `
     payments.created_at AS "createdAt", payments.completed_at AS "completedAt"
   FROM payments JOIN biller_services AS services ON services.id = payments.service_id`;
 
+const PROCESSING = 'Your payment is still processing. Your money is held safely.';
+
 const toSummary = (row) => ({ ...row, billAmount: new Money(row.billAmount) });
 
 /** All SQL for payments and their history. Every method runs on the caller's transaction (tx). */
@@ -67,15 +69,45 @@ export class PaymentRepository {
         created_at AS "createdAt", completed_at AS "completedAt"
       FROM payments WHERE reference = $1
     `, [reference]);
-    return payment;
+    const processing = ['FundsHeld', 'SentToBiller', 'Unknown'].includes(payment.status);
+    return processing ? { ...payment, reason: PROCESSING } : payment;
   }
 
   /** Other transactions that want this payment wait until tx ends. */
   async lock(tx, reference) {
-    const { rows: [payment] } = await tx.query(
-      'SELECT id, reference, status FROM payments WHERE reference = $1 FOR UPDATE', [reference],
-    );
-    return payment ?? null;
+    const { rows: [payment] } = await tx.query(`
+      SELECT id, reference, status, customer_id AS "customerId", payer_wallet_id AS "payerWalletId", agent_id AS "agentId",
+        bill_amount AS "billAmount", service_fee AS "serviceFee", total_amount AS "totalAmount",
+        commission_amount AS "commissionAmount"
+      FROM payments WHERE reference = $1 FOR UPDATE
+    `, [reference]);
+    if (!payment) return null;
+    return {
+      ...payment,
+      billAmount: new Money(payment.billAmount),
+      serviceFee: new Money(payment.serviceFee),
+      totalAmount: new Money(payment.totalAmount),
+      commissionAmount: new Money(payment.commissionAmount),
+    };
+  }
+
+  /** What the biller needs. Our fee is not included. */
+  async billerRequest(tx, reference) {
+    const { rows: [request] } = await tx.query(`
+      SELECT services.biller_id AS "billerId", payments.reference AS "paymentReference",
+        inquiries.account_reference AS "accountReference", payments.bill_amount AS "billAmount",
+        inquiries.biller_inquiry_reference AS "billerInquiryReference"
+      FROM payments
+        JOIN bill_inquiries AS inquiries ON inquiries.id = payments.inquiry_id
+        JOIN biller_services AS services ON services.id = payments.service_id
+      WHERE payments.reference = $1
+    `, [reference]);
+    return { ...request, billAmount: new Money(request.billAmount) };
+  }
+
+  /** An "accepted" answer is not a result, but its reference helps us to ask again later. */
+  async saveBillerReference(tx, payment, billerReference) {
+    await tx.query('UPDATE payments SET biller_reference = COALESCE($2, biller_reference) WHERE id = $1', [payment.id, billerReference]);
   }
 
   /** Saves a new status and its history row. Lock the payment first. */

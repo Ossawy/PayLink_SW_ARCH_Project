@@ -13,6 +13,7 @@ import { InquiryRepository } from './adapters/inquiry.repository.js';
 import { PaymentController } from './adapters/payment.controller.js';
 import { PaymentRepository } from './adapters/payment.repository.js';
 import { CreatePaymentService } from './application/create-payment.service.js';
+import { PaymentDispatcher } from './application/payment-dispatcher.js';
 
 // The API is real. The database and Hamza's modules are fakes.
 const inquiryId = '00000000-0000-4000-8000-000000000001';
@@ -54,6 +55,7 @@ beforeAll(async () => {
     controllers: [PaymentController],
     providers: [
       CreatePaymentService,
+      { provide: PaymentDispatcher, useValue: { send: async () => {} } }, // tested in payment-outcome.spec.js
       { provide: ACCOUNTS_PORT, useValue: new FakeAccountsPort([{ id: customerId }, { id: agentId, role: 'Agent', walletId: 'wallet-2' }]) },
       { provide: FRAUD_PORT, useValue: fraud },
       { provide: WALLET_PORT, useValue: wallet },

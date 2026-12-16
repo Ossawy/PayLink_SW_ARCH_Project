@@ -330,6 +330,8 @@ Acceptance Criteria:
 
 Given that a valid payment is initiated, when the fraud checks pass and sufficient funds are available, then the payment moves from Initiated to FundsHeld.
 
+Given an Initiated payment, when fraud checks fail or available funds are insufficient, then it moves to Rejected without placing a hold or calling the biller.
+
 Given that a payment is in FundsHeld, when the system sends the request to the biller, then it moves to SentToBiller.
 
 Given that a payment is in SentToBiller, when the biller confirms it, then it moves to Completed; when the biller refuses it, then it moves to Failed; and when the request times out, then it moves to Unknown.
@@ -352,6 +354,8 @@ Acceptance Criteria:
 Given that I have sufficient available funds and a payment passes the required checks, when the payment is prepared for the biller, then the system moves the required amount from available funds to held funds.
 
 Given that a payment is being processed, when its funds are held, then those funds cannot be used for another payment.
+
+Given two simultaneous payments from one wallet with funds for only one, when both try to reserve funds, then only one succeeds, the other is Rejected and the available balance never becomes negative.
 
 Given that the biller definitively refuses a payment, when the system processes the failure, then it releases the held amount back to my available balance.
 
@@ -410,9 +414,11 @@ Acceptance Criteria:
 
 Given that PayLink is configured with the required mock billers, when the system runs, then it supports ElectroCo, AquaCo, and TopUpNet.
 
-Given that an ElectroCo electricity inquiry or payment is requested, when the system communicates with ElectroCo, then it uses the biller's REST JSON format and meter-number inquiry requirements.
+Given normal ElectroCo operation, when PayLink submits a meter-number inquiry or payment over REST JSON, then the mock responds in under one second and confirms payments immediately.
 
-Given that an AquaCo water inquiry or payment is requested, when the system communicates with AquaCo, then it handles its SOAP-style XML over HTTP format, different field names and error codes, and its rule rejecting payments above the bill amount.
+Given the ElectroCo v2 change, when the integration switches to the new contract, then only the ElectroCo integration and its mock change. The adapter maps the renamed fields, converts EGP to piasters and signs every request.
+
+Given an AquaCo water inquiry or payment, when the mock responds after 2 to 4 seconds, then PayLink handles SOAP-style XML over HTTP, maps its fields and error codes, and handles refusals for payments above the bill amount.
 
 Given that a TopUpNet mobile top-up is requested, when the system communicates with TopUpNet, then it handles its REST JSON format and asynchronous completion callbacks.
 
@@ -541,7 +547,7 @@ Acceptance Criteria:
 
 Given that my payment reaches Completed, when the final status is recorded, then the system sends an SMS and a push notification informing me of the successful payment.
 
-Given that my payment reaches Failed, when the final status is recorded, then the system sends an SMS and a push notification informing me of the failure.
+Given that my payment reaches Failed, when the refusal is recorded, then the system sends an SMS and a push notification informing me of the failure. The SMS explains the reason in plain language.
 
 Given that a payment is Unknown, when its outcome has not yet been established, then the system does not send a final success or failure notification.
 
@@ -598,7 +604,7 @@ Given that a money movement occurs, when the system records it, then an associat
 
 Given that an administrator performs an action that changes system configuration or account status, when the action is completed, then the system records it in the audit log.
 
-Given that an audit record is created, when it is reviewed, then it identifies the action, responsible user or system actor, timestamp, and relevant affected record.
+Given that an audit record is created, when it is reviewed, then it identifies the action, reason, responsible user or system actor, timestamp, and relevant affected record.
 
 Given that an authorized employee investigates an operation, when they retrieve its audit information, then the system provides the corresponding records.
 
@@ -730,7 +736,7 @@ Perform wallet operations such as top-ups, payments, holds, releases, and refund
 The system must be designed so that its business logic can be tested automatically and reliably.
 
 **Measurable Target:**
- At least **70% line coverage on domain logic**.
+ **More than 70% line coverage on domain logic** for the final submission (student brief, section 4).
 
 **Verification Method:**  
 Run automated unit tests and measure domain-logic line coverage through the GitHub Actions CI pipeline.

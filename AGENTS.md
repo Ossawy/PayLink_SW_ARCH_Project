@@ -60,7 +60,7 @@ Use Astra as Codex's name in this project. Combine closely related phases that s
 4. Astra reviews the actual diff against the ticket, requirements and teammate contracts.
 5. Astra runs focused verification, reports inconsistencies and fixes them within scope.
 6. Astra updates the local explanation with what changed, why and what remains open.
-7. After each completed review, Astra commits the reviewed changes and pushes the active feature branch to origin unless Hamza says otherwise. Check the branch and staged files first, keep unrelated work and local guides out, and verify the remote commit. Never push directly to main or force-push. Prepare the PR description, but leave opening and merging PRs to a separate request. Sol leaves work uncommitted for review.
+7. After each completed review, Astra commits the reviewed changes, pushes the feature branch and opens a draft PR or reuses the existing PR. Follow the PR workflow below. Sol leaves work uncommitted for review.
 8. Record outstanding dependencies before starting the next phase.
 
 ## Prompt logging for Astra handoffs
@@ -68,6 +68,15 @@ Use Astra as Codex's name in this project. Combine closely related phases that s
 When Hamza forwards an Astra task to Sol, Sol records it directly in `docs/prompt-log.md` during the same task. No separate logging approval is needed for these handoffs. Astra includes this instruction in each brief. Other Astra discussions still require Hamza’s approval before logging.
 
 Insert one numbered entry before the final Entry format heading. Follow the template, quote the message as received and include the exact instructions from any referenced local brief separately so the log stands on its own. Exclude secrets. Identify the model only if known. Record actual changes, affected files and verification. Leave the verdict pending if unreviewed. Link corrections to the previous entry and avoid duplicate entries on retries.
+
+## Pull request workflow
+
+- Follow the roadmap and ship the smallest independently reviewable change that unblocks a teammate. One Sol handoff can cover several related slices. Preserve separate PRs when a contract, working feature or coursework artifact can land independently. Keep each PR green on its own base.
+- Use a fresh branch from current main for independent work. If a slice needs an unmerged PR, base its draft on that branch and retarget after the parent merges. Check the resulting diff before marking it ready.
+- Before pushing, verify the branch and staged files, keep unrelated changes and local guides out, and check the remote commit afterward. Include AI attribution where the coursework requires it. Preserve required TDD commits. Never push directly to main or force-push.
+- Search for an open PR for the branch before creating one. Put `Part of #<issue>` in intermediate PRs and `Closes #<issue>` only on the final PR that fulfills the ticket. Include a short summary, actual verification and dependencies. Reuse the PR on subsequent pushes.
+- Run focused local checks once and let hosted CI run the full suite. For docs-only changes, verify links and whitespace locally. Defer cosmetic polish and optional reports to a separate follow-up when they are outside acceptance criteria. Preserve required tests, coverage, SonarQube gates and teammate review. Fix blocking findings and track deferred nonblocking work explicitly.
+- Mark drafts ready when the scope is complete and required checks pass. Leave merges to a separate request. Use a merge commit after teammate approval to preserve the coursework history.
 
 ## Feature planning
 

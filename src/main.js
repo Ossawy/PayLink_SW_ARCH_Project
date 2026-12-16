@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
-import { AccountsModule } from './modules/accounts-wallet/accounts.module.js';
+import { setupApp } from './app.setup.js';
 import { DatabaseModule } from './shared/database/database.module.js';
 import { runMigrations } from './shared/database/migrate.js';
 import { createDatabasePool } from './shared/database/pool.js';
@@ -14,8 +14,9 @@ async function bootstrap() {
     await runMigrations(pool);
     app = await NestFactory.create({
       module: AppModule,
-      imports: [DatabaseModule.register(pool), AccountsModule],
+      imports: [DatabaseModule.register(pool)],
     }, { abortOnError: false });
+    setupApp(app);
     app.enableShutdownHooks();
     await app.listen(port, '0.0.0.0');
   } catch (error) {

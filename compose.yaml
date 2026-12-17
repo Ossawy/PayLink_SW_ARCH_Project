@@ -4,6 +4,8 @@ services:
     ports:
       - "127.0.0.1:${API_PORT:-3000}:3000"
     environment:
+      NODE_ENV: ${PAYLINK_NODE_ENV:-development}
+      JWT_SECRET: ${JWT_SECRET:-}
       DB_HOST: db
       DB_PORT: "5432"
       DB_NAME: ${POSTGRES_DB:-paylink}
@@ -23,7 +25,7 @@ services:
       retries: 10
 
   db:
-    image: postgres:17-bookworm
+    image: public.ecr.aws/docker/library/postgres:17-bookworm
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-paylink}
       POSTGRES_USER: ${POSTGRES_USER:-paylink}

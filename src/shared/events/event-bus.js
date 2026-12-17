@@ -25,6 +25,7 @@ export function assertEventEnvelope(event) {
 export class EventBus {
   logger = new Logger('EventBus');
   subscriptions = new Map();
+  pending = new Set();
 
   subscribe(type, handler) {
     if (!KNOWN_TYPES.has(type)) throw new TypeError(`Unknown event type: ${type}`);
@@ -44,6 +45,16 @@ export class EventBus {
   /** Returns how many subscribers handled the event without failing. */
   async publish(event) {
     assertEventEnvelope(event);
+    const task = this.#dispatch(event);
+    this.pending.add(task);
+    try {
+      return await task;
+    } finally {
+      this.pending.delete(task);
+    }
+  }
+
+  async #dispatch(event) {
     const handlers = [...(this.subscriptions.get(event.type) ?? [])];
     const results = await Promise.allSettled(handlers.map((handler) => Promise.resolve().then(() => handler(event))));
     results.forEach((result) => {
@@ -53,5 +64,16 @@ export class EventBus {
       }
     });
     return results.filter((result) => result.status === 'fulfilled').length;
+  }
+
+  /** Waits for publishes that were started in the background, such as after-commit events. */
+  async whenIdle() {
+    while (this.pending.size > 0) {
+      await Promise.allSettled([...this.pending]);
+    }
+  }
+
+  beforeApplicationShutdown() {
+    return this.whenIdle();
   }
 }

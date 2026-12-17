@@ -14,7 +14,6 @@ let history;
 let wallet;
 let fees;
 let events;
-let notifications;
 let gateway;
 let outcomes;
 let dispatcher;
@@ -48,8 +47,7 @@ beforeEach(async () => {
   const catalog = new FakeCatalogPort();
   const transactions = new FakeTransactionRunner();
   const accounts = new FakeAccountsPort([{ id: 'agent-1', role: 'Agent', walletId: 'wallet-2' }]);
-  notifications = { events: [], async handlePaymentEvent(event) { this.events.push(event); } };
-  outcomes = new PaymentOutcomeService(accounts, catalog, fees, wallet, events, payments, transactions, notifications);
+  outcomes = new PaymentOutcomeService(accounts, catalog, fees, wallet, events, payments, transactions);
   dispatcher = new PaymentDispatcher(catalog, new BillerGatewayFactory([gateway]), payments, outcomes, transactions);
 });
 
@@ -67,7 +65,6 @@ test('success: takes the money, pays the agent, records the income and sends one
       billAmount: '350.00', serviceFee: '2.50', totalAmount: '352.50',
     },
   })]);
-  expect(notifications.events).toEqual([events.events[0]]);
 });
 
 test('the biller gets the bill without our fee', async () => {

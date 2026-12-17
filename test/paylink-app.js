@@ -12,6 +12,7 @@ import { AppModule } from '../src/app.module.js';
 import { setupApp } from '../src/app.setup.js';
 import { ADAPTER_CODE } from '../src/shared/contracts/data-shapes.js';
 import { PaymentJobs } from '../src/modules/payment-processing/application/payment-jobs.js';
+import { EventBus } from '../src/shared/events/event-bus.js';
 import { FakeAccountsPort, FakeCatalogPort, FakeFeesPort, FakeWalletPort } from '../src/shared/contracts/fakes.js';
 import { ACCOUNTS_PORT, CATALOG_PORT, FEES_PORT, WALLET_PORT } from '../src/shared/contracts/ports.js';
 import { DatabaseModule } from '../src/shared/database/database.module.js';
@@ -132,6 +133,7 @@ export async function startPayLink({ timeoutMs = 300, biller = 'electroco', call
       return rows.map((row) => row.new_state);
     },
     async stop() {
+      await app.get(EventBus, { strict: false }).whenIdle();
       await app.close(); // also closes the pool
       mock.closeAllConnections();
       mock.close();

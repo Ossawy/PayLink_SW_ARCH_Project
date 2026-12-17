@@ -8,6 +8,17 @@ const SUMMARY = `
 
 const PROCESSING = 'Your payment is still processing. Your money is held safely.';
 
+const DETAILS = `
+  SELECT reference, status, customer_id AS "customerId", agent_id AS "agentId", bill_amount AS "billAmount",
+    service_fee AS "serviceFee", total_amount AS "totalAmount", failure_message AS reason,
+    created_at AS "createdAt", completed_at AS "completedAt"
+  FROM payments`;
+
+function toDetails(payment) {
+  const processing = ['FundsHeld', 'SentToBiller', 'Unknown'].includes(payment.status);
+  return processing ? { ...payment, reason: PROCESSING } : payment;
+}
+
 const toSummary = (row) => ({ ...row, billAmount: new Money(row.billAmount) });
 
 /** All SQL for payments and their history. Every method runs on the caller's transaction (tx). */
@@ -66,15 +77,15 @@ export class PaymentRepository {
 
   /** The payment as the API shows it. */
   async details(tx, reference) {
-    const { rows: [payment] } = await tx.query(`
-      SELECT reference, status, customer_id AS "customerId", agent_id AS "agentId", bill_amount AS "billAmount",
-        service_fee AS "serviceFee", total_amount AS "totalAmount", failure_message AS reason,
-        created_at AS "createdAt", completed_at AS "completedAt"
-      FROM payments WHERE reference = $1
-    `, [reference]);
-    if (!payment) return null;
-    const processing = ['FundsHeld', 'SentToBiller', 'Unknown'].includes(payment.status);
-    return processing ? { ...payment, reason: PROCESSING } : payment;
+    const { rows: [payment] } = await tx.query(`${DETAILS} WHERE reference = $1`, [reference]);
+    return payment ? toDetails(payment) : null;
+  }
+
+  /** The newest 50 payments of this customer or agent. */
+  async list(tx, userId) {
+    const { rows } = await tx.query(`${DETAILS}
+      WHERE customer_id = $1 OR agent_id = $1 ORDER BY created_at DESC, id LIMIT 50`, [userId]);
+    return rows.map(toDetails);
   }
 
   /** Other transactions that want this payment wait until tx ends. */

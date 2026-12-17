@@ -98,20 +98,24 @@ export class NotificationService {
       }));
       return true;
     } catch (error) {
-      const details = failureDetails(error);
-      const delaysMs = this.settings.retryDelaysMs;
-      const plan = initial
-        ? initialFailurePlan({ delaysMs, now })
-        : retryFailurePlan({ retryCount, delaysMs, now });
-      this.logger.warn(`Delivery failed for ${notification.channel} notification ${notification.id}: ${details.message}`);
-      try {
-        await this.transactions.run((tx) => this.notifications.recordFailure(tx, notification.id, {
-          now, ...plan, ...details,
-        }));
-      } catch (recordError) {
-        this.logger.error(`Could not save failed delivery for notification ${notification.id}`, recordError.stack);
-      }
+      await this.#saveFailure(notification, { retryCount, initial, now, error });
       return false;
+    }
+  }
+
+  async #saveFailure(notification, { retryCount, initial, now, error }) {
+    const details = failureDetails(error);
+    const delaysMs = this.settings.retryDelaysMs;
+    const plan = initial
+      ? initialFailurePlan({ delaysMs, now })
+      : retryFailurePlan({ retryCount, delaysMs, now });
+    this.logger.warn(`Delivery failed for ${notification.channel} notification ${notification.id}: ${details.message}`);
+    try {
+      await this.transactions.run((tx) => this.notifications.recordFailure(tx, notification.id, {
+        now, ...plan, ...details,
+      }));
+    } catch (recordError) {
+      this.logger.error(`Could not save failed delivery for notification ${notification.id}`, recordError.stack);
     }
   }
 }

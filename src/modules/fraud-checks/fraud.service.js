@@ -2,7 +2,7 @@ import { Dependencies, Injectable } from '@nestjs/common';
 import { ACCOUNTS_PORT } from '../../shared/contracts/ports.js';
 import { DomainError, ERROR_KINDS } from '../../shared/errors/domain-error.js';
 import { Money } from '../../shared/money/money.js';
-import { firstRefusal } from './domain/rules.js';
+import { exceedsVelocity, firstRefusal, VELOCITY_MESSAGE } from './domain/rules.js';
 
 function configuredInteger(name, fallback) {
   const number = Number(process.env[name] ?? fallback);
@@ -29,10 +29,11 @@ export class FraudService {
     const limits = {
       minimum: new Money(rule.minimum_amount), maximum: new Money(rule.maximum_amount), daily: new Money(rule.daily_limit),
     };
-    const refusal = firstRefusal({ ...input, limits, maximumAttempts: this.maximumAttempts });
-    if (refusal?.reasonCode === 'VELOCITY_LIMIT') {
+    const context = { ...input, limits, maximumAttempts: this.maximumAttempts };
+    const refusal = firstRefusal(context);
+    if (!input.account.blocked && exceedsVelocity(context)) {
       await this.accounts.blockTemporarily(tx, input.account.id,
-        new Date(input.now.getTime() + this.blockMinutes * 60_000), refusal.message);
+        new Date(input.now.getTime() + this.blockMinutes * 60_000), VELOCITY_MESSAGE);
     }
     return refusal ? { approved: false, ...refusal } : { approved: true, reasonCode: null, message: null };
   }

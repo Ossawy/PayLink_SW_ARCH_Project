@@ -16,7 +16,7 @@ const LOCAL_SIGNING_KEY = 'local-electroco-signing-key'; // the mock uses the sa
 export class ElectroCoAdapter {
   code = ADAPTER_CODE.ELECTROCO;
 
-  constructor({ url, timeoutMs, version = 'v1', signingKey = LOCAL_SIGNING_KEY }) {
+  constructor({ url, timeoutMs, version = 'v2', signingKey = LOCAL_SIGNING_KEY }) {
     if (!VERSIONS[version]) throw new Error(`Unknown ElectroCo version: ${version}`);
     this.url = url;
     this.timeoutMs = timeoutMs;

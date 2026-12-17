@@ -200,7 +200,7 @@ integration('H1 database foundation', () => {
     await runMigrations(pool);
     const sentinel = await pool.query("SELECT id FROM service_categories WHERE name = 'startup-sentinel'");
     expect(sentinel.rowCount).toBe(1);
-    expect((await pool.query('SELECT name FROM pgmigrations')).rowCount).toBe(5);
+    expect((await pool.query('SELECT name FROM pgmigrations')).rowCount).toBe(6);
     await pool.query("DELETE FROM service_categories WHERE name = 'startup-sentinel'");
   });
 

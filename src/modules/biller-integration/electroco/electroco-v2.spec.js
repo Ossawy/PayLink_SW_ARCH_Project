@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { once } from 'node:events';
-import { afterAll, beforeAll, expect, test } from '@jest/globals';
+import { afterAll, beforeAll, expect, jest, test } from '@jest/globals';
 import { createElectroCoMock } from '../../../../mocks/electroco/server.js';
 import { Money } from '../../../shared/money/money.js';
 import { ElectroCoAdapter } from './electroco.adapter.js';
@@ -28,13 +28,32 @@ const send = async (path, headers, body) => {
   return { status: response.status, body: await response.json() };
 };
 
-test.each([['350.00', 35000], ['0.01', 1], ['352.5', 35250], ['123456789.99', 12345678999]])('%s EGP is %d piasters', (egp, piasters) => {
+test.each([
+  ['350.00', 35000], ['0.01', 1], ['352.5', 35250], ['123456789.99', 12345678999],
+  ['90071992547409.91', Number.MAX_SAFE_INTEGER],
+])('%s EGP is %d piasters', (egp, piasters) => {
   expect(toPiasters(new Money(egp))).toBe(piasters);
   expect(fromPiasters(piasters).compare(new Money(egp))).toBe(0);
 });
 
 test.each(['350.005', '0.001', '350.00001'])('%s EGP has more than 2 decimals, so it is refused', (egp) => {
   expect(() => toPiasters(new Money(egp))).toThrow('2 decimals');
+});
+
+test.each(['90071992547409.92', '0', '-1.00'])('%s EGP is too large or not above zero, so it is refused', (egp) => {
+  expect(() => toPiasters(new Money(egp))).toThrow('too large');
+});
+
+test.each(['90071992547409.92', '350.005'])('a payment of %s EGP is refused before anything is sent', async (egp) => {
+  const adapter = new ElectroCoAdapter({ url, timeoutMs: 1000, version: 'v2', signingKey });
+  const fetchSpy = jest.spyOn(globalThis, 'fetch');
+  try {
+    expect(await adapter.submitPayment({ paymentReference: 'PL-LARGE', accountReference: '12345678', billAmount: new Money(egp) }))
+      .toMatchObject({ type: 'Refused', reasonCode: 'AMOUNT_NOT_SUPPORTED' });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  } finally {
+    fetchSpy.mockRestore();
+  }
 });
 
 test.each([350.5, 0, -100, '35000', null, undefined])('a bill of %p piasters is refused', (piasters) => {

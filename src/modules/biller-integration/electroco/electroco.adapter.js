@@ -9,6 +9,8 @@ const REFUSALS = {
 };
 const OTHER_REFUSAL = { reasonCode: 'BILLER_REFUSED', customerMessage: 'The electricity company refused this payment.' };
 
+const NOT_SENT = { reasonCode: 'AMOUNT_NOT_SUPPORTED', customerMessage: 'The electricity company cannot accept this amount.' };
+
 const VERSIONS = { v1: () => v1, v2: createV2 };
 const LOCAL_SIGNING_KEY = 'local-electroco-signing-key'; // the mock uses the same one
 
@@ -37,7 +39,14 @@ export class ElectroCoAdapter {
   }
 
   async submitPayment(payment) {
-    const answer = await this.#call(this.api.paymentsPath, this.api.paymentBody(payment));
+    let body;
+    try {
+      body = this.api.paymentBody(payment);
+    } catch {
+      // Nothing was sent, so this is a clear refusal and the money goes back.
+      return { type: OUTCOME_TYPE.REFUSED, ...NOT_SENT, occurredAt: new Date() };
+    }
+    const answer = await this.#call(this.api.paymentsPath, body);
     return this.#toOutcome(payment.paymentReference, answer);
   }
 

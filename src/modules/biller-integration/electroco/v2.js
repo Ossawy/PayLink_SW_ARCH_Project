@@ -1,10 +1,12 @@
 import { createHmac } from 'node:crypto';
 import { Money } from '../../../shared/money/money.js';
 
+/** JavaScript counts exactly only up to Number.MAX_SAFE_INTEGER, so a larger amount is refused. */
 export function toPiasters(money) {
   const piasters = money.multiply('100');
   const whole = Number.parseInt(piasters.toString(), 10);
   if (new Money(String(whole)).compare(piasters) !== 0) throw new TypeError('An EGP amount can have only 2 decimals');
+  if (!Number.isSafeInteger(whole) || whole <= 0) throw new TypeError('The amount is too large, or not above zero');
   return whole;
 }
 

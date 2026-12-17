@@ -25,6 +25,8 @@ Every v2 request has two headers:
 
 ElectroCo refuses a missing or wrong signature, or one that is more than 5 minutes old, with 401 and `BAD_SIGNATURE`. A payment that gets this answer becomes Unknown and keeps its money held.
 
+An amount that does not fit in whole piasters, or is above 90071992547409.91 EGP, is refused before anything is sent. The customer gets the money back.
+
 ## Settings
 
 | Setting | Meaning |

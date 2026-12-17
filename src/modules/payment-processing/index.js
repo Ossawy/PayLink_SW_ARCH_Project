@@ -6,6 +6,7 @@ import {
   ACCOUNTS_PORT, CATALOG_PORT, EVENT_PUBLISHER, FEES_PORT, FRAUD_PORT, PAYMENT_OUTCOME_PORT, PAYMENT_QUERY_PORT, WALLET_PORT,
 } from '../../shared/contracts/ports.js';
 import { BillerIntegrationModule } from '../biller-integration/index.js';
+import { NotificationsModule } from '../notifications/index.js';
 import { InquiryController } from './adapters/inquiry.controller.js';
 import { InquiryRepository } from './adapters/inquiry.repository.js';
 import { PaymentController } from './adapters/payment.controller.js';
@@ -19,7 +20,7 @@ import { PaymentQueryService } from './application/payment-query.service.js';
 
 /** Inquiries and payments. Provides PAYMENT_OUTCOME_PORT and PAYMENT_QUERY_PORT. Owner: Beshoy. */
 @Module({
-  imports: [BillerIntegrationModule],
+  imports: [BillerIntegrationModule, NotificationsModule],
   controllers: [InquiryController, PaymentController],
   providers: [
     CreatePaymentService,

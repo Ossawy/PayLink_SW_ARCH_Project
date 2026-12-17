@@ -199,8 +199,10 @@ integration('H2 HTTP and PostgreSQL contracts', () => {
       .send({ customerId, amount: '20.00' });
 
     await topUp({ amount: '50.001' }).expect(400);
-    const confirmed = await topUp({ amount: '50' }).set('Idempotency-Key', 'card-1').expect(201);
-    const replay = await topUp({ amount: '50.00' }).set('Idempotency-Key', 'card-1').expect(201);
+    const [confirmed, replay] = await Promise.all([
+      topUp({ amount: '50' }).set('Idempotency-Key', 'card-1').expect(201),
+      topUp({ amount: '50.00' }).set('Idempotency-Key', 'card-1').expect(201),
+    ]);
     expect(replay.body).toEqual(confirmed.body);
     await topUp({ amount: '51' }).set('Idempotency-Key', 'card-1').expect(409);
     const declined = await topUp({ amount: '15', simulateDecline: true }).expect(201);

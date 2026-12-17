@@ -33,8 +33,14 @@ async function onServer(sql) {
   }
 }
 
+const BILLERS = {
+  electroco: { service: 'Electricity', field: 'meterNumber', urlSetting: 'ELECTROCO_URL' },
+  aquaco: { service: 'Water', field: 'accountNumber', urlSetting: 'AQUACO_URL' },
+  topupnet: { service: 'Mobile Top-up', field: 'phoneNumber', urlSetting: 'TOPUPNET_URL' },
+};
+
 /**
- * Starts all of PayLink for a test: the real modules, PostgreSQL and the ElectroCo mock.
+ * Starts all of PayLink for a test: the real modules, PostgreSQL and the three biller mocks.
  * A new customer is logged in, with this funding in the wallet.
  */
 export async function startPayLink({
@@ -54,35 +60,32 @@ export async function startPayLink({
   await runMigrations(pool);
   await seedDevelopmentData(pool, 'fixture-password-hash');
 
-  const aquaco = biller === 'aquaco';
-  const topupnet = biller === 'topupnet';
-  const mock = (aquaco ? createAquaCoMock({ delayMs: 0 })
-    : topupnet ? createTopUpNetMock({ delayMs: 0, callbackDelayMs })
-      : createElectroCoMock()).listen(0, '127.0.0.1');
-  await once(mock, 'listening');
-  const billerUrl = `http://127.0.0.1:${mock.address().port}`;
   const callbackSecret = 'local-topupnet-callback-secret';
-  if (aquaco) {
-    process.env.AQUACO_URL = billerUrl;
-    process.env.BILLER_TIMEOUT_MS = String(timeoutMs);
-  } else if (topupnet) {
-    process.env.TOPUPNET_URL = billerUrl;
-    process.env.BILLER_TIMEOUT_MS = String(timeoutMs);
-    process.env.TOPUPNET_CALLBACK_SECRET = callbackSecret;
-  } else {
-    process.env.ELECTROCO_URL = billerUrl;
-    process.env.ELECTROCO_TIMEOUT_MS = String(timeoutMs);
+  const mocks = {
+    electroco: createElectroCoMock(),
+    aquaco: createAquaCoMock({ delayMs: 0 }),
+    topupnet: createTopUpNetMock({ delayMs: 0, callbackDelayMs }),
+  };
+  const billerUrls = {};
+  const serviceIds = {};
+  for (const [name, mock] of Object.entries(mocks)) {
+    mock.listen(0, '127.0.0.1');
+    await once(mock, 'listening');
+    billerUrls[name] = `http://127.0.0.1:${mock.address().port}`;
+    process.env[BILLERS[name].urlSetting] = billerUrls[name];
+    const { rows: [service] } = await pool.query('SELECT id FROM biller_services WHERE name = $1', [BILLERS[name].service]);
+    serviceIds[name] = service.id;
   }
+  process.env.ELECTROCO_TIMEOUT_MS = String(timeoutMs);
+  process.env.BILLER_TIMEOUT_MS = String(timeoutMs);
+  process.env.TOPUPNET_CALLBACK_SECRET = callbackSecret;
   process.env.SIMULATED_NOTIFICATION_FAILURES = notificationFailures;
   process.env.NOTIFICATION_RETRY_DELAYS_SECONDS = notificationRetryDelaysSeconds;
 
-  const serviceName = aquaco ? 'Water' : topupnet ? 'Mobile Top-up' : 'Electricity';
-  const inputField = aquaco ? 'accountNumber' : topupnet ? 'phoneNumber' : 'meterNumber';
-  const { rows: [service] } = await pool.query('SELECT id FROM biller_services WHERE name = $1', [serviceName]);
   const builder = Test.createTestingModule({ imports: [AppModule, DatabaseModule.register(pool)] });
   if (extraAdapters.length) {
     builder.overrideProvider(BillerGatewayFactory).useValue(new BillerGatewayFactory([
-      new ElectroCoAdapter({ url: billerUrl, timeoutMs }), ...extraAdapters,
+      new ElectroCoAdapter({ url: billerUrls.electroco, timeoutMs }), ...extraAdapters,
     ]));
   }
   const testingModule = await builder.compile();
@@ -100,10 +103,9 @@ export async function startPayLink({
     await settleEvents();
     return now;
   };
-  const controlBiller = (settings) => fetch(`${billerUrl}/control`, { method: 'POST', body: JSON.stringify(settings) });
-  if (topupnet) {
-    await controlBiller({ callbackUrl: `${baseUrl}/callbacks/topupnet`, callbackSecret });
-  }
+  const controlBiller = (settings, name = biller) =>
+    fetch(`${billerUrls[name]}/control`, { method: 'POST', body: JSON.stringify(settings) });
+  await controlBiller({ callbackUrl: `${baseUrl}/callbacks/topupnet`, callbackSecret }, 'topupnet');
   const customer = request.agent(app.getHttpServer()); // remembers the login
   const post = (path, body) => customer.post(path).send(body);
 
@@ -121,7 +123,8 @@ export async function startPayLink({
     /** Requests without a login. */
     api: request(app.getHttpServer()),
     pool,
-    serviceId: service.id,
+    serviceId: serviceIds[biller],
+    serviceIds,
     url: baseUrl,
     callbackSecret,
     fees: app.get(FEES_PORT, { strict: false }),
@@ -140,11 +143,11 @@ export async function startPayLink({
     settleEvents,
     /** Changes what the biller does: normal, slow, refuse, broken or down. */
     setBiller: (mode, delayMs) => controlBiller({ mode, delayMs }),
-    /** More settings for the TopUpNet mock, such as callbackDelayMs or callbackUrl. */
+    /** More settings, such as callbackDelayMs for TopUpNet. Give a name to change another biller. */
     controlBiller,
     /** What ElectroCo knows about this payment. */
-    askBiller: async (reference) => (await fetch(`${billerUrl}/v1/payments/${reference}`)).json(),
-    inquire: async (inputs = { [inputField]: '12345678' }, amount = undefined, serviceId = service.id) =>
+    askBiller: async (reference) => (await fetch(`${billerUrls.electroco}/v1/payments/${reference}`)).json(),
+    inquire: async (inputs = { [BILLERS[biller].field]: '12345678' }, amount = undefined, serviceId = serviceIds[biller]) =>
       (await post('/inquiries', { serviceId, inputs, amount })).body,
     pay: (inquiryId, key = randomUUID()) => post('/payments', { inquiryId }).set('Idempotency-Key', key),
     /** Runs the work that PayLink does later, as if these minutes had passed. */
@@ -169,8 +172,10 @@ export async function startPayLink({
     async stop() {
       await settleEvents();
       await app.close(); // also closes the pool
-      mock.closeAllConnections();
-      mock.close();
+      for (const mock of Object.values(mocks)) {
+        mock.closeAllConnections();
+        mock.close();
+      }
       await onServer(`DROP DATABASE ${database}`);
     },
   };

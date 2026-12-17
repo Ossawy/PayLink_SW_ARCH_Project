@@ -23,7 +23,7 @@ Working checklist for [H8, issue #132](https://github.com/Ossawy/PayLink_SW_ARCH
 | Modifiability when adding a biller | Interim | HC-08 passed by adding an adapter and catalog configuration. [H7](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/161) |
 | Audit trail for every money movement | Interim | All three wallet movements in HC-04 had audit entries. Record matching and unmatched counts across the final run. [H7](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/161) |
 | Domain line coverage above 70% | Interim | H7 `120faca` reported 240 passing tests and 100% line coverage for the configured Money and module `domain/` files. Verify the final coverage scope and link the final run. [H7 Node checks](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/49873300250/job/153689045856) · [#79](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/79) |
-| Three complete TDD histories | Interim | The [report](report/final-draft.md#5-verification-and-results) links the three-stage commit sequences for Payment State, Fees and Fraud. Verify the failing-test runs and final ancestry. The notification retry history named in #79 remains pending. [#79](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/79) |
+| Three complete TDD histories | Interim | The three test-first commits for Payment State, Fees and Fraud failed again in disposable checkouts because their implementation was absent. The completed suites passed 74 tests on H7 `e6f2aa4`. Verify the histories are in the final tag. The notification retry example named in #79 remains pending. [Commit sequences](report/final-draft.md#5-verification-and-results) · [#79](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/79) |
 
 ## Functional requirements
 

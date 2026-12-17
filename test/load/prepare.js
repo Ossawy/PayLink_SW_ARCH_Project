@@ -1,5 +1,4 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { writeFile } from 'node:fs/promises';
 
 const CUSTOMER_COUNT = 1200;
 const INQUIRIES_PER_CUSTOMER = 5;
@@ -29,11 +28,7 @@ async function eachCustomer(task) {
   return results;
 }
 
-async function run() {
-  const [serviceId, output] = process.argv.slice(2);
-  if (!serviceId || !output) throw new Error('Usage: node test/load/prepare.js <ElectroCo-service-id> <ignored-manifest-path>');
-  const url = new URL(process.env.PAYLINK_API_URL ?? 'http://127.0.0.1:3000');
-  if (!['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) throw new Error('Use a disposable loopback PayLink stack.');
+export async function preparePayments(url, serviceId) {
   const prefix = randomUUID();
   const password = randomBytes(24).toString('hex');
   const credentials = (index) => ({ identifier: `load-${prefix}-${index}@example.test`, password });
@@ -48,11 +43,6 @@ async function run() {
     }
     return entries;
   });
-  await writeFile(output, JSON.stringify(jobs.flat()), { flag: 'wx', mode: 0o600 });
   console.log(`Prepared ${CUSTOMER_COUNT} customers and ${CUSTOMER_COUNT * INQUIRIES_PER_CUSTOMER} inquiries.`);
+  return jobs.flat();
 }
-
-run().catch((error) => {
-  console.error(error.message);
-  process.exitCode = 1;
-});

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as pause } from 'node:timers/promises';
+import { preparePayments } from './prepare.js';
 
 const RATE = 100;
 const SECONDS = 60;
@@ -23,21 +23,20 @@ async function pay(url, { token, inquiryId }) {
 }
 
 async function run() {
-  const manifest = process.argv[2];
-  if (!manifest) throw new Error('Usage: node test/load/payments.js <local-manifest.json>');
+  const serviceId = process.argv[2];
+  if (!serviceId) throw new Error('Usage: node test/load/payments.js <ElectroCo-service-id>');
   const url = new URL(process.env.PAYLINK_API_URL ?? 'http://127.0.0.1:3000');
-  if (!['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) throw new Error('Use a disposable loopback PayLink stack.');
-  const jobs = JSON.parse(readFileSync(manifest, 'utf8'));
-  if (!Array.isArray(jobs) || jobs.length < TOTAL) throw new Error(`The manifest must contain at least ${TOTAL} prepared inquiries.`);
-  const selected = jobs.slice(0, TOTAL);
-  if (selected.some((job) => !job?.token || !job?.inquiryId)
-    || new Set(selected.map((job) => job.inquiryId)).size !== TOTAL) {
-    throw new Error('Every job needs a bearer token and a distinct inquiry ID.');
+  if (!['http:', 'https:'].includes(url.protocol) || !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) {
+    throw new Error('Use a disposable PayLink stack over HTTP or HTTPS on loopback.');
   }
-  if (new Set(selected.map((job) => job.token)).size < TOTAL / 5) throw new Error('Use at least 1,200 funded customers.');
+  const jobs = await preparePayments(url, serviceId);
+  if (jobs.length !== TOTAL || jobs.some((job) => !job.token || !job.inquiryId)
+    || new Set(jobs.map((job) => job.inquiryId)).size !== TOTAL) {
+    throw new Error(`Expected ${TOTAL} distinct inquiries with bearer tokens.`);
+  }
   const start = performance.now();
   const requests = [];
-  for (const [index, job] of selected.entries()) {
+  for (const [index, job] of jobs.entries()) {
     const wait = start + index * 1000 / RATE - performance.now();
     if (wait > 0) await pause(wait);
     requests.push(pay(url, job));

@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, test } from '@jest/globals';
 import { serverUrl, startPayLink } from '../paylink-app.js';
 
@@ -11,7 +12,7 @@ import { serverUrl, startPayLink } from '../paylink-app.js';
   afterAll(() => paylink?.stop());
 
   async function login(name) {
-    const credentials = { identifier: `${name}@example.test`, password: 'disposable fixture phrase' };
+    const credentials = { identifier: `${name}@example.test`, password: randomBytes(24).toString('hex') };
     await paylink.api.post('/auth/register').send(credentials).expect(201);
     const { body } = await paylink.api.post('/auth/login').send(credentials).expect(200);
     return body.accessToken;
@@ -67,6 +68,31 @@ import { serverUrl, startPayLink } from '../paylink-app.js';
       expect(wallet).toMatchObject({ available: '500.00', held: '0.00' });
     } finally {
       await setActive(true);
+    }
+  });
+
+  test('uses the original fee shown on an inquiry when a promotion starts before payment', async () => {
+    const token = await login('quoted-fee-customer');
+    const auth = { type: 'bearer' };
+    const inquiryInput = { serviceId: paylink.serviceId, inputs: { meterNumber: '12345678' } };
+    await paylink.api.post('/wallet/top-ups').auth(token, auth).send({ amount: '500.00' }).expect(201);
+    const { body: original } = await paylink.api.post('/inquiries').auth(token, auth).send(inquiryInput).expect(201);
+    expect(original.serviceFee).toBe('2.50');
+    const { rows: [promotion] } = await paylink.pool.query(`
+      INSERT INTO promotions (biller_id, start_at, end_at, active)
+      SELECT biller_id, now() - interval '1 second', now() + interval '1 hour', true
+      FROM biller_services WHERE id = $1 RETURNING id
+    `, [paylink.serviceId]);
+    try {
+      const { body: updated } = await paylink.api.post('/inquiries').auth(token, auth).send(inquiryInput).expect(201);
+      expect(updated.serviceFee).toBe('0.00');
+      const { body: payment } = await paylink.api.post('/payments').auth(token, auth)
+        .set('Idempotency-Key', 'original-fee').send({ inquiryId: original.inquiryId }).expect(201);
+      expect(payment).toMatchObject({ status: 'Completed', serviceFee: '2.50', totalAmount: '352.50' });
+      const { body: wallet } = await paylink.api.get('/wallet').auth(token, auth).expect(200);
+      expect(wallet).toMatchObject({ available: '147.50', held: '0.00' });
+    } finally {
+      await paylink.pool.query('UPDATE promotions SET active = false WHERE id = $1', [promotion.id]);
     }
   });
 });

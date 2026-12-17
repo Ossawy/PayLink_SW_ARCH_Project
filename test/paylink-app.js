@@ -18,6 +18,7 @@ import { BillerGatewayFactory } from '../src/modules/biller-integration/index.js
 import { ElectroCoAdapter } from '../src/modules/biller-integration/electroco/index.js';
 import { FeesService } from '../src/modules/fees-commissions/fees.service.js';
 import { FraudService } from '../src/modules/fraud-checks/fraud.service.js';
+import { AuthTokens } from '../src/shared/auth/tokens.js';
 import { FakeAccountsPort, FakeCatalogPort, FakeFeesPort, FakeWalletPort } from '../src/shared/contracts/fakes.js';
 import { ACCOUNTS_PORT, CATALOG_PORT, FEES_PORT, FRAUD_PORT, WALLET_PORT } from '../src/shared/contracts/ports.js';
 import { DatabaseModule } from '../src/shared/database/database.module.js';
@@ -38,11 +39,10 @@ async function onServer(sql) {
 }
 
 /**
- * Starts all of PayLink for a test: the real API, PostgreSQL and the ElectroCo mock over HTTP.
- * The login, accounts, catalog, fees and wallet are stand-ins. When Hamza's modules are merged,
- * delete the stand-ins here. The tests should not need to change.
+ * Starts the API, PostgreSQL and the ElectroCo mock over HTTP.
+ * Use runtime providers to exercise the same module bindings as the running application.
  */
-export async function startPayLink({ timeoutMs = 300, funding, extraAdapters = [] } = {}) {
+export async function startPayLink({ timeoutMs = 300, funding, extraAdapters = [], useRuntimeProviders = false } = {}) {
   const database = `paylink_${randomUUID().replaceAll('-', '')}`;
   await onServer(`CREATE DATABASE ${database}`);
   const url = new URL(serverUrl);
@@ -57,7 +57,6 @@ export async function startPayLink({ timeoutMs = 300, funding, extraAdapters = [
   process.env.ELECTROCO_URL = billerUrl;
   process.env.ELECTROCO_TIMEOUT_MS = String(timeoutMs);
 
-  // Stand-ins that use the IDs from the seed data.
   const { rows: [seed] } = await pool.query(`
     SELECT users.id AS "customerId", wallets.id AS "walletId", services.id AS "serviceId",
       services.biller_id AS "billerId", fee_rules.id AS "feeRuleId", fee_rules.version AS "feeRuleVersion"
@@ -65,7 +64,10 @@ export async function startPayLink({ timeoutMs = 300, funding, extraAdapters = [
       biller_services AS services JOIN fee_rules USING (category_id)
     WHERE users.identifier = 'demo-customer@example.test' AND services.name = 'Electricity'
   `);
-  const ports = funding === undefined ? fakePorts(seed) : await databasePorts(pool, seed, funding);
+  let ports = new Map();
+  if (!useRuntimeProviders) {
+    ports = funding === undefined ? fakePorts(seed) : await databasePorts(pool, seed, funding);
+  }
   const builder = Test.createTestingModule({ imports: [AppModule, DatabaseModule.register(pool)] });
   for (const [token, provider] of ports) builder.overrideProvider(token).useValue(provider);
   if (extraAdapters.length) {
@@ -75,18 +77,18 @@ export async function startPayLink({ timeoutMs = 300, funding, extraAdapters = [
   }
   const testingModule = await builder.compile();
   const app = setupApp(testingModule.createNestApplication());
-  app.use((req, res, next) => {
-    req.user = { id: seed.customerId, role: 'Customer' };
-    next();
-  });
   await app.listen(0, '127.0.0.1');
-  const post = (path, body) => request(app.getHttpServer()).post(path).send(body);
+  const api = request(app.getHttpServer());
+  const token = await app.get(AuthTokens).issue({ id: seed.customerId, role: 'Customer' });
+  const post = (path, body) => api.post(path).auth(token, { type: 'bearer' }).send(body);
 
   return {
+    api,
     pool,
     wallet: ports.get(WALLET_PORT),
     customerId: seed.customerId,
     walletId: seed.walletId,
+    serviceId: seed.serviceId,
     /** Changes what the biller does: normal, slow, refuse, broken or down. */
     setBiller: (mode, delayMs) => fetch(`${billerUrl}/control`, { method: 'POST', body: JSON.stringify({ mode, delayMs }) }),
     /** What ElectroCo knows about this payment. */

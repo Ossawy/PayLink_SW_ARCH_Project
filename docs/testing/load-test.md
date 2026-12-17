@@ -11,4 +11,4 @@ The preparation script creates 1,200 distinct funded customers and five inquirie
 
 The run schedules 100 payments per second for 60 seconds and reports outcome counts, completed payments per second, p95 and slowest response. Record the test machine and revision. Check for duplicate captures and negative balances in the test database before claiming the correctness target. Report the measured throughput even if it misses the target.
 
-**Current result** Unmeasured. The H7 integration harness uses real Accounts, Wallet, Catalog, Fees, Fraud and PostgreSQL, but the runtime app on this stack still binds payment-level stand-ins. The full-stack result depends on #101. The customer status lookup used by the CLI also depends on a Payments endpoint absent from this checkout.
+**Current result** Unmeasured. The authenticated ElectroCo verification runs from login and wallet funding through inquiry, payment and status lookup with the runtime Accounts, Wallet, Catalog, Fees and Fraud providers on PostgreSQL. The full-stack benchmark still depends on the integrated stack and biller work in #101.

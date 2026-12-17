@@ -7,6 +7,7 @@ import { findAccount } from '../../modules/accounts-wallet/accounts.repository.j
 import { DepositService } from '../../modules/accounts-wallet/deposit.service.js';
 import { WalletService } from '../../modules/accounts-wallet/wallet.service.js';
 import { AuditService } from '../../modules/audit/audit.service.js';
+import { FeesService } from '../../modules/fees-commissions/fees.service.js';
 import { Money } from '../money/money.js';
 import { runMigrations } from './migrate.js';
 import { TransactionRunner } from './transaction-runner.js';
@@ -130,6 +131,28 @@ integration('H1 database foundation', () => {
 
   afterAll(async () => {
     await pool?.end();
+  });
+
+  test('uses the stored fee rule and applies promotions until their exclusive end', async () => {
+    const { rows: [service] } = await pool.query(`
+      SELECT category_id AS "categoryId", biller_id AS "billerId" FROM biller_services WHERE name = 'Electricity'
+    `);
+    const fees = new FeesService(pool);
+    const input = { ...service, amount: new Money('350.00') };
+    const start = '2031-01-01T00:00:00Z';
+    const end = '2031-01-02T00:00:00Z';
+    const { rows: [promotion] } = await pool.query(`
+      INSERT INTO promotions (biller_id,start_at,end_at,active) VALUES ($1,$2,$3,true) RETURNING id
+    `, [service.billerId, start, end]);
+    try {
+      const quotes = await Promise.all(['2030-12-31T23:59:59Z', start, '2031-01-01T23:59:59Z', end]
+        .map((at) => fees.quote({ ...input, at: new Date(at) })));
+      expect(quotes.map(({ serviceFee, promotionId }) => [serviceFee.toString(), promotionId]))
+        .toEqual([['2.50', null], ['0.00', promotion.id], ['0.00', promotion.id], ['2.50', null]]);
+      expect(new Set(quotes.map(({ feeRuleId }) => feeRuleId)).size).toBe(1);
+    } finally {
+      await pool.query('DELETE FROM promotions WHERE id = $1', [promotion.id]);
+    }
   });
 
   test('migrates the 13 base tables then all 23 and preserves data on a repeat run', async () => {

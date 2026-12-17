@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as pause } from 'node:timers/promises';
 import { preparePayments } from './prepare.js';
+import { loadDatabaseUrl, verifyPayments } from './verify.js';
 
 const RATE = 100;
 const SECONDS = 60;
@@ -29,6 +30,7 @@ async function run() {
   if (!['http:', 'https:'].includes(url.protocol) || !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) {
     throw new Error('Use a disposable PayLink stack over HTTP or HTTPS on loopback.');
   }
+  const databaseUrl = loadDatabaseUrl(process.env.PAYLINK_LOAD_DATABASE_URL);
   const jobs = await preparePayments(url, serviceId);
   if (jobs.length !== TOTAL || jobs.some((job) => !job.token || !job.inquiryId)
     || new Set(jobs.map((job) => job.inquiryId)).size !== TOTAL) {
@@ -54,6 +56,11 @@ async function run() {
     p95Milliseconds: latencies[Math.ceil(latencies.length * 0.95) - 1],
     slowestMilliseconds: latencies.at(-1),
   }, null, 2));
+  if (databaseUrl) {
+    const correctness = await verifyPayments(databaseUrl, jobs.map(({ inquiryId }) => inquiryId));
+    console.log(JSON.stringify({ correctness }, null, 2));
+    if (!correctness.passed) process.exitCode = 1;
+  }
 }
 
 run().catch((error) => {

@@ -20,6 +20,7 @@ const ERROR_CODES = {
   'AQ-ACCOUNT-NOT-FOUND': 'ACCOUNT NOT FOUND',
   'AQ-AMOUNT-ABOVE-BILL': 'AMOUNT ABOVE THE WATER BILL',
   'AQ-ALREADY-PAID': 'THIS WATER BILL IS ALREADY PAID',
+  'AQ-ACCOUNT-BLOCKED': 'ACCOUNT BLOCKED BY THE WATER COMPANY',
 };
 
 function escapeXml(value) {
@@ -79,7 +80,8 @@ export function createAquaCoMock({ delayMs = 2500 } = {}) {
     }
     const xml = mode === 'refuse'
       ? responseXml('AquaPaymentResponse', {
-        status: 'REFUSED', paymentReference, errorCode: 'AQ-ALREADY-PAID', errorText: ERROR_CODES['AQ-ALREADY-PAID'],
+        status: 'REFUSED', paymentReference,
+        errorCode: 'AQ-ACCOUNT-BLOCKED', errorText: ERROR_CODES['AQ-ACCOUNT-BLOCKED'],
       })
       : responseXml('AquaPaymentResponse', {
         status: 'PAID', paymentReference, receiptNumber: `AQ-${payments.size + 1}`, billAmount: BILL_AMOUNT,

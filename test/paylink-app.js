@@ -4,10 +4,12 @@ import { once } from 'node:events';
 import { Test } from '@nestjs/testing';
 import pg from 'pg';
 import request from 'supertest';
+import { createAquaCoMock } from '../mocks/aquaco/server.js';
 import { createElectroCoMock } from '../mocks/electroco/server.js';
 import { seedDevelopmentData } from '../scripts/seed.js';
 import { AppModule } from '../src/app.module.js';
 import { setupApp } from '../src/app.setup.js';
+import { ADAPTER_CODE } from '../src/shared/contracts/data-shapes.js';
 import { PaymentJobs } from '../src/modules/payment-processing/application/payment-jobs.js';
 import { FakeAccountsPort, FakeCatalogPort, FakeFeesPort, FakeWalletPort } from '../src/shared/contracts/fakes.js';
 import { ACCOUNTS_PORT, CATALOG_PORT, FEES_PORT, WALLET_PORT } from '../src/shared/contracts/ports.js';
@@ -32,7 +34,7 @@ async function onServer(sql) {
  * The login, accounts, catalog, fees and wallet are stand-ins. When Hamza's modules are merged,
  * delete the stand-ins here. The tests should not need to change.
  */
-export async function startPayLink({ timeoutMs = 300 } = {}) {
+export async function startPayLink({ timeoutMs = 300, biller = 'electroco' } = {}) {
   const database = `paylink_${randomUUID().replaceAll('-', '')}`;
   await onServer(`CREATE DATABASE ${database}`);
   const url = new URL(serverUrl);
@@ -41,23 +43,39 @@ export async function startPayLink({ timeoutMs = 300 } = {}) {
   await runMigrations(pool);
   await seedDevelopmentData(pool, 'fixture-password-hash');
 
-  const mock = createElectroCoMock().listen(0, '127.0.0.1');
+  const aquaco = biller === 'aquaco';
+  const mock = (aquaco ? createAquaCoMock({ delayMs: 0 }) : createElectroCoMock()).listen(0, '127.0.0.1');
   await once(mock, 'listening');
   const billerUrl = `http://127.0.0.1:${mock.address().port}`;
-  process.env.ELECTROCO_URL = billerUrl;
-  process.env.ELECTROCO_TIMEOUT_MS = String(timeoutMs);
+  if (aquaco) {
+    process.env.AQUACO_URL = billerUrl;
+    process.env.BILLER_TIMEOUT_MS = String(timeoutMs);
+  } else {
+    process.env.ELECTROCO_URL = billerUrl;
+    process.env.ELECTROCO_TIMEOUT_MS = String(timeoutMs);
+  }
 
   // Stand-ins that use the IDs from the seed data.
+  const serviceName = aquaco ? 'Water' : 'Electricity';
+  const inputField = aquaco ? 'accountNumber' : 'meterNumber';
   const { rows: [seed] } = await pool.query(`
     SELECT users.id AS "customerId", wallets.id AS "walletId", services.id AS "serviceId",
       services.biller_id AS "billerId", fee_rules.id AS "feeRuleId", fee_rules.version AS "feeRuleVersion"
     FROM users JOIN wallets ON wallets.owner_id = users.id,
       biller_services AS services JOIN fee_rules USING (category_id)
-    WHERE users.identifier = 'demo-customer@example.test' AND services.name = 'Electricity'
-  `);
+    WHERE users.identifier = 'demo-customer@example.test' AND services.name = $1
+  `, [serviceName]);
   const wallet = new FakeWalletPort('1000.00');
-  const catalog = new FakeCatalogPort({ id: seed.serviceId });
-  catalog.service.biller = { ...catalog.service.biller, id: seed.billerId };
+  const catalog = new FakeCatalogPort({
+    id: seed.serviceId, name: serviceName, requiredInputFields: [inputField],
+  });
+  catalog.service.biller = {
+    ...catalog.service.biller,
+    id: seed.billerId,
+    code: aquaco ? 'AQUACO' : 'ELECTROCO',
+    name: aquaco ? 'AquaCo' : 'ElectroCo',
+    adapterCode: aquaco ? ADAPTER_CODE.AQUACO : ADAPTER_CODE.ELECTROCO,
+  };
   const fees = new FakeFeesPort();
   const fakeQuote = fees.quote;
   fees.quote = async () => ({ ...await fakeQuote(), feeRuleId: seed.feeRuleId, feeRuleVersion: seed.feeRuleVersion });
@@ -83,7 +101,7 @@ export async function startPayLink({ timeoutMs = 300 } = {}) {
     setBiller: (mode, delayMs) => fetch(`${billerUrl}/control`, { method: 'POST', body: JSON.stringify({ mode, delayMs }) }),
     /** What ElectroCo knows about this payment. */
     askBiller: async (reference) => (await fetch(`${billerUrl}/v1/payments/${reference}`)).json(),
-    inquire: async () => (await post('/inquiries', { serviceId: seed.serviceId, inputs: { meterNumber: '12345678' } })).body,
+    inquire: async (inputs = { [inputField]: '12345678' }) => (await post('/inquiries', { serviceId: seed.serviceId, inputs })).body,
     pay: (inquiryId, key = randomUUID()) => post('/payments', { inquiryId }).set('Idempotency-Key', key),
     /** Runs the work that PayLink does later, as if these minutes had passed. */
     afterMinutes: (minutes) => app.get(PaymentJobs, { strict: false }).run(new Date(Date.now() + minutes * 60_000)),

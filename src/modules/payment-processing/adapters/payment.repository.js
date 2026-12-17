@@ -72,6 +72,7 @@ export class PaymentRepository {
         created_at AS "createdAt", completed_at AS "completedAt"
       FROM payments WHERE reference = $1
     `, [reference]);
+    if (!payment) return null;
     const processing = ['FundsHeld', 'SentToBiller', 'Unknown'].includes(payment.status);
     return processing ? { ...payment, reason: PROCESSING } : payment;
   }

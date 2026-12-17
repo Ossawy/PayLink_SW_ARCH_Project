@@ -1,6 +1,7 @@
-import { Bind, Controller, Dependencies, Post, Req } from '@nestjs/common';
+import { Bind, Controller, Dependencies, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { IsObject, IsOptional, IsUUID, Matches } from 'class-validator';
+import { AuthenticationGuard } from '../../../shared/auth/guards.js';
 import { validBody } from '../../../shared/errors/valid-body.js';
 import { InquiryService } from '../application/inquiry.service.js';
 import { requireRole } from './require-role.js';
@@ -23,6 +24,7 @@ export class CreateInquiryDto {
 @ApiTags('Payments')
 @ApiBearerAuth()
 @Controller('inquiries')
+@UseGuards(AuthenticationGuard)
 @Dependencies(InquiryService)
 export class InquiryController {
   constructor(inquiries) {

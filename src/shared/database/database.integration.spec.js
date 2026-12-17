@@ -158,7 +158,7 @@ integration('H1 database foundation', () => {
     }
   });
 
-  test('the sixth qualifying attempt records a temporary block in the caller transaction', async () => {
+  test('the sixth qualifying attempt records a temporary block even when the daily limit refuses it first', async () => {
     const { rows: [created] } = await pool.query(`
       INSERT INTO users (identifier, password_hash, role, verification_level)
       VALUES ('velocity@example.test','fixture-hash','Customer','Basic') RETURNING id
@@ -172,11 +172,11 @@ integration('H1 database foundation', () => {
       const account = await accounts.getAccount(tx, created.id, { lock: true });
       return [
         await fraud.evaluate(tx, { ...input, account, attemptsLast60s: 5 }),
-        await fraud.evaluate(tx, { ...input, account, attemptsLast60s: 6 }),
+        await fraud.evaluate(tx, { ...input, account, paidToday: new Money('5000'), attemptsLast60s: 6 }),
       ];
     });
     expect(results[0].approved).toBe(true);
-    expect(results[1]).toMatchObject({ approved: false, reasonCode: 'VELOCITY_LIMIT' });
+    expect(results[1]).toMatchObject({ approved: false, reasonCode: 'DAILY_LIMIT' });
     const account = await accounts.getAccount(pool, created.id);
     expect(account.manualBlocked).toBe(false);
     expect(account.blockedUntil.getTime()).toBe(now.getTime() + 600_000);

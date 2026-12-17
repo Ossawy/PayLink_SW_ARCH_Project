@@ -73,7 +73,7 @@ services:
     profiles: [demo]
     command: ["node", "scripts/seed.js"]
     environment:
-      NODE_ENV: development
+      NODE_ENV: ${PAYLINK_NODE_ENV:-development} # seed.js refuses to run in production
       DB_HOST: db
       DB_NAME: ${POSTGRES_DB:-paylink}
       DB_USER: ${POSTGRES_USER:-paylink}

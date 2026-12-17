@@ -75,7 +75,18 @@ export class PaymentChangeDto {
   createdAt;
 }
 
+export class PaymentBillerDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  id;
+
+  @ApiProperty({ type: String, example: 'ElectroCo' })
+  name;
+}
+
 export class SupportPaymentDto extends PaymentDto {
+  @ApiProperty({ type: PaymentBillerDto })
+  biller;
+
   @ApiProperty({ type: [PaymentChangeDto] })
   history;
 }

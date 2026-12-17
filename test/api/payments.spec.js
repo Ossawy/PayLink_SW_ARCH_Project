@@ -44,12 +44,15 @@ const bearer = { type: 'bearer' };
     expect((await paylink.api.get('/payments').auth(agent, bearer)).body).toEqual([payment]);
   });
 
-  test('support sees every change of a refused payment, with the reason from the biller', async () => {
+  test('support sees the biller and every change of a refused payment, with the reason from the biller', async () => {
     await paylink.setBiller('refuse');
     const payment = await pay();
     const { body } = await support(payment.reference);
 
-    expect(body).toEqual({ ...payment, history: expect.any(Array) });
+    const { rows: [biller] } = await paylink.pool.query("SELECT id, name FROM billers WHERE code = 'ELECTROCO'");
+
+    expect(body).toEqual({ ...payment, biller, history: expect.any(Array) });
+    expect(biller.name).toBe('ElectroCo');
     expect(body.history.map((change) => change.newState)).toEqual(['Initiated', 'FundsHeld', 'SentToBiller', 'Failed', 'Refunded']);
     expect(body.history[3]).toMatchObject({
       previousState: 'SentToBiller', reasonCode: 'BILL_ALREADY_PAID', providerErrorCode: 'E17', createdAt: expect.any(String),

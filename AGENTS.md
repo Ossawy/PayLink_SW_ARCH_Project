@@ -50,24 +50,29 @@ PayLink_SW_ARCH_Project/
 
 Keep unit specs beside the code they test. Within a module, use `domain/` for business rules, `application/` for use cases and `adapters/` for external systems as needed. For example, H1.2 can start with just `money.js` and `money.spec.js` in `src/shared/money/`.
 
-## Astra and Sol workflow
+## Astra workflow
 
-Use Astra as Codex's name in this project. Combine closely related phases that share dependencies or verification into one Sol prompt and one Astra review. Keep the roadmap labels for traceability. Keep tests, implementation and refactoring together without intermediate review stops. Preserve separate commits or PRs where the roadmap requires them.
+Use Astra as Codex's name in this project. Implement directly in the current workspace using the existing plans and designs. Continue through routine implementation and verification decisions. Ask Hamza only when a critical decision needs his input.
 
-1. Astra reviews existing work and plans the phase.
-2. Astra prepares a self-contained prompt for Sol 6.2 with scope, constraints, acceptance criteria, the SonarQube checks below and focused verification.
-3. Sol implements and verifies the whole phase. Hamza passes the prompt and returns the changes for review.
-4. Astra reviews the actual diff against the ticket, requirements and teammate contracts.
-5. Astra runs focused verification, reports inconsistencies and fixes them within scope.
-6. Astra updates the local explanation with what changed, why and what remains open.
-7. After each completed review, Astra commits the reviewed changes and pushes the active feature branch to origin unless Hamza says otherwise. Check the branch and staged files first, keep unrelated work and local guides out, and verify the remote commit. Never push directly to main or force-push. Prepare the PR description, but leave opening and merging PRs to a separate request. Sol leaves work uncommitted for review.
-8. Record outstanding dependencies before starting the next phase.
+1. Check the ticket, existing plan and teammate contracts.
+2. Implement, review the diff against the quality checks below, run focused verification and fix failures within scope.
+3. Update the local explanation and record outstanding dependencies.
+4. Commit the reviewed changes, push the feature branch and open a draft PR or update the existing PR.
 
 ## Prompt logging for Astra handoffs
 
 When Hamza forwards an Astra task to Sol, Sol records it directly in `docs/prompt-log.md` during the same task. No separate logging approval is needed for these handoffs. Astra includes this instruction in each brief. Other Astra discussions still require Hamza’s approval before logging.
 
 Insert one numbered entry before the final Entry format heading. Follow the template, quote the message as received and include the exact instructions from any referenced local brief separately so the log stands on its own. Exclude secrets. Identify the model only if known. Record actual changes, affected files and verification. Leave the verdict pending if unreviewed. Link corrections to the previous entry and avoid duplicate entries on retries.
+
+## Pull request workflow
+
+- Follow the roadmap and ship the smallest independently reviewable change that unblocks a teammate. Implement related slices together and publish them separately when they can land in dependency order. Keep each PR green on its own base.
+- Use a fresh branch from current main for independent work. If a slice needs an unmerged PR, base its draft on that branch and retarget after the parent merges. Check the resulting diff before marking it ready.
+- Before pushing, verify the branch and staged files, keep unrelated changes and local guides out, and check the remote commit afterward. Include AI attribution where the coursework requires it. Preserve required TDD commits. Never push directly to main or force-push.
+- Search for an open PR for the branch before creating one. Put `Part of #<issue>` in intermediate PRs and `Closes #<issue>` only on the final PR that fulfills the ticket. Include a short summary, actual verification and dependencies. Reuse the PR on subsequent pushes.
+- Run focused local checks once and let hosted CI run the full suite. For docs-only changes, verify links and whitespace locally. Defer cosmetic polish and optional reports to a separate follow-up when they are outside acceptance criteria. Preserve required tests, coverage, SonarQube gates and teammate review. Fix blocking findings and track deferred nonblocking work explicitly.
+- Mark drafts ready when the scope is complete and required checks pass. Leave merges to a separate request. Use a merge commit after teammate approval to preserve the coursework history.
 
 ## Feature planning
 
@@ -88,6 +93,8 @@ Insert one numbered entry before the final Entry format heading. Follow the temp
 - Use exact EGP decimals and string amounts across HTTP, messages and persistence. Use the shared Money type when available. Never convert amounts through JavaScript Number. Apply the agreed rounding rule once per final monetary result.
 - Only the owning module writes its tables. Pass the [same transaction client](https://node-postgres.com/features/transactions) through participating ports. Commit related payment, hold, ledger, audit and outbox changes together. Roll back on failure and release the client on every path.
 - Parameterize SQL. Protect concurrent balance and limit checks with appropriate locks or atomic updates. Enforce uniqueness in PostgreSQL for logical operations. A replay must never cause a second debit, commission or hold release.
+- When a financial change touches multiple modules, trace the whole transaction before review. List the tables and rows touched in order, including locks PostgreSQL takes for foreign keys and audit inserts. Check competing flows for incompatible locks and keep the lock modes needed to protect balances and limits.
+- Test different operations that can touch the same account at the same time. Use real module adapters, a disposable PostgreSQL database and separate transactions. Cover payment versus top-up when either path changes. Check that both valid operations succeed, balances and holds reconcile, and every money movement has one ledger entry and one audit record.
 - Keep network calls outside database transactions. An uncertain biller response keeps funds held. Query the existing reference before considering another dispatch. Follow `docs/design/05-payment-state.puml` for transitions.
 - Use versioned migrations, run them from the API only, and keep seeds repeatable. Review cross-module constraints with table owners. Preserve existing data and applied migration history.
 
@@ -113,7 +120,7 @@ Insert one numbered entry before the final Entry format heading. Follow the temp
 
 ## SonarQube quality checks
 
-Sol applies these checks while writing code. Astra reviews the complete diff before pushing. Use the active rules and quality gate in [PayLink on SonarQube Cloud](https://sonarcloud.io/dashboard?id=Ossawy_PayLink_SW_ARCH_Project). Aim for zero new issues and review all new security hotspots. Check changes to tests, SQL, Dockerfiles and CI as well as application code.
+Apply these checks while writing code and reviewing the complete diff before pushing. Use the active rules and quality gate in [PayLink on SonarQube Cloud](https://sonarcloud.io/dashboard?id=Ossawy_PayLink_SW_ARCH_Project). Aim for zero new issues and review all new security hotspots. Check changes to tests, SQL, Dockerfiles and CI as well as application code.
 
 - **Security.** Never embed credentials in source, connection URLs, fixtures, logs or workflows. Generate disposable credentials for tests and CI. Keep deployed secrets in the approved secret store. Validate inputs, enforce access checks and parameterize SQL.
 - **Reliability.** Handle missing values and failures explicitly. Await asynchronous work, preserve useful error context and release resources even when an operation fails. Keep retries bounded and financial writes idempotent.

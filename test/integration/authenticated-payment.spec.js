@@ -8,7 +8,7 @@ import { serverUrl, startPayLink } from '../paylink-app.js';
   let paylink;
 
   beforeAll(async () => {
-    paylink = await startPayLink({ useRuntimeProviders: true, timeoutMs: 1000 });
+    paylink = await startPayLink({ timeoutMs: 1000 });
   }, 30_000);
 
   afterAll(() => paylink?.stop());
@@ -70,6 +70,33 @@ import { serverUrl, startPayLink } from '../paylink-app.js';
       expect(wallet).toMatchObject({ available: '500.00', held: '0.00' });
     } finally {
       await setActive(true);
+    }
+  });
+
+  test('a bill outside the limits of the service gives no quote, no payment and no hold', async () => {
+    const token = await login('service-limit-customer');
+    const auth = { type: 'bearer' };
+    await paylink.api.post('/wallet/top-ups').auth(token, auth).send({ amount: '500.00' }).expect(201);
+    const { body: { id: customerId } } = await paylink.api.get('/accounts/me').auth(token, auth).expect(200);
+    const setMaximum = (amount) => paylink.pool.query('UPDATE biller_services SET max_amount = $2 WHERE id = $1', [paylink.serviceId, amount]);
+    const inquire = () => paylink.api.post('/inquiries').auth(token, auth)
+      .send({ serviceId: paylink.serviceId, inputs: { meterNumber: '12345678' } });
+
+    try {
+      await setMaximum('349.99'); // the account limits still allow this bill of 350.00
+      expect((await inquire().expect(400)).body.code).toBe('AMOUNT_OUT_OF_RANGE');
+      const { rows: [saved] } = await paylink.pool.query(`
+        SELECT (SELECT count(*)::int FROM bill_inquiries WHERE customer_id = $1) AS inquiries,
+          (SELECT count(*)::int FROM payments WHERE customer_id = $1) AS payments
+      `, [customerId]);
+      expect(saved).toEqual({ inquiries: 0, payments: 0 });
+      const { body: wallet } = await paylink.api.get('/wallet').auth(token, auth).expect(200);
+      expect(wallet).toMatchObject({ available: '500.00', held: '0.00' });
+
+      await setMaximum('350.00');
+      await inquire().expect(201);
+    } finally {
+      await setMaximum(null);
     }
   });
 

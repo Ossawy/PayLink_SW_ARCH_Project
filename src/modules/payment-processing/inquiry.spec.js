@@ -10,6 +10,7 @@ import { AuthTokens } from '../../shared/auth/tokens.js';
 import { FakeBillerGateway, FakeCatalogPort, FakeFeesPort, FakeTransactionRunner } from '../../shared/contracts/fakes.js';
 import { CATALOG_PORT, FEES_PORT } from '../../shared/contracts/ports.js';
 import { TransactionRunner } from '../../shared/database/transaction-runner.js';
+import { Money } from '../../shared/money/money.js';
 import { ElectroCoAdapter } from '../biller-integration/electroco/index.js';
 import { BillerGatewayFactory } from '../biller-integration/index.js';
 import { InquiryController } from './adapters/inquiry.controller.js';
@@ -102,6 +103,23 @@ test.each([
 
   expect([response.status, response.body.code]).toEqual([status, code]);
   expect(saved).toEqual([]);
+});
+
+// The bill is 350.00.
+test.each([
+  ['below the minimum', '350.01', null, 400],
+  ['above the maximum', null, '349.99', 400],
+  ['exactly the minimum', '350.00', null, 201],
+  ['exactly the maximum', null, '350.00', 201],
+])('a bill that is %s of the service gives the right answer', async (name, minAmount, maxAmount, status) => {
+  const { service } = catalog;
+  catalog.service = { ...service, minAmount: minAmount && new Money(minAmount), maxAmount: maxAmount && new Money(maxAmount) };
+  const response = await inquire();
+  catalog.service = service;
+
+  expect(response.status).toBe(status);
+  expect(saved).toHaveLength(status === 201 ? 1 : 0);
+  if (status === 400) expect(response.body).toMatchObject({ code: 'AMOUNT_OUT_OF_RANGE', details: { minAmount, maxAmount } });
 });
 
 test('nobody can inquire without logging in', async () => {

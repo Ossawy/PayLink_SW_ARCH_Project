@@ -35,6 +35,6 @@ import { serverUrl, startPayLink } from '../paylink-app.js';
     expect(response.status).toBe(201);
     expect(response.body.status).toBe('Completed');
     expect(received).toEqual([response.body.reference]);
-    expect(await paylink.wallet.overview(paylink.customerId)).toMatchObject({ available: '95.99', held: '0.00' });
+    expect(await paylink.balance()).toEqual(['95.99', '0.00']);
   });
 });

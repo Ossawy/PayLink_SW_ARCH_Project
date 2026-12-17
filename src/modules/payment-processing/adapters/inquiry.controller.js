@@ -1,10 +1,10 @@
-import { Bind, Controller, Dependencies, Post, Req, UseGuards } from '@nestjs/common';
+import { Bind, Controller, Dependencies, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { IsObject, IsOptional, IsUUID, Matches } from 'class-validator';
-import { AuthenticationGuard } from '../../../shared/auth/guards.js';
+import { AuthenticationGuard, CurrentUser, Roles, RolesGuard } from '../../../shared/auth/guards.js';
+import { Role } from '../../../shared/auth/tokens.js';
 import { validBody } from '../../../shared/errors/valid-body.js';
 import { InquiryService } from '../application/inquiry.service.js';
-import { requireRole } from './require-role.js';
 
 export class CreateInquiryDto {
   @ApiProperty({ type: String, format: 'uuid' })
@@ -24,7 +24,7 @@ export class CreateInquiryDto {
 @ApiTags('Payments')
 @ApiBearerAuth()
 @Controller('inquiries')
-@UseGuards(AuthenticationGuard)
+@UseGuards(AuthenticationGuard, RolesGuard)
 @Dependencies(InquiryService)
 export class InquiryController {
   constructor(inquiries) {
@@ -32,10 +32,10 @@ export class InquiryController {
   }
 
   @Post()
+  @Roles(Role.Customer, Role.Agent)
   @ApiBody({ type: CreateInquiryDto })
-  @Bind(Req(), validBody(CreateInquiryDto))
-  create(request, dto) {
-    const user = requireRole(request, 'Customer', 'Agent');
+  @Bind(CurrentUser(), validBody(CreateInquiryDto))
+  create(user, dto) {
     return this.inquiries.create(user.id, dto);
   }
 }

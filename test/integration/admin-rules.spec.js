@@ -16,7 +16,7 @@ import { serverUrl, startPayLink } from '../paylink-app.js';
   }
 
   beforeAll(async () => {
-    paylink = await startPayLink({ useRuntimeProviders: true, timeoutMs: 1000 });
+    paylink = await startPayLink({ timeoutMs: 1000 });
     const password = randomBytes(24).toString('hex');
     const { rows: staff } = await paylink.pool.query(`
       UPDATE users SET password_hash = $1

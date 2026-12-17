@@ -308,6 +308,7 @@ Tick the boxes in the GitHub issue, so everyone sees the progress. The times are
 
 - You build `WalletPort`: `hold`, `capture`, `release`, `creditCommission`. Each takes `(tx, { paymentId, walletId, amount, reason })`.
 - Every method writes one ledger row and one audit row in the caller's transaction.
+- Review payment, wallet and audit SQL together. Trace the account, payment and wallet locks in acquisition order and include the customer lock taken by the audit actor foreign key. Payment checks for one account must still serialize while a concurrent top-up can write its audit record.
 
 **Files and folders:** `src/modules/accounts-wallet/`
 
@@ -337,6 +338,7 @@ Tick the boxes in the GitHub issue, so everyone sees the progress. The times are
 - [ ] Ten holds at the same time never make a balance negative
 - [ ] Capture and release at the same time: only one wins
 - [ ] A repeated commission credit changes nothing
+- [ ] On PostgreSQL, run a same-customer top-up while a payment holds the account lock. Verify the top-up and payment hold both commit, the available and held balances reconcile, and each movement is recorded once in the ledger and audit log. [Regression and fix](https://github.com/Ossawy/PayLink_SW_ARCH_Project/commit/0aacca8cb40dfeb936c0b5923c3ddb2a2752d149)
 - [ ] Every acceptance box in [#24](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/24) is ticked
 
 **If you are blocked:** You depend only on your own [#8](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/8) and [#21](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/21). If the audit log is not ready, use the fake `AuditPort` from [#12](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/12).
@@ -590,6 +592,7 @@ Tick the boxes in the GitHub issue, so everyone sees the progress. The times are
 **Part 1: hard cases 4 and 8**, Thu 15:00 to 19:30, branch `feature/100-hc-04-hc-08`
 
 - [ ] `hc-04-concurrent-payments.spec.js`: send two payments together, with money for one. Repeat many times.
+- [ ] On the integrated API, submit a valid payment and a valid top-up concurrently for the same funded customer. Use the real Accounts, Wallet and Audit adapters on PostgreSQL. Confirm both responses succeed and reconcile the final balances, ledger and audit entries. Keep the H3 lock regression to cover the exact interleaving.
 - [ ] `hc-08-new-biller.spec.js`: add a fake biller, pay through it, and list the files you needed.
 - [ ] Tell Beshoy when both pass. ElectroCo v2 waits for them.
 

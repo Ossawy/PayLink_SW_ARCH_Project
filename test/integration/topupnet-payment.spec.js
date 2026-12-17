@@ -1,7 +1,6 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
 import { signTopUpNetCallback } from '../../mocks/topupnet/server.js';
-import { Money } from '../../src/shared/money/money.js';
 import { serverUrl, startPayLink } from '../paylink-app.js';
 
 const CALLBACK_DELAY_MS = 200;
@@ -40,7 +39,6 @@ function sendCallback(paylink, rawBody, signature = signTopUpNetCallback(paylink
 (serverUrl ? describe : describe.skip)('paying a TopUpNet top-up', () => {
   let paylink;
   let inquiry;
-  const balance = () => [paylink.wallet.available.toString(), paylink.wallet.held.toString()];
   const paymentStatus = async (reference) => {
     const { rows: [row] } = await paylink.pool.query('SELECT status FROM payments WHERE reference = $1', [reference]);
     return row?.status;
@@ -55,23 +53,22 @@ function sendCallback(paylink, rawBody, signature = signTopUpNetCallback(paylink
     await paylink.controlBiller({
       mode: 'normal', delayMs: 0, callbackDelayMs: CALLBACK_DELAY_MS,
     });
-    paylink.wallet.available = new Money('1000.00');
-    paylink.wallet.held = new Money('0');
+    await paylink.newCustomer('1000.00');
     inquiry = await paylink.inquire({ phoneNumber: '01012345678' }, '50.00');
   });
 
   test('success: accepted first, stays SentToBiller, then the callback completes it once', async () => {
-    expect(inquiry).toMatchObject({ billAmount: '50.00', serviceFee: '2.50', totalAmount: '52.50' });
+    expect(inquiry).toMatchObject({ billAmount: '50.00', serviceFee: '1.00', totalAmount: '51.00' });
     const { body } = await paylink.pay(inquiry.inquiryId);
 
-    expect(body).toMatchObject({ status: 'SentToBiller', totalAmount: '52.50' });
+    expect(body).toMatchObject({ status: 'SentToBiller', totalAmount: '51.00' });
     expect(await paylink.statuses(body.reference)).toEqual(['Initiated', 'FundsHeld', 'SentToBiller']);
-    expect(balance()).toEqual(['947.50', '52.50']);
+    expect(await paylink.balance()).toEqual(['949.00', '51.00']);
 
     await waitFor(async () => (await paymentStatus(body.reference)) === 'Completed');
     expect(await paylink.statuses(body.reference))
       .toEqual(['Initiated', 'FundsHeld', 'SentToBiller', 'Completed']);
-    expect(balance()).toEqual(['947.50', '0.00']);
+    expect(await paylink.balance()).toEqual(['949.00', '0.00']);
     const { rows } = await paylink.pool.query(`
       SELECT authentication_result, is_canonical, processing_result
       FROM biller_callbacks WHERE external_reference = $1`, [body.reference]);
@@ -88,7 +85,7 @@ function sendCallback(paylink, rawBody, signature = signTopUpNetCallback(paylink
     await waitFor(async () => (await paymentStatus(body.reference)) === 'Refunded');
     expect(await paylink.statuses(body.reference))
       .toEqual(['Initiated', 'FundsHeld', 'SentToBiller', 'Failed', 'Refunded']);
-    expect(balance()).toEqual(['1000.00', '0.00']);
+    expect(await paylink.balance()).toEqual(['1000.00', '0.00']);
   });
 
   test('missing callback: after the silence deadline the payment becomes Unknown and stays held', async () => {
@@ -100,7 +97,7 @@ function sendCallback(paylink, rawBody, signature = signTopUpNetCallback(paylink
 
     await paylink.afterMinutes(3);
     expect(await paymentStatus(body.reference)).toBe('Unknown');
-    expect(balance()).toEqual(['947.50', '52.50']);
+    expect(await paylink.balance()).toEqual(['949.00', '51.00']);
     const { rows: retries } = await paylink.pool.query(`
       SELECT payment_retries.attempt_number, payment_retries.outcome_type
       FROM payment_retries JOIN payments ON payments.id = payment_retries.payment_id
@@ -154,7 +151,7 @@ function sendCallback(paylink, rawBody, signature = signTopUpNetCallback(paylink
       .toEqual([200, expect.objectContaining({ processed: false, status: 'Duplicate' })]);
 
     expect(await paymentStatus(body.reference)).toBe('Completed');
-    expect(balance()).toEqual(['947.50', '0.00']);
+    expect(await paylink.balance()).toEqual(['949.00', '0.00']);
     const { rows } = await paylink.pool.query(`
       SELECT authentication_result, is_canonical, processing_result
       FROM biller_callbacks WHERE external_reference = $1

@@ -50,6 +50,6 @@ import { serverUrl, startPayLink } from '../paylink-app.js';
     );
     expect(payment.status).toBe('Completed');
     expect(await paylink.statuses(body.reference)).toEqual(['Initiated', 'FundsHeld', 'SentToBiller', 'Completed']);
-    expect([paylink.wallet.available.toString(), paylink.wallet.held.toString()]).toEqual(['647.50', '0.00']);
+    expect(await paylink.balance()).toEqual(['647.50', '0.00']);
   }, 30_000);
 });

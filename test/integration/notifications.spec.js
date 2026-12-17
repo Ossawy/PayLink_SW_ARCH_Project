@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
-import { Money } from '../../src/shared/money/money.js';
 import { serverUrl, startPayLink } from '../paylink-app.js';
 
 (serverUrl ? describe : describe.skip)('payment outcome notifications', () => {
@@ -12,8 +11,7 @@ import { serverUrl, startPayLink } from '../paylink-app.js';
 
   beforeEach(async () => {
     await paylink.setBiller('normal');
-    paylink.wallet.available = new Money('1000.00');
-    paylink.wallet.held = new Money('0');
+    await paylink.newCustomer('1000.00');
   });
 
   test('a completed payment creates one SMS and one push naming the payment reference', async () => {
@@ -43,7 +41,7 @@ import { serverUrl, startPayLink } from '../paylink-app.js';
       expect(row.messageContent).toContain(body.reference);
       expect(row.messageContent).toContain('This bill is already paid.');
     }
-    expect([paylink.wallet.available.toString(), paylink.wallet.held.toString()]).toEqual(['1000.00', '0.00']);
+    expect(await paylink.balance()).toEqual(['1000.00', '0.00']);
   });
 
   test('an Unknown payment sends no final message', async () => {

@@ -5,6 +5,8 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { createElectroCoMock } from '../../../mocks/electroco/server.js';
 import { setupApp } from '../../app.setup.js';
+import { AuthModule } from '../../shared/auth/auth.module.js';
+import { AuthenticationGuard } from '../../shared/auth/guards.js';
 import { FakeBillerGateway, FakeCatalogPort, FakeFeesPort, FakeTransactionRunner } from '../../shared/contracts/fakes.js';
 import { CATALOG_PORT, FEES_PORT } from '../../shared/contracts/ports.js';
 import { TransactionRunner } from '../../shared/database/transaction-runner.js';
@@ -32,6 +34,7 @@ beforeAll(async () => {
   catalog = new FakeCatalogPort({ id: serviceId });
 
   const testingModule = await Test.createTestingModule({
+    imports: [AuthModule],
     controllers: [InquiryController],
     providers: [
       InquiryService,
@@ -41,7 +44,7 @@ beforeAll(async () => {
       { provide: TransactionRunner, useValue: new FakeTransactionRunner() },
       { provide: InquiryRepository, useValue: { save: async (tx, inquiry) => `inquiry-${saved.push(inquiry)}` } },
     ],
-  }).compile();
+  }).overrideGuard(AuthenticationGuard).useValue({ canActivate: () => true }).compile(); // each test sets the user
   app = setupApp(testingModule.createNestApplication());
   app.use((req, res, next) => {
     req.user = user;

@@ -3,6 +3,8 @@ import { afterAll, beforeAll, beforeEach, expect, test } from '@jest/globals';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { setupApp } from '../../app.setup.js';
+import { AuthModule } from '../../shared/auth/auth.module.js';
+import { AuthenticationGuard } from '../../shared/auth/guards.js';
 import {
   FakeAccountsPort, FakeFeesPort, FakeFraudPort, FakeTransactionRunner, FakeWalletPort,
 } from '../../shared/contracts/fakes.js';
@@ -52,6 +54,7 @@ const pay = (body, key = 'key-1', path = '/payments') => {
 
 beforeAll(async () => {
   const testingModule = await Test.createTestingModule({
+    imports: [AuthModule],
     controllers: [PaymentController],
     providers: [
       CreatePaymentService,
@@ -64,7 +67,7 @@ beforeAll(async () => {
       { provide: PaymentRepository, useValue: payments },
       { provide: TransactionRunner, useValue: new FakeTransactionRunner() },
     ],
-  }).compile();
+  }).overrideGuard(AuthenticationGuard).useValue({ canActivate: () => true }).compile(); // each test sets the user
   app = setupApp(testingModule.createNestApplication());
   app.use((req, res, next) => {
     req.user = user;

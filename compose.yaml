@@ -55,5 +55,24 @@ services:
       timeout: 3s
       retries: 10
 
+  # Adds the demo billers, fees, limits and users. It only runs when asked: docker compose run --rm demo-data
+  demo-data:
+    build: .
+    profiles: [demo]
+    command: ["node", "scripts/seed.js"]
+    environment:
+      NODE_ENV: development
+      DB_HOST: db
+      DB_NAME: ${POSTGRES_DB:-paylink}
+      DB_USER: ${POSTGRES_USER:-paylink}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-paylink-local}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+    volumes:
+      - ./scripts:/app/scripts:ro
+      - ./src:/app/src:ro
+    depends_on:
+      api:
+        condition: service_healthy # the API creates the tables
+
 volumes:
   postgres-data:

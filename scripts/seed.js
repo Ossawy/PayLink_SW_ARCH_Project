@@ -1,4 +1,5 @@
 import { pathToFileURL } from 'node:url';
+import { hashPassword } from '../src/shared/auth/password.js';
 import { createDatabasePool } from '../src/shared/database/pool.js';
 import { TransactionRunner } from '../src/shared/database/transaction-runner.js';
 
@@ -97,9 +98,13 @@ async function seedFromCommandLine() {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('Development seeding is disabled in production');
   }
+  const { DEMO_PASSWORD, SEED_PASSWORD_HASH } = process.env;
+  if (!DEMO_PASSWORD && !SEED_PASSWORD_HASH) {
+    throw new Error('Set DEMO_PASSWORD to the password that the demo users will log in with');
+  }
   const pool = createDatabasePool();
   try {
-    await seedDevelopmentData(pool, process.env.SEED_PASSWORD_HASH);
+    await seedDevelopmentData(pool, SEED_PASSWORD_HASH || await hashPassword(DEMO_PASSWORD));
     console.log('PayLink development data is ready.');
   } finally {
     await pool.end();

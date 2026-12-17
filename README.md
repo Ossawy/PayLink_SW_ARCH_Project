@@ -45,6 +45,14 @@ Expect HTTP 200 and `{"status":"ok"}`. This checks API liveness. Compose checks 
 
 Compose has built-in local defaults. To override them, copy `.env.example` to `.env` and edit the values. On Windows PowerShell use `Copy-Item .env.example .env` and `curl.exe`. Set `API_PORT` to change the published API port, which defaults to `3000` on loopback. The API can reach PostgreSQL as `db:5432` on the Compose network. PostgreSQL has no published host port.
 
+The new database has no billers or users. Choose a password for the demo users, set `DEMO_PASSWORD` in `.env`, and run this once:
+
+```sh
+docker compose run --rm demo-data
+```
+
+It adds the billers, fees, limits and four users: `demo-customer`, `demo-agent`, `demo-admin` and `demo-support`, all ending in `@example.test`. Running it again changes nothing, so a new password needs a new database.
+
 Compose also starts the ElectroCo mock, a fake electricity company, on [http://localhost:4001](http://localhost:4001). Set `ELECTROCO_PORT` to use another port. Every meter owes 350.00 EGP, except 404. To try a problem, change its mode to `slow`, `refuse`, `broken` or `down`, and use `normal` to change it back.
 
 ```sh

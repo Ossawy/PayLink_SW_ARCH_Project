@@ -113,8 +113,8 @@ export async function startPayLink({ timeoutMs = 300, biller = 'electroco', call
     wallet,
     url: baseUrl,
     callbackSecret,
-    /** Changes what the biller does. */
-    setBiller: controlBiller,
+    /** Changes what the biller does: normal, slow, refuse or broken. */
+    setBiller: (mode, delayMs) => controlBiller({ mode, delayMs }),
     /** More settings for the TopUpNet mock, such as callbackDelayMs or callbackUrl. */
     controlBiller,
     /** What ElectroCo knows about this payment. */

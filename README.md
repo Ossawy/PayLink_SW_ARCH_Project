@@ -1,8 +1,8 @@
 # PayLink
 
-PayLink is a university project for paying bills from a digital wallet. The H1 foundation includes `GET /health`, exact decimal money, PostgreSQL transactions, startup migrations and [development seeds](docs/adr/ADR-003-data-ownership.md#local-setup). Customer wallet operations, bill payments and biller integrations are still planned.
+PayLink is a university project for paying bills from a digital wallet. The current Compose setup starts the API and PostgreSQL. The API applies migrations at startup and provides account registration, audited wallet deposits, balance queries and a health endpoint. See the [grading checklist](docs/grading-checklist.md) for integration and release evidence.
 
-The [accounts and audit API](docs/accounts-api.md) covers registration, login, account administration, support blocks and audit searches.
+The [accounts and audit API](docs/accounts-api.md) covers registration, login, account administration, support blocks and audit searches. The [wallet API](docs/wallet-api.md) covers balance and deposits.
 
 The backend uses NestJS 12, JavaScript, Node.js 24 LTS, and npm. PostgreSQL 17 runs through Docker Compose. GitHub Actions runs the CI checks. The team will develop the backend as a modular monolith with hexagonal boundaries.
 
@@ -31,8 +31,7 @@ You need Git, access to the private GitHub repository, and a running Docker Engi
 
 ```sh
 git clone https://github.com/Ossawy/PayLink_SW_ARCH_Project.git
-cd PayLink_SW_ARCH_Project
-docker compose up
+docker compose -f PayLink_SW_ARCH_Project/compose.yaml up --build
 ```
 
 Compose starts PostgreSQL and waits for it to accept connections before starting NestJS. Open [http://localhost:3000/health](http://localhost:3000/health) or run the following from another terminal.
@@ -43,9 +42,9 @@ curl -fsS http://localhost:3000/health
 
 Expect HTTP 200 and `{"status":"ok"}`. This checks API liveness. Compose checks PostgreSQL readiness separately with `pg_isready`.
 
-Compose has built-in local defaults. To override them, copy `.env.example` to `.env` and edit the values. On Windows PowerShell use `Copy-Item .env.example .env` and `curl.exe`. Set `API_PORT` to change the published API port, which defaults to `3000` on loopback. The API can reach PostgreSQL as `db:5432` on the Compose network. PostgreSQL has no published host port.
+Compose has built-in local defaults. To override them, enter the project directory, copy `.env.example` to `.env` and edit the values. On Windows PowerShell use `Copy-Item .env.example .env` and `curl.exe`. Set `API_PORT` to change the published API port, which defaults to `3000` on loopback. The API reaches PostgreSQL at `db:5432` on the Compose network. PostgreSQL has no published host port.
 
-Run `docker compose up --build` after changes to the API or Dockerfile. Use Ctrl+C to stop an attached session, then run `docker compose down` to remove the containers and network while retaining the PostgreSQL volume.
+Use Ctrl+C to stop the attached session. From the project directory, run `docker compose down` to remove the containers and network while retaining the PostgreSQL volume.
 
 ## Run and test locally
 

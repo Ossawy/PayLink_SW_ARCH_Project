@@ -58,6 +58,13 @@ jobs:
           docker compose config --quiet
           docker compose up --wait --wait-timeout 90
           curl --fail --silent --show-error http://127.0.0.1:3000/health
+      - name: Check that the API can reach the ElectroCo mock
+        run: |
+          docker compose exec -T api node -e '
+            fetch(`${process.env.ELECTROCO_URL}/v1/meters/12345678/bill`).then((r) => r.json()).then((bill) => {
+              console.log(bill);
+              process.exit(bill.bill_amount === "350.00" ? 0 : 1);
+            })'
       - name: Rebuild and check health again
         run: |
           docker compose down

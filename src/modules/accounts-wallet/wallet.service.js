@@ -7,7 +7,7 @@ import * as ledger from './wallet.repository.js';
 
 const ZERO = new Money('0');
 
-export function walletError(code, message) {
+function walletError(code, message) {
   return new DomainError(ERROR_KINDS.RULE_VIOLATION, code, message);
 }
 
@@ -84,6 +84,25 @@ export class WalletService {
     return this.recordMovement(tx, {
       ...movement, key, type, amount, reference: payment.reference,
       available: holdStatus === 'Released' ? amount : '0.00', held: `-${amount}`,
+    });
+  }
+
+  async creditCommission(tx, movement) {
+    const payment = await ledger.lockPayment(tx, movement.paymentId);
+    if (payment?.status !== 'Completed' || !payment.agentId || !(movement.amount instanceof Money)
+      || movement.amount.compare(ZERO) <= 0 || movement.amount.compare(new Money(payment.commission)) !== 0) {
+      throw walletError('COMMISSION_MISMATCH', 'Commission must match a completed agent payment.');
+    }
+    const wallet = await ledger.lockWallet(tx, movement.walletId);
+    if (wallet?.ownerId !== payment.agentId) {
+      throw walletError('COMMISSION_MISMATCH', 'Commission must go to the payment agent’s wallet.');
+    }
+    const key = `CommissionCredit:${movement.paymentId}`;
+    const previous = await ledger.findMovement(tx, key);
+    if (previous) return { ledgerEntryId: previous.ledgerEntryId };
+    return this.recordMovement(tx, {
+      ...movement, key, type: 'CommissionCredit', amount: payment.commission,
+      available: payment.commission, held: '0.00', reference: payment.reference,
     });
   }
 

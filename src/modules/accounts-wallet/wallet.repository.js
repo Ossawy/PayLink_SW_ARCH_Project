@@ -1,5 +1,8 @@
 export async function findWallet(client, ownerId) {
-  const { rows: [wallet] } = await client.query('SELECT id, currency FROM wallets WHERE owner_id = $1', [ownerId]);
+  const { rows: [wallet] } = await client.query(`
+    SELECT wallets.id, wallets.currency, users.role
+    FROM wallets JOIN users ON users.id = wallets.owner_id WHERE owner_id = $1
+  `, [ownerId]);
   return wallet;
 }
 
@@ -20,7 +23,11 @@ export async function walletHistory(client, walletId) {
     FROM ledger_entries l
     LEFT JOIN payments p ON p.id = l.payment_id
     LEFT JOIN wallet_topups t ON t.id = l.wallet_topup_id
-    WHERE l.wallet_id = $1 ORDER BY l.created_at DESC, l.id DESC LIMIT 100
+    WHERE l.wallet_id = $1
+    UNION ALL
+    SELECT id, reference, 'WalletTopUp', amount::text, '0.00', '0.00', created_at, status
+    FROM wallet_topups WHERE wallet_id = $1 AND status = 'Rejected'
+    ORDER BY "createdAt" DESC, id DESC LIMIT 100
   `, [walletId]);
   return rows;
 }
@@ -70,4 +77,22 @@ export async function resolveHold(client, { paymentId, walletId, amount }, statu
     WHERE payment_id = $1 AND status = 'Active' AND wallet_id = $3 AND amount = $4
   `, [paymentId, status, walletId, amount]);
   return rowCount === 1;
+}
+
+export async function saveDeposit(client, { walletId, agentId, reference, amount, method, status }) {
+  const { rows: [deposit] } = await client.query(`
+    INSERT INTO wallet_topups (wallet_id, confirming_agent_id, reference, amount, method, status, confirmed_at)
+    VALUES ($1, $2, $3, $4, $5, $6::varchar, CASE WHEN $6::varchar = 'Confirmed' THEN now() END)
+    ON CONFLICT (reference) DO NOTHING
+    RETURNING id, reference, amount::text, status
+  `, [walletId, agentId, reference, amount, method, status]);
+  return deposit;
+}
+
+export async function findDeposit(client, reference) {
+  const { rows: [deposit] } = await client.query(`
+    SELECT id, reference, amount::text, status, method, wallet_id AS "walletId", confirming_agent_id AS "agentId"
+    FROM wallet_topups WHERE reference = $1
+  `, [reference]);
+  return deposit;
 }

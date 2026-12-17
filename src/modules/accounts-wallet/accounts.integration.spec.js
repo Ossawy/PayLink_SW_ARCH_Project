@@ -188,4 +188,34 @@ integration('H2 HTTP and PostgreSQL contracts', () => {
     const { rows } = await pool.query('SELECT action FROM audit_logs WHERE entity_reference = $1', [id]);
     expect(rows).toEqual([{ action: 'AccountRegistered' }]);
   });
+
+  test('credits confirmed top-ups once and restricts cash deposits to agents', async () => {
+    const customerId = await register('deposit');
+    const { token: agent } = await staffToken(Role.Agent, await hashPassword(password));
+    const login = await http.post('/auth/login').send({ identifier: 'deposit@example.test', password }).expect(200);
+    const customer = login.body.accessToken;
+    const topUp = (body) => http.post('/wallet/top-ups').auth(customer, { type: 'bearer' }).send(body);
+    const cash = (token) => http.post('/agent/cash-deposits').auth(token, { type: 'bearer' })
+      .send({ customerId, amount: '20.00' });
+
+    await topUp({ amount: '50.001' }).expect(400);
+    const [confirmed, replay] = await Promise.all([
+      topUp({ amount: '50' }).set('Idempotency-Key', 'card-1').expect(201),
+      topUp({ amount: '50.00' }).set('Idempotency-Key', 'card-1').expect(201),
+    ]);
+    expect(replay.body).toEqual(confirmed.body);
+    await topUp({ amount: '51' }).set('Idempotency-Key', 'card-1').expect(409);
+    const declined = await topUp({ amount: '15', simulateDecline: true }).expect(201);
+    expect(declined.body.status).toBe('Rejected');
+    await cash(customer).expect(403);
+    await cash(agent).expect(201);
+
+    const wallet = await http.get('/wallet').auth(customer, { type: 'bearer' }).expect(200);
+    expect(wallet.body).toMatchObject({ available: '70.00', held: '0.00' });
+    const history = await http.get('/wallet/transactions').auth(customer, { type: 'bearer' }).expect(200);
+    expect(history.body).toHaveLength(3);
+    expect(history.body).toContainEqual(expect.objectContaining({
+      reference: declined.body.reference, availableDelta: '0.00', status: 'Rejected',
+    }));
+  });
 });

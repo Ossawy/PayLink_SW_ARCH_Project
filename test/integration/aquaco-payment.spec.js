@@ -6,6 +6,8 @@ import { serverUrl, startPayLink } from '../paylink-app.js';
 (serverUrl ? describe : describe.skip)('paying an AquaCo water bill', () => {
   let paylink;
   let inquiry;
+  let accountNumber;
+  let accountSequence = 0;
   const balance = () => [paylink.wallet.available.toString(), paylink.wallet.held.toString()];
 
   beforeAll(async () => {
@@ -15,7 +17,9 @@ import { serverUrl, startPayLink } from '../paylink-app.js';
 
   beforeEach(async () => {
     await paylink.setBiller('normal', 0);
-    inquiry = await paylink.inquire({ accountNumber: '12345678' });
+    accountSequence += 1;
+    accountNumber = `1234${String(accountSequence).padStart(4, '0')}`;
+    inquiry = await paylink.inquire({ accountNumber });
     paylink.wallet.available = new Money('1000.00');
     paylink.wallet.held = new Money('0');
   });

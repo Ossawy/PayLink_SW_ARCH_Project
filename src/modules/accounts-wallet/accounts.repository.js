@@ -17,9 +17,10 @@ export function createEmptyWallet(tx, ownerId) {
 }
 
 export async function findAccount(client, id, lock) {
+  // Serialize account updates without blocking foreign-key checks from wallet audit writes.
   const { rows: [account] } = await client.query(
     `SELECT ${ACCESS_FIELDS}, (SELECT id FROM wallets WHERE owner_id = users.id) AS "walletId"
-     FROM users WHERE id = $1 ${lock ? 'FOR UPDATE' : ''}`, [id],
+     FROM users WHERE id = $1 ${lock ? 'FOR NO KEY UPDATE' : ''}`, [id],
   );
   return account ?? null;
 }

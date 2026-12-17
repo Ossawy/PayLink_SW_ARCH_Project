@@ -3,6 +3,8 @@ import { afterAll, beforeAll, describe, expect, test } from '@jest/globals';
 import { runner } from 'node-pg-migrate';
 import pg from 'pg';
 import { seedDevelopmentData } from '../../../scripts/seed.js';
+import { findAccount } from '../../modules/accounts-wallet/accounts.repository.js';
+import { DepositService } from '../../modules/accounts-wallet/deposit.service.js';
 import { WalletService } from '../../modules/accounts-wallet/wallet.service.js';
 import { AuditService } from '../../modules/audit/audit.service.js';
 import { Money } from '../money/money.js';
@@ -290,6 +292,32 @@ integration('H1 database foundation', () => {
       SELECT id FROM audit_logs WHERE entity_type = 'LedgerEntry' AND details->>'walletId' = $1
     `, [payment.payer_wallet_id]);
     expect(rowCount).toBe(2);
+  });
+
+  test('credits a top-up while a payment has locked the same customer', async () => {
+    const { payment } = await createFundedPaymentFixture(pool, 'payment-during-top-up');
+    const transactions = new TransactionRunner(pool);
+    const wallets = new WalletService(pool, new AuditService(pool));
+    const deposits = new DepositService({
+      run: (work) => transactions.run(async (tx) => {
+        // Fail promptly if the payment lock blocks the top-up's audit foreign key.
+        await tx.query("SET LOCAL lock_timeout = '1s'");
+        return work(tx);
+      }),
+    }, wallets);
+
+    await transactions.run(async (tx) => {
+      const customer = await findAccount(tx, payment.customer_id, true);
+      const deposit = await deposits.deposit(customer, {
+        ownerId: customer.id, amount: '25.00', method: 'SimulatedCard', status: 'Confirmed',
+      });
+      expect(deposit.status).toBe('Confirmed');
+      await wallets.hold(tx, {
+        paymentId: payment.id, walletId: customer.walletId, amount: new Money('102.50'), reason: 'Concurrent top-up',
+      });
+    });
+
+    expect(await wallets.overview(payment.customer_id)).toMatchObject({ available: '25.00', held: '102.50' });
   });
 
   test('captures a completed hold and credits the named agent once', async () => {

@@ -1,6 +1,6 @@
 export default {
   testEnvironment: 'node',
-  roots: ['<rootDir>/src', '<rootDir>/test'],
+  roots: ['<rootDir>/src', '<rootDir>/test', '<rootDir>/mocks', '<rootDir>/scripts'],
   collectCoverageFrom: [
     'src/shared/money/**/*.js',
     'src/modules/**/domain/**/*.js',

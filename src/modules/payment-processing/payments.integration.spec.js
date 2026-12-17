@@ -218,6 +218,26 @@ integration('payments in PostgreSQL', () => {
       expect(wallet.held.toString()).toBe('352.50');
     });
 
+    test.each([
+      ['biller', 'UPDATE billers SET active = $1 WHERE id = $2', 'biller_id'],
+      ['service', 'UPDATE biller_services SET active = $1 WHERE id = $2', 'service_id'],
+    ])('refuses a new payment after its %s is disabled and still returns an earlier payment', async (scope, update, idField) => {
+      const previousKey = `before-disable-${scope}`;
+      const newKey = `after-disable-${scope}`;
+      const original = await pay(previousKey);
+      const unpaidInquiry = await newInquiry();
+      const id = inquiry[idField];
+      await pool.query(update, [false, id]);
+      try {
+        await expect(pay(newKey, unpaidInquiry)).rejects.toMatchObject({ code: 'SERVICE_NOT_AVAILABLE' });
+        await expect(pay(previousKey)).resolves.toEqual(original);
+        expect(await countPayments(newKey)).toBe(0);
+        expect(wallet.held.toString()).toBe('352.50');
+      } finally {
+        await pool.query(update, [true, id]);
+      }
+    });
+
     test('the same bill with a new key is refused, unless the first payment was refused', async () => {
       fraud.result = { approved: false, reasonCode: 'DAILY_LIMIT', message: 'Daily limit reached.' };
       const rejected = await pay('bill-1');

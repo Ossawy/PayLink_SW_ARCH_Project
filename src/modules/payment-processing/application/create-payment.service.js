@@ -69,6 +69,9 @@ export class CreatePaymentService {
 
   async #findRepeated(tx, userId, idempotencyKey, requestFingerprint) {
     const first = await this.payments.findByKey(tx, userId, idempotencyKey);
+    if (!first) {
+      throw new DomainError(ERROR_KINDS.NOT_FOUND, 'SERVICE_NOT_AVAILABLE', 'Service is unavailable.');
+    }
     if (first.requestFingerprint !== requestFingerprint) {
       throw new DomainError(ERROR_KINDS.CONFLICT, 'IDEMPOTENCY_KEY_REUSED', 'This Idempotency-Key was already used for a different payment.');
     }

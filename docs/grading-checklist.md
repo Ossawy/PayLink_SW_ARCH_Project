@@ -52,11 +52,11 @@ Priorities follow [requirements.md](requirements.md). Verify every Must and Shou
 | FR-19 | Should | Interim · H6 `048fbee` verifies that a sixth qualifying attempt triggers the block even when the daily limit supplies the refusal reason. On H7 `e6f2aa4`, PostgreSQL and the authenticated API verified the fifth payment, idempotent replay, the sixth attempt's ten-minute block, rejection during the block, and recovery after moving the stored timestamps past expiry. The policy for which account counts on agent-assisted requests remains open. [Integration test](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/e6f2aa4/test/integration/authenticated-payment.spec.js) |
 | FR-20 | Must | Pending · Verify support search, history and wrong-role refusal. [#66](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/66) |
 | FR-21 | Should | Interim · Support blocks and audit in [H2](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/145). Verify blocked customers cannot pay. |
-| FR-22 | Must | Pending · SMS and push for both success and failure. [#72](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/72) |
-| FR-23 | Should | Pending · Three retries, then undelivered. [#72](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/72) |
+| FR-22 | Must | Pending · SMS and push for both success and failure. [Notifications #58](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/58) · [Broker and worker integration #72](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/72) |
+| FR-23 | Should | Pending · Three retries, then undelivered. [Notification retries #58](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/58) · [Broker and worker integration #72](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/72) |
 | FR-24 | Should | Interim · Audited rule versioning in [H5](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/158) and [H6](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/159). Demonstrate a new value applying without a restart. |
 | FR-25 | Must | Interim · [H2 audit](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/145) and [HC-04 ledger audit](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/161). Verify all money and admin actions. |
-| FR-26 | Should | Pending · Capture the daily reconciliation run and mismatch report. [#72](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/72) |
+| FR-26 | Should | Pending · Capture the daily reconciliation run and mismatch report. [Reconciliation #61](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/61) · [Broker and worker integration #72](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/72) |
 | FR-27 | Could | Optional · Completed-payment refund approval remains an open decision. A failed payment releases its hold separately. [Requirements](requirements.md) |
 | FR-28 | Could | Optional · Daily totals have no release evidence recorded. |
 

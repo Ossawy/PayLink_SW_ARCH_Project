@@ -48,7 +48,11 @@ const gateway = factory.get(service.biller.adapterCode);
 const outcome = await gateway.submitPayment(request);
 ```
 
-`adapterCode` comes from `billers.adapter_code` in the database. To add a biller, we add one folder with its adapter and list it in `biller-integration/index.js`. Payment code does not change.
+`adapterCode` comes from `billers.adapter_code` in the database. It must be exactly `ELECTROCO`, `AQUACO` or `TOPUPNET`, in capital letters. A display name such as `ElectroCo` gives `BILLER_NOT_SUPPORTED`.
+
+The first seed data saved display names in `adapter_code`, so the factory could not find those billers. [Pull request #170](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/170) corrects the seed, and its migration `006_align_seed_adapter_codes.sql` corrects databases that already exist. The seeded billers work from that pull request on.
+
+To add a biller, we add one folder with its adapter and list it in `biller-integration/index.js`. Payment code does not change.
 
 ## AI prompt and answer
 

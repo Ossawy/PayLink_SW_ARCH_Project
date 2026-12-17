@@ -71,6 +71,13 @@ test('the mock accepts a valid signature, and refuses a missing, changed or old 
   expect(await send(path, signed, body)).toMatchObject({ status: 200, body: { state: 'SUCCESS' } });
 });
 
+test('the mock refuses a wrong amount, so a mistake with piasters cannot hide', async () => {
+  const path = '/v2/payments';
+  const body = JSON.stringify({ externalId: 'PL-EGP', meterNumber: '12345678', amountPiasters: 350 });
+
+  expect(await send(path, v2.headers('POST', path, body), body)).toMatchObject({ status: 400, body: { errorCode: 'WRONG_AMOUNT' } });
+});
+
 test('with a wrong key, no bill is shown, and a payment keeps its money held', async () => {
   const adapter = new ElectroCoAdapter({ url, timeoutMs: 1000, version: 'v2', signingKey: 'a-wrong-key' });
 

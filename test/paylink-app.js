@@ -20,7 +20,7 @@ import { FeesService } from '../src/modules/fees-commissions/fees.service.js';
 import { FraudService } from '../src/modules/fraud-checks/fraud.service.js';
 import { AuthTokens } from '../src/shared/auth/tokens.js';
 import { FakeAccountsPort, FakeCatalogPort, FakeFeesPort, FakeWalletPort } from '../src/shared/contracts/fakes.js';
-import { ACCOUNTS_PORT, CATALOG_PORT, FEES_PORT, FRAUD_PORT, WALLET_PORT } from '../src/shared/contracts/ports.js';
+import { ACCOUNTS_PORT, CATALOG_PORT, FEES_PORT, FRAUD_PORT, PAYMENT_OUTCOME_PORT, WALLET_PORT } from '../src/shared/contracts/ports.js';
 import { DatabaseModule } from '../src/shared/database/database.module.js';
 import { runMigrations } from '../src/shared/database/migrate.js';
 import { TransactionRunner } from '../src/shared/database/transaction-runner.js';
@@ -98,6 +98,7 @@ export async function startPayLink({ timeoutMs = 300, funding, extraAdapters = [
     pay: (inquiryId, key = randomUUID()) => post('/payments', { inquiryId }).set('Idempotency-Key', key),
     /** Runs the work that PayLink does later, as if these minutes had passed. */
     afterMinutes: (minutes) => app.get(PaymentJobs, { strict: false }).run(new Date(Date.now() + minutes * 60_000)),
+    applyOutcome: (input) => app.get(PAYMENT_OUTCOME_PORT).applyOutcome(input),
     async statuses(reference) {
       const { rows } = await pool.query(`
         SELECT new_state FROM payment_state_history JOIN payments ON payments.id = payment_id

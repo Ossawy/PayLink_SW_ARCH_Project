@@ -17,15 +17,18 @@ class MemoryNotifications {
     return row;
   }
 
-  async markDelivered(tx, id, { now }) {
+  async markDelivered(tx, id, { now, retryCount = 0 }) {
     const row = [...this.rows.values()].find((item) => item.id === id);
-    Object.assign(row, { status: 'Delivered', deliveredAt: now });
+    Object.assign(row, { status: 'Delivered', retryCount, deliveredAt: now, nextRetryAt: null });
     return row;
   }
 
-  async markAttemptFailed(tx, id, { code, message }) {
+  async recordFailure(tx, id, { now, status, retryCount, nextRetryAt, code, message }) {
     const row = [...this.rows.values()].find((item) => item.id === id);
-    Object.assign(row, { lastErrorCode: code, lastErrorMessage: message });
+    Object.assign(row, {
+      status, retryCount, nextRetryAt, firstAttemptAt: row.firstAttemptAt ?? now,
+      lastErrorCode: code, lastErrorMessage: message,
+    });
     return row;
   }
 }

@@ -14,6 +14,9 @@ import { serverUrl, startPayLink } from '../paylink-app.js';
     const response = await paylink.pay(inquiryId);
     expect(response.body.status).toBe('Completed');
     await paylink.settleEvents();
+    const { rows: [payment] } = await paylink.pool.query(
+      'SELECT id FROM payments WHERE reference = $1', [response.body.reference],
+    );
 
     const list = await fetch(`${paylink.url}/support/notifications?status=Delivered&channel=SMS`, {
       headers: { authorization: `Bearer ${paylink.supportToken}` },
@@ -21,7 +24,7 @@ import { serverUrl, startPayLink } from '../paylink-app.js';
     expect(list.status).toBe(200);
     const rows = await list.json();
     expect(rows).toEqual([expect.objectContaining({
-      paymentId: response.body.id,
+      paymentId: payment.id,
       paymentReference: response.body.reference,
       channel: 'SMS',
       status: 'Delivered',

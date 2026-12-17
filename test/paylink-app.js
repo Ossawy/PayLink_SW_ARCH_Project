@@ -11,7 +11,9 @@ import { seedDevelopmentData } from '../scripts/seed.js';
 import { AppModule } from '../src/app.module.js';
 import { setupApp } from '../src/app.setup.js';
 import { ADAPTER_CODE } from '../src/shared/contracts/data-shapes.js';
+import { NotificationJobs } from '../src/modules/notifications/application/notification-jobs.js';
 import { PaymentJobs } from '../src/modules/payment-processing/application/payment-jobs.js';
+import { AuthTokens } from '../src/shared/auth/tokens.js';
 import { EventBus } from '../src/shared/events/event-bus.js';
 import { FakeAccountsPort, FakeCatalogPort, FakeFeesPort, FakeWalletPort } from '../src/shared/contracts/fakes.js';
 import { ACCOUNTS_PORT, CATALOG_PORT, FEES_PORT, WALLET_PORT } from '../src/shared/contracts/ports.js';
@@ -36,7 +38,13 @@ async function onServer(sql) {
  * The login, accounts, catalog, fees and wallet are stand-ins. When Hamza's modules are merged,
  * delete the stand-ins here. The tests should not need to change.
  */
-export async function startPayLink({ timeoutMs = 300, biller = 'electroco', callbackDelayMs = 20 } = {}) {
+export async function startPayLink({
+  timeoutMs = 300,
+  biller = 'electroco',
+  callbackDelayMs = 20,
+  notificationFailures = '',
+  notificationRetryDelaysSeconds = '60,300,900',
+} = {}) {
   const database = `paylink_${randomUUID().replaceAll('-', '')}`;
   await onServer(`CREATE DATABASE ${database}`);
   const url = new URL(serverUrl);
@@ -64,6 +72,8 @@ export async function startPayLink({ timeoutMs = 300, biller = 'electroco', call
     process.env.ELECTROCO_URL = billerUrl;
     process.env.ELECTROCO_TIMEOUT_MS = String(timeoutMs);
   }
+  process.env.SIMULATED_NOTIFICATION_FAILURES = notificationFailures;
+  process.env.NOTIFICATION_RETRY_DELAYS_SECONDS = notificationRetryDelaysSeconds;
 
   // Stand-ins that use the IDs from the seed data.
   const serviceName = aquaco ? 'Water' : topupnet ? 'Mobile Top-up' : 'Electricity';
@@ -78,6 +88,9 @@ export async function startPayLink({ timeoutMs = 300, biller = 'electroco', call
       biller_services AS services JOIN fee_rules USING (category_id)
     WHERE users.identifier = 'demo-customer@example.test' AND services.name = $1
   `, [serviceName]);
+  const { rows: [support] } = await pool.query(
+    "SELECT id FROM users WHERE identifier = 'demo-support@example.test'",
+  );
   const wallet = new FakeWalletPort('1000.00');
   const catalog = new FakeCatalogPort({
     id: seed.serviceId, name: serviceName, requiredInputFields: [inputField],
@@ -103,6 +116,20 @@ export async function startPayLink({ timeoutMs = 300, biller = 'electroco', call
   });
   await app.listen(0, '127.0.0.1');
   const baseUrl = `http://127.0.0.1:${app.getHttpServer().address().port}`;
+  const tokens = app.get(AuthTokens, { strict: false });
+  const supportToken = await tokens.issue({ id: support.id, role: 'Support' });
+  const customerToken = await tokens.issue({ id: seed.customerId, role: 'Customer' });
+  const settleEvents = () => app.get(EventBus, { strict: false }).whenIdle();
+  let clockOffsetMs = 0;
+  const runLater = async (minutes) => {
+    clockOffsetMs += minutes * 60_000;
+    const now = new Date(Date.now() + clockOffsetMs);
+    await app.get(PaymentJobs, { strict: false }).run(now);
+    await settleEvents();
+    await app.get(NotificationJobs, { strict: false }).run(now);
+    await settleEvents();
+    return now;
+  };
   const controlBiller = (settings) => fetch(`${billerUrl}/control`, { method: 'POST', body: JSON.stringify(settings) });
   if (topupnet) {
     await controlBiller({ callbackUrl: `${baseUrl}/callbacks/topupnet`, callbackSecret });
@@ -114,6 +141,9 @@ export async function startPayLink({ timeoutMs = 300, biller = 'electroco', call
     wallet,
     url: baseUrl,
     callbackSecret,
+    supportToken,
+    customerToken,
+    settleEvents,
     /** Changes what the biller does: normal, slow, refuse or broken. */
     setBiller: (mode, delayMs) => controlBiller({ mode, delayMs }),
     /** More settings for the TopUpNet mock, such as callbackDelayMs or callbackUrl. */
@@ -125,7 +155,17 @@ export async function startPayLink({ timeoutMs = 300, biller = 'electroco', call
     })).body,
     pay: (inquiryId, key = randomUUID()) => post('/payments', { inquiryId }).set('Idempotency-Key', key),
     /** Runs the work that PayLink does later, as if these minutes had passed. */
-    afterMinutes: (minutes) => app.get(PaymentJobs, { strict: false }).run(new Date(Date.now() + minutes * 60_000)),
+    afterMinutes: runLater,
+    async notifications(reference) {
+      const { rows } = await pool.query(`
+        SELECT notifications.channel, notifications.status, notifications.retry_count AS "retryCount",
+          notifications.template_key AS "templateKey", notifications.message_content AS "messageContent",
+          notifications.next_retry_at AS "nextRetryAt", notifications.last_error_code AS "lastErrorCode",
+          notifications.delivered_at AS "deliveredAt"
+        FROM notifications JOIN payments ON payments.id = notifications.payment_id
+        WHERE payments.reference = $1 ORDER BY notifications.channel`, [reference]);
+      return rows;
+    },
     async statuses(reference) {
       const { rows } = await pool.query(`
         SELECT new_state FROM payment_state_history JOIN payments ON payments.id = payment_id
@@ -133,7 +173,7 @@ export async function startPayLink({ timeoutMs = 300, biller = 'electroco', call
       return rows.map((row) => row.new_state);
     },
     async stop() {
-      await app.get(EventBus, { strict: false }).whenIdle();
+      await settleEvents();
       await app.close(); // also closes the pool
       mock.closeAllConnections();
       mock.close();

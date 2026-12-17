@@ -7,6 +7,7 @@ import {
   CHANNEL, PAYMENT_OUTCOME_CHANNELS, notificationEventType, renderNotification,
 } from '../domain/templates.js';
 import { NOTIFICATION_SETTINGS, loadNotificationSettings } from '../domain/notification-settings.js';
+import { initialFailurePlan, retryFailurePlan } from '../domain/retry-policy.js';
 
 function failureDetails(error) {
   const code = typeof error?.code === 'string' && error.code ? error.code.slice(0, 100) : 'DELIVERY_FAILED';
@@ -28,12 +29,13 @@ function destinationFor(channel, contact, recipientId) {
 export class NotificationService {
   logger = new Logger('NotificationService');
 
-  constructor(accounts, gateway, notifications, transactions, settings = loadNotificationSettings()) {
+  constructor(accounts, gateway, notifications, transactions, settings = loadNotificationSettings(), now = () => new Date()) {
     this.accounts = accounts;
     this.gateway = gateway;
     this.notifications = notifications;
     this.transactions = transactions;
     this.settings = settings;
+    this.now = now;
   }
 
   /** Handles the payment.completed and payment.failed events. Other events are ignored. */
@@ -69,12 +71,20 @@ export class NotificationService {
       return inserted;
     });
 
-    for (const notification of saved) await this.#attempt(notification);
+    for (const notification of saved) await this.#attempt(notification, { retryCount: 0, initial: true });
     return { created: saved.length };
   }
 
-  async #attempt(notification) {
-    const now = new Date();
+  /** Called by the scheduled retry job for one due notification. */
+  attemptRetry(notification, now = this.now()) {
+    return this.#attempt(notification, { retryCount: notification.retryCount, initial: false, now });
+  }
+
+  list(filters) {
+    return this.transactions.run((tx) => this.notifications.list(tx, filters));
+  }
+
+  async #attempt(notification, { retryCount, initial, now = this.now() }) {
     try {
       await this.gateway.send(notification.channel, {
         notificationId: notification.id,
@@ -82,11 +92,26 @@ export class NotificationService {
         subject: notification.renderedSubject,
         content: notification.messageContent,
       });
-      await this.transactions.run((tx) => this.notifications.markDelivered(tx, notification.id, { now }));
+      const deliveredRetryCount = initial ? 0 : retryCount + 1;
+      await this.transactions.run((tx) => this.notifications.markDelivered(tx, notification.id, {
+        now, retryCount: deliveredRetryCount,
+      }));
+      return true;
     } catch (error) {
       const details = failureDetails(error);
+      const delaysMs = this.settings.retryDelaysMs;
+      const plan = initial
+        ? initialFailurePlan({ delaysMs, now })
+        : retryFailurePlan({ retryCount, delaysMs, now });
       this.logger.warn(`Delivery failed for ${notification.channel} notification ${notification.id}: ${details.message}`);
-      await this.transactions.run((tx) => this.notifications.markAttemptFailed(tx, notification.id, { now, ...details }));
+      try {
+        await this.transactions.run((tx) => this.notifications.recordFailure(tx, notification.id, {
+          now, ...plan, ...details,
+        }));
+      } catch (recordError) {
+        this.logger.error(`Could not save failed delivery for notification ${notification.id}`, recordError.stack);
+      }
+      return false;
     }
   }
 }

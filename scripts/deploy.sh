@@ -2,7 +2,6 @@
 set -euo pipefail
 
 TAG="${1:-$(git rev-parse --short HEAD)}"
-API_PORT="${API_PORT:-3000}"
 STATE_DIR="${PAYLINK_DEPLOY_STATE_DIR:-${HOME}/.paylink-deploy}"
 ENV_FILE="${PAYLINK_ENV_FILE:-${STATE_DIR}/deploy.env}"
 COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-paylink}"
@@ -40,9 +39,15 @@ echo "Starting PayLink stack with PAYLINK_TAG=${TAG}"
 PAYLINK_TAG="$TAG" docker "${COMPOSE_ARGS[@]}" up -d --no-build --wait --wait-timeout 120
 
 echo "Verifying API liveness and readiness..."
-curl --fail --silent --show-error "http://127.0.0.1:${API_PORT}/health"
+API_ADDR="$(docker "${COMPOSE_ARGS[@]}" port api 3000 | head -n 1)"
+if [ -z "$API_ADDR" ]; then
+  echo "Could not determine published port for api service." >&2
+  exit 1
+fi
+PUBLISHED_API_PORT="${API_ADDR##*:}"
+curl --fail --silent --show-error "http://127.0.0.1:${PUBLISHED_API_PORT}/health"
 echo ""
-curl --fail --silent --show-error "http://127.0.0.1:${API_PORT}/health/ready"
+curl --fail --silent --show-error "http://127.0.0.1:${PUBLISHED_API_PORT}/health/ready"
 echo ""
 
 echo "$TAG" > "${STATE_DIR}/current-tag"

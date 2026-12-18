@@ -17,9 +17,8 @@ What `scripts/rollback.sh` does:
 2. Resolves `<target-tag>` from the first argument or from `${PAYLINK_DEPLOY_STATE_DIR}/previous-tag`.
 3. Confirms `paylink-app:<target-tag>` and `paylink-mocks:<target-tag>` exist locally.
 4. Runs `PAYLINK_TAG=<target-tag> docker compose --project-name "${COMPOSE_PROJECT_NAME:-paylink}" up -d --no-build --wait --wait-timeout 120` (loading `${PAYLINK_ENV_FILE:-${PAYLINK_DEPLOY_STATE_DIR}/deploy.env}` when present).
-5. Verifies `GET http://127.0.0.1:3000/health` returns `200 {"status":"ok"}`.
-6. Verifies `GET http://127.0.0.1:3000/health/ready` returns `200 {"status":"ready","checks":{"database":"ok","broker":"ok"}}`.
-7. Updates `${PAYLINK_DEPLOY_STATE_DIR}/current-tag` to `<target-tag>`.
+5. Resolves the API's published host port via `docker compose port api 3000` and verifies `GET /health` returns `200 {"status":"ok"}` and `GET /health/ready` returns `200 {"status":"ready","checks":{"database":"ok","broker":"ok"}}`.
+6. Updates `${PAYLINK_DEPLOY_STATE_DIR}/current-tag` to `<target-tag>`.
 
 ## 2. Database Migration Safety During Rollback
 

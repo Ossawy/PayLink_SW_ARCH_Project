@@ -14,7 +14,7 @@ PayLink deploys automatically from `main` after both **Node checks** and **Compo
 2. Choose the laptop's OS (Windows/Linux/macOS) and run the provided download and `./config.sh` (or `.\config.cmd`) commands in an isolated runner folder.
 3. Optional: set `PAYLINK_DEPLOY_STATE_DIR` and `PAYLINK_ENV_FILE` in the runner's environment (defaults are `${HOME}/.paylink-deploy` and `${PAYLINK_DEPLOY_STATE_DIR}/deploy.env`).
 4. Start the runner (`./run.sh` or install it as a service) and confirm it appears **Idle** under **Settings → Actions → Runners**.
-5. When a commit is pushed to `main`, the `Deploy local stack` job in `.github/workflows/ci.yml` executes `bash scripts/deploy.sh "${{ github.sha }}"`. The job uses `concurrency: { group: deploy-local-stack, cancel-in-progress: false }` so overlapping pushes deploy in order without cancelling an in-flight rollout.
+5. When a commit is pushed to `main`, the `Deploy local stack` job in `.github/workflows/ci.yml` verifies that `${{ github.sha }}` is still the current tip of `main` (skipping stale runs so an older commit can never overwrite a newer one) before executing `bash scripts/deploy.sh "${{ github.sha }}"`. The job also uses `concurrency: { group: deploy-local-stack, cancel-in-progress: false }` so overlapping pushes never race.
 
 ## 3. Manual Deployment
 
@@ -29,5 +29,5 @@ What `scripts/deploy.sh` does:
 2. Builds `paylink-app:<tag>` (`Dockerfile`) and `paylink-mocks:<tag>` (`mocks/Dockerfile`) tagged with the Git commit SHA.
 3. Saves the previous deployed tag in `${PAYLINK_DEPLOY_STATE_DIR}/previous-tag` outside the Git checkout so `actions/checkout` cleans never erase rollback history.
 4. Starts all 7 containers (`api`, `worker`, `db`, `rabbitmq`, `electroco`, `aquaco`, `topupnet`) under Compose project `${COMPOSE_PROJECT_NAME:-paylink}` (passing `--env-file` if `PAYLINK_ENV_FILE` exists) with `PAYLINK_TAG=<tag> docker compose up -d --no-build --wait --wait-timeout 120`.
-5. Verifies both `GET /health` (liveness) and `GET /health/ready` (PostgreSQL + authenticated RabbitMQ readiness). Any non-200 response fails the deployment.
+5. Resolves the API's actual published port via `docker compose port api 3000` (honoring any `API_PORT` set in `deploy.env`) and verifies both `GET /health` (liveness) and `GET /health/ready` (PostgreSQL + authenticated RabbitMQ readiness). Any non-200 response fails the deployment.
 6. Writes the healthy tag to `${PAYLINK_DEPLOY_STATE_DIR}/current-tag`.

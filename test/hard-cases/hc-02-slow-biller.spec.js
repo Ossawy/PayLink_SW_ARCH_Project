@@ -24,7 +24,7 @@ const billerDelayMs = timeoutMs * 1.2;
 
     expect(body).toMatchObject({ status: 'Unknown', reason: 'Your payment is still processing. Your money is held safely.' });
     expect(Date.now() - start).toBeGreaterThanOrEqual(timeoutMs - 20);
-    expect([paylink.wallet.available.toString(), paylink.wallet.held.toString()]).toEqual(['647.50', '352.50']);
+    expect(await paylink.balance()).toEqual(['647.50', '352.50']);
   }, 30_000);
 
   test('one minute later PayLink asks again, finds that it was paid, and completes it once', async () => {
@@ -33,6 +33,6 @@ const billerDelayMs = timeoutMs * 1.2;
     await paylink.afterMinutes(1.1);
 
     expect(await paylink.statuses(reference)).toEqual(['Initiated', 'FundsHeld', 'SentToBiller', 'Unknown', 'Completed']);
-    expect([paylink.wallet.available.toString(), paylink.wallet.held.toString()]).toEqual(['647.50', '0.00']);
+    expect(await paylink.balance()).toEqual(['647.50', '0.00']);
   });
 });

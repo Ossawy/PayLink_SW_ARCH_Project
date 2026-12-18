@@ -16,7 +16,7 @@ import { serverUrl, startPayLink } from '../paylink-app.js';
   const expectOneCharge = async () => {
     const { rows } = await paylink.pool.query('SELECT reference, status FROM payments');
     expect(rows).toEqual([{ reference, status: 'Completed' }]);
-    expect([paylink.wallet.available.toString(), paylink.wallet.held.toString()]).toEqual(['647.50', '0.00']);
+    expect(await paylink.balance()).toEqual(['647.50', '0.00']);
   };
 
   test('two identical requests at the same moment create one payment and one charge', async () => {

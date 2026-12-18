@@ -1,11 +1,15 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Dependencies, Logger } from '@nestjs/common';
-import { OUTCOME_TYPE } from '../../../shared/contracts/data-shapes.js';
+import { OUTCOME_TYPE, PAYMENT_STATUS } from '../../../shared/contracts/data-shapes.js';
 import { PAYMENT_OUTCOME_PORT, PAYMENT_QUERY_PORT } from '../../../shared/contracts/ports.js';
 import { TransactionRunner } from '../../../shared/database/transaction-runner.js';
 import { CallbackRepository } from './callback.repository.js';
 
 const DEFAULT_SECRET = 'local-topupnet-callback-secret';
+const FINAL_STATUS = {
+  [OUTCOME_TYPE.CONFIRMED]: PAYMENT_STATUS.COMPLETED,
+  [OUTCOME_TYPE.REFUSED]: PAYMENT_STATUS.REFUNDED,
+};
 
 function normalizeCallback(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
@@ -37,6 +41,14 @@ function normalizeCallback(body) {
     outcomeType: outcome.type,
     deduplicationKey: cleanEventId ?? `${reference}:${status}`,
   };
+}
+
+function storedOutcome(normalizedOutcome) {
+  if (!normalizedOutcome || typeof normalizedOutcome !== 'object') return null;
+  const { occurredAt, ...rest } = normalizedOutcome;
+  const when = occurredAt === undefined ? new Date() : new Date(occurredAt);
+  if (Number.isNaN(when.getTime())) return null;
+  return { ...rest, occurredAt: when };
 }
 
 function verifySignature(secret, rawBody, signature) {
@@ -93,10 +105,11 @@ export class TopUpNetCallbackService {
     }
 
     const payment = await this.payments.getByReference(normalized.paymentReference);
+    const ownedPayment = payment?.billerId === billerId ? payment : null;
     const receivedAt = new Date();
     const record = {
       billerId,
-      paymentId: payment?.id ?? null,
+      paymentId: ownedPayment?.id ?? null,
       externalEventId: normalized.eventId,
       externalReference: normalized.paymentReference,
       deduplicationKey: normalized.deduplicationKey,
@@ -109,41 +122,91 @@ export class TopUpNetCallbackService {
       receivedAt,
       processedAt: null,
     };
-    if (!payment) {
+    if (!ownedPayment) {
       const processedAt = new Date();
       const receiptId = await this.transactions.run((tx) => this.receipts.save(tx, {
         ...record, isCanonical: false, processingResult: 'Unmatched', processedAt,
       }));
-      this.logger.warn(`TopUpNet callback for unknown payment ${normalized.paymentReference}`);
+      if (payment) {
+        this.logger.warn(`TopUpNet callback matched ${normalized.paymentReference} for another biller`);
+      } else {
+        this.logger.warn(`TopUpNet callback for unknown payment ${normalized.paymentReference}`);
+      }
       return { accepted: false, reason: 'UNMATCHED', receiptId };
     }
 
     let receiptId;
+    let outcome = normalized.outcome;
+    let recovering = false;
     try {
       receiptId = await this.transactions.run((tx) => this.receipts.save(tx, {
         ...record, isCanonical: true, processingResult: 'Received',
       }));
     } catch (error) {
       if (error.code !== '23505') throw error;
-      const processedAt = new Date();
-      receiptId = await this.transactions.run((tx) => this.receipts.save(tx, {
-        ...record, isCanonical: false, processingResult: 'Duplicate', processedAt,
-      }));
-      this.logger.warn(`Ignored repeated TopUpNet callback for ${normalized.paymentReference}`);
-      return { accepted: true, processed: false, status: 'Duplicate', receiptId };
+      const existing = await this.transactions.run((tx) => this.receipts.findCanonicalByPayment(tx, ownedPayment.id));
+      if (existing?.processingResult !== 'Received') {
+        return this.#recordDuplicate(record, normalized.paymentReference);
+      }
+      const claimed = await this.transactions.run((tx) => this.receipts.claimReceived(tx, existing.id));
+      if (!claimed) return this.#recordDuplicate(record, normalized.paymentReference);
+      receiptId = existing.id;
+      recovering = true;
+      outcome = storedOutcome(existing.normalizedOutcome) ?? normalized.outcome;
     }
 
-    const result = await this.outcomes.applyOutcome({
-      paymentReference: normalized.paymentReference,
-      outcome: normalized.outcome,
-      source: 'Callback',
-      evidenceId: receiptId,
-    });
-    const processingResult = result.applied ? 'Processed' : 'Ignored';
-    await this.transactions.run((tx) => this.receipts.markProcessed(tx, receiptId, processingResult, new Date()));
+    if (!recovering) {
+      const claimed = await this.transactions.run((tx) => this.receipts.claimReceived(tx, receiptId));
+      if (!claimed) return this.#recordDuplicate(record, normalized.paymentReference);
+    }
+
+    let result;
+    try {
+      result = await this.outcomes.applyOutcome({
+        paymentReference: normalized.paymentReference,
+        outcome,
+        source: 'Callback',
+        evidenceId: receiptId,
+      });
+    } catch (error) {
+      await this.#releaseClaim(receiptId);
+      this.logger.error(`Could not apply TopUpNet callback for ${normalized.paymentReference}: ${error.message}`);
+      throw error;
+    }
+
+    const alreadyApplied = recovering && result.ignoredReason === 'PAYMENT_ALREADY_FINAL'
+      && FINAL_STATUS[outcome.type] === result.status;
+    const processingResult = result.applied || alreadyApplied ? 'Processed' : 'Ignored';
+    try {
+      await this.transactions.run((tx) => this.receipts.markProcessed(tx, receiptId, processingResult, new Date()));
+    } catch (error) {
+      await this.#releaseClaim(receiptId);
+      throw error;
+    }
+
     if (!result.applied) {
-      this.logger.warn(`Ignored TopUpNet callback for ${normalized.paymentReference}: ${result.ignoredReason}`);
+      const message = processingResult === 'Processed'
+        ? `TopUpNet receipt ${receiptId} already matched the final payment ${normalized.paymentReference}`
+        : `Ignored TopUpNet callback for ${normalized.paymentReference}: ${result.ignoredReason}`;
+      this.logger.warn(message);
     }
     return { accepted: true, processed: result.applied, status: result.status, receiptId };
+  }
+
+  async #releaseClaim(receiptId) {
+    try {
+      await this.transactions.run((tx) => this.receipts.releaseClaim(tx, receiptId));
+    } catch {
+      // Keep the original failure visible; support can still inspect the claimed receipt.
+    }
+  }
+
+  async #recordDuplicate(record, paymentReference) {
+    const processedAt = new Date();
+    const receiptId = await this.transactions.run((tx) => this.receipts.save(tx, {
+      ...record, isCanonical: false, processingResult: 'Duplicate', processedAt,
+    }));
+    this.logger.warn(`Ignored repeated TopUpNet callback for ${paymentReference}`);
+    return { accepted: true, processed: false, status: 'Duplicate', receiptId };
   }
 }

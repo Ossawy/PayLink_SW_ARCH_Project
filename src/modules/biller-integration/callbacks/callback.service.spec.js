@@ -12,6 +12,7 @@ const PAYMENT = {
 
 class MemoryReceipts {
   rows = [];
+  failNextMark = false;
 
   async findTopUpNetBillerId() {
     return 'biller-topup';
@@ -19,7 +20,10 @@ class MemoryReceipts {
 
   async save(tx, receipt) {
     const duplicate = receipt.isCanonical
-      && this.rows.some((row) => row.isCanonical && row.paymentId === receipt.paymentId);
+      && this.rows.some((row) => row.isCanonical && (
+        row.paymentId === receipt.paymentId
+        || (row.billerId === receipt.billerId && row.deduplicationKey === receipt.deduplicationKey)
+      ));
     if (duplicate) {
       const error = new Error('duplicate canonical callback');
       error.code = '23505';
@@ -30,8 +34,29 @@ class MemoryReceipts {
     return id;
   }
 
-  async markProcessed(tx, id, result, at) {
+  async findCanonicalByPayment(tx, paymentId) {
+    return this.rows.find((row) => row.isCanonical && row.paymentId === paymentId) ?? null;
+  }
+
+  async claimReceived(tx, id) {
     const row = this.rows.find((item) => item.id === id);
+    if (!row || row.processingResult !== 'Received') return false;
+    row.processingResult = 'Processing';
+    return true;
+  }
+
+  async releaseClaim(tx, id) {
+    const row = this.rows.find((item) => item.id === id);
+    if (row?.processingResult === 'Processing') row.processingResult = 'Received';
+  }
+
+  async markProcessed(tx, id, result, at) {
+    if (this.failNextMark) {
+      this.failNextMark = false;
+      throw new Error('receipt mark failed');
+    }
+    const row = this.rows.find((item) => item.id === id);
+    if (!row || !['Received', 'Processing'].includes(row.processingResult)) return;
     row.processingResult = result;
     row.processedAt = at;
   }
@@ -247,5 +272,82 @@ describe('TopUpNetCallbackService', () => {
     expect(receipts.rows[0]).toMatchObject({
       isCanonical: true, processingResult: 'Ignored', processedAt: expect.any(Date),
     });
+  });
+
+  test('records a valid callback for another biller as unmatched without applying it', async () => {
+    service = new TopUpNetCallbackService(
+      outcomes,
+      new FakePaymentQueryPort([{ ...PAYMENT, billerId: 'biller-other' }]),
+      new FakeTransactionRunner(),
+      receipts,
+    );
+    const result = await receiveRaw(JSON.stringify(callback({ eventId: 'event-other-biller' })));
+
+    expect(result).toMatchObject({ accepted: false, reason: 'UNMATCHED' });
+    expect(applied).toHaveLength(0);
+    expect(receipts.rows[0]).toMatchObject({
+      billerId: 'biller-topup',
+      paymentId: null,
+      processingResult: 'Unmatched',
+      isCanonical: false,
+      authenticationResult: 'VALID',
+    });
+  });
+
+  test('resumes a Received receipt after a failed application and completes the payment once', async () => {
+    const fake = new FakePaymentOutcomePort();
+    let failFirst = true;
+    const calls = [];
+    const flaky = {
+      async applyOutcome(report) {
+        calls.push(report);
+        if (failFirst) {
+          failFirst = false;
+          throw new Error('temporary outcome outage');
+        }
+        return fake.applyOutcome(report);
+      },
+    };
+    service = new TopUpNetCallbackService(
+      flaky, new FakePaymentQueryPort([PAYMENT]), new FakeTransactionRunner(), receipts,
+    );
+    const raw = JSON.stringify(callback());
+
+    await expect(receiveRaw(raw)).rejects.toThrow('temporary outcome outage');
+    expect(receipts.rows).toHaveLength(1);
+    expect(receipts.rows[0]).toMatchObject({ isCanonical: true, processingResult: 'Received' });
+
+    const recovered = await receiveRaw(raw);
+    expect(recovered).toMatchObject({
+      accepted: true, processed: true, status: 'Completed', receiptId: 'receipt-1',
+    });
+    expect(receipts.rows[0]).toMatchObject({ processingResult: 'Processed' });
+    expect(fake.statuses.get(PAYMENT.reference)).toBe('Completed');
+
+    const repeated = await receiveRaw(raw);
+    expect(repeated).toMatchObject({ accepted: true, processed: false, status: 'Duplicate' });
+    expect(receipts.rows[0]).toMatchObject({ processingResult: 'Processed' });
+    expect(receipts.rows.at(-1)).toMatchObject({ isCanonical: false, processingResult: 'Duplicate' });
+    expect(calls).toHaveLength(2);
+  });
+
+  test('recovers a receipt when the payment commits before its status update', async () => {
+    receipts.failNextMark = true;
+    const raw = JSON.stringify(callback());
+
+    await expect(receiveRaw(raw)).rejects.toThrow('receipt mark failed');
+    expect(receipts.rows[0]).toMatchObject({ processingResult: 'Received' });
+
+    const recovered = await receiveRaw(raw);
+    expect(recovered).toMatchObject({
+      accepted: true, processed: false, status: 'Completed', receiptId: 'receipt-1',
+    });
+    expect(receipts.rows[0]).toMatchObject({ processingResult: 'Processed' });
+    expect(applied).toHaveLength(2);
+
+    const repeated = await receiveRaw(raw);
+    expect(repeated).toMatchObject({ accepted: true, processed: false, status: 'Duplicate' });
+    expect(receipts.rows.at(-1)).toMatchObject({ isCanonical: false, processingResult: 'Duplicate' });
+    expect(applied).toHaveLength(2);
   });
 });

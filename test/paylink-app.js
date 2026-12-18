@@ -10,15 +10,15 @@ import { createTopUpNetMock } from '../mocks/topupnet/server.js';
 import { seedDevelopmentData } from '../scripts/seed.js';
 import { AppModule } from '../src/app.module.js';
 import { setupApp } from '../src/app.setup.js';
-import { ADAPTER_CODE } from '../src/shared/contracts/data-shapes.js';
 import { NotificationJobs } from '../src/modules/notifications/application/notification-jobs.js';
 import { PaymentJobs } from '../src/modules/payment-processing/application/payment-jobs.js';
+import { BillerGatewayFactory } from '../src/modules/biller-integration/index.js';
+import { ElectroCoAdapter } from '../src/modules/biller-integration/electroco/index.js';
 import { AuthTokens } from '../src/shared/auth/tokens.js';
-import { EventBus } from '../src/shared/events/event-bus.js';
-import { FakeAccountsPort, FakeCatalogPort, FakeFeesPort, FakeWalletPort } from '../src/shared/contracts/fakes.js';
-import { ACCOUNTS_PORT, CATALOG_PORT, FEES_PORT, WALLET_PORT } from '../src/shared/contracts/ports.js';
+import { FEES_PORT, PAYMENT_OUTCOME_PORT } from '../src/shared/contracts/ports.js';
 import { DatabaseModule } from '../src/shared/database/database.module.js';
 import { runMigrations } from '../src/shared/database/migrate.js';
+import { EventBus } from '../src/shared/events/event-bus.js';
 
 /** The PostgreSQL server from CI. Each test file creates its own database there. */
 export const serverUrl = process.env.PAYLINK_H1_TEST_DATABASE_URL;
@@ -34,16 +34,12 @@ async function onServer(sql) {
 }
 
 /**
- * Starts all of PayLink for a test: the real API, PostgreSQL and the ElectroCo mock over HTTP.
- * The login, accounts, catalog, fees and wallet are stand-ins. When Hamza's modules are merged,
- * delete the stand-ins here. The tests should not need to change.
+ * Starts all of PayLink for a test: the real modules, PostgreSQL and the biller mock.
+ * A new customer is logged in, with this funding in the wallet.
  */
 export async function startPayLink({
-  timeoutMs = 300,
-  biller = 'electroco',
-  callbackDelayMs = 20,
-  notificationFailures = '',
-  notificationRetryDelaysSeconds = '60,300,900',
+  timeoutMs = 300, funding = '1000.00', biller = 'electroco', extraAdapters = [], callbackDelayMs = 20,
+  notificationFailures = '', notificationRetryDelaysSeconds = '60,300,900',
 } = {}) {
   const database = `paylink_${randomUUID().replaceAll('-', '')}`;
   await onServer(`CREATE DATABASE ${database}`);
@@ -75,50 +71,46 @@ export async function startPayLink({
   process.env.SIMULATED_NOTIFICATION_FAILURES = notificationFailures;
   process.env.NOTIFICATION_RETRY_DELAYS_SECONDS = notificationRetryDelaysSeconds;
 
-  // Stand-ins that use the IDs from the seed data.
   const serviceName = aquaco ? 'Water' : topupnet ? 'Mobile Top-up' : 'Electricity';
   const inputField = aquaco ? 'accountNumber' : topupnet ? 'phoneNumber' : 'meterNumber';
-  const billerCode = aquaco ? 'AQUACO' : topupnet ? 'TOPUPNET' : 'ELECTROCO';
-  const billerName = aquaco ? 'AquaCo' : topupnet ? 'TopUpNet' : 'ElectroCo';
-  const adapterCode = aquaco ? ADAPTER_CODE.AQUACO : topupnet ? ADAPTER_CODE.TOPUPNET : ADAPTER_CODE.ELECTROCO;
-  const { rows: [seed] } = await pool.query(`
-    SELECT users.id AS "customerId", wallets.id AS "walletId", services.id AS "serviceId",
-      services.biller_id AS "billerId", fee_rules.id AS "feeRuleId", fee_rules.version AS "feeRuleVersion"
-    FROM users JOIN wallets ON wallets.owner_id = users.id,
-      biller_services AS services JOIN fee_rules USING (category_id)
-    WHERE users.identifier = 'demo-customer@example.test' AND services.name = $1
-  `, [serviceName]);
+  const { rows: [service] } = await pool.query('SELECT id FROM biller_services WHERE name = $1', [serviceName]);
   const { rows: [support] } = await pool.query(
     "SELECT id FROM users WHERE identifier = 'demo-support@example.test'",
   );
-  const wallet = new FakeWalletPort('1000.00');
-  const catalog = new FakeCatalogPort({
-    id: seed.serviceId, name: serviceName, requiredInputFields: [inputField],
-  });
-  catalog.service.biller = {
-    ...catalog.service.biller,
-    id: seed.billerId, code: billerCode, name: billerName, adapterCode,
-  };
-  const fees = new FakeFeesPort();
-  const fakeQuote = fees.quote;
-  fees.quote = async () => ({ ...await fakeQuote(), feeRuleId: seed.feeRuleId, feeRuleVersion: seed.feeRuleVersion });
-
-  const testingModule = await Test.createTestingModule({ imports: [AppModule, DatabaseModule.register(pool)] })
-    .overrideProvider(ACCOUNTS_PORT).useValue(new FakeAccountsPort([{ id: seed.customerId, walletId: seed.walletId }]))
-    .overrideProvider(CATALOG_PORT).useValue(catalog)
-    .overrideProvider(FEES_PORT).useValue(fees)
-    .overrideProvider(WALLET_PORT).useValue(wallet)
-    .compile();
+  const builder = Test.createTestingModule({ imports: [AppModule, DatabaseModule.register(pool)] });
+  if (extraAdapters.length) {
+    builder.overrideProvider(BillerGatewayFactory).useValue(new BillerGatewayFactory([
+      new ElectroCoAdapter({ url: billerUrl, timeoutMs }), ...extraAdapters,
+    ]));
+  }
+  const testingModule = await builder.compile();
   const app = setupApp(testingModule.createNestApplication({ rawBody: true }));
-  app.use((req, res, next) => {
-    req.user = { id: seed.customerId, role: 'Customer' };
-    next();
-  });
   await app.listen(0, '127.0.0.1');
   const baseUrl = `http://127.0.0.1:${app.getHttpServer().address().port}`;
+  const controlBiller = (settings) => fetch(`${billerUrl}/control`, { method: 'POST', body: JSON.stringify(settings) });
+  if (topupnet) {
+    await controlBiller({ callbackUrl: `${baseUrl}/callbacks/topupnet`, callbackSecret });
+  }
+  const customer = request.agent(app.getHttpServer()); // remembers the login
+  const post = (path, body) => customer.post(path).send(body);
+  let customerToken = null;
+
+  /** Registers a customer, logs in and tops up the wallet. The next requests are theirs. */
+  async function newCustomer(money) {
+    const identifier = `${randomUUID()}@example.test`;
+    const credentials = { identifier, password: randomUUID() };
+    await post('/auth/register', {
+      ...credentials, email: identifier, phoneNumber: '+201000000000',
+    }).expect(201);
+    const { body } = await post('/auth/login', credentials).expect(200);
+    customerToken = body.accessToken;
+    customer.auth(body.accessToken, { type: 'bearer' });
+    await post('/wallet/top-ups', { amount: money }).expect(201);
+  }
+  await newCustomer(funding);
+
   const tokens = app.get(AuthTokens, { strict: false });
   const supportToken = await tokens.issue({ id: support.id, role: 'Support' });
-  const customerToken = await tokens.issue({ id: seed.customerId, role: 'Customer' });
   const settleEvents = () => app.get(EventBus, { strict: false }).whenIdle();
   let clockOffsetMs = 0;
   const runLater = async (minutes) => {
@@ -130,38 +122,43 @@ export async function startPayLink({
     await settleEvents();
     return now;
   };
-  const controlBiller = (settings) => fetch(`${billerUrl}/control`, { method: 'POST', body: JSON.stringify(settings) });
-  if (topupnet) {
-    await controlBiller({ callbackUrl: `${baseUrl}/callbacks/topupnet`, callbackSecret });
-  }
-  const post = (path, body) => request(app.getHttpServer()).post(path).send(body);
 
   return {
+    /** Requests without a login. */
+    api: request(app.getHttpServer()),
     pool,
-    wallet,
+    serviceId: service.id,
+    fees: app.get(FEES_PORT, { strict: false }),
+    newCustomer,
+    get customerToken() { return customerToken; },
+    /** The customer's available and held money. */
+    async balance() {
+      const { body } = await customer.get('/wallet');
+      return [body.available, body.held];
+    },
     url: baseUrl,
     callbackSecret,
     supportToken,
-    customerToken,
     settleEvents,
-    /** Changes what the biller does: normal, slow, refuse or broken. */
-    setBiller: (mode, delayMs) => controlBiller({ mode, delayMs }),
     /** More settings for the TopUpNet mock, such as callbackDelayMs or callbackUrl. */
     controlBiller,
+    /** Changes what the biller does: normal, slow, refuse, broken or down. */
+    setBiller: (mode, delayMs) => controlBiller({ mode, delayMs }),
     /** What ElectroCo knows about this payment. */
     askBiller: async (reference) => (await fetch(`${billerUrl}/v1/payments/${reference}`)).json(),
-    inquire: async (inputs = { [inputField]: '12345678' }, amount) => (await post('/inquiries', {
-      serviceId: seed.serviceId, inputs, ...(amount === undefined ? {} : { amount }),
+    inquire: async (inputs = { [inputField]: '12345678' }, amount, serviceId = service.id) => (await post('/inquiries', {
+      serviceId, inputs, ...(amount === undefined ? {} : { amount }),
     })).body,
     pay: (inquiryId, key = randomUUID()) => post('/payments', { inquiryId }).set('Idempotency-Key', key),
     /** Runs the work that PayLink does later, as if these minutes had passed. */
     afterMinutes: runLater,
+    applyOutcome: (input) => app.get(PAYMENT_OUTCOME_PORT).applyOutcome(input),
     async notifications(reference) {
       const { rows } = await pool.query(`
         SELECT notifications.channel, notifications.status, notifications.retry_count AS "retryCount",
           notifications.template_key AS "templateKey", notifications.message_content AS "messageContent",
-          notifications.next_retry_at AS "nextRetryAt", notifications.last_error_code AS "lastErrorCode",
-          notifications.delivered_at AS "deliveredAt"
+          notifications.first_attempt_at AS "firstAttemptAt", notifications.next_retry_at AS "nextRetryAt",
+          notifications.last_error_code AS "lastErrorCode", notifications.delivered_at AS "deliveredAt"
         FROM notifications JOIN payments ON payments.id = notifications.payment_id
         WHERE payments.reference = $1 ORDER BY notifications.channel`, [reference]);
       return rows;

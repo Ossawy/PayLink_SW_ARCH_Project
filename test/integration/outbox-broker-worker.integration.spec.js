@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import amqplib from 'amqplib';
 import pg from 'pg';
-import { createEvent, EVENT_TYPE } from '../../src/shared/contracts/events.js';
+import { createEvent, EVENT_EXCHANGE, EVENT_TYPE } from '../../src/shared/contracts/events.js';
 import { runMigrations } from '../../src/shared/database/migrate.js';
 import { TransactionRunner } from '../../src/shared/database/transaction-runner.js';
 import { EventBus } from '../../src/shared/events/event-bus.js';
@@ -136,28 +136,36 @@ describeWithInfra('Outbox, RabbitMQ broker and worker integration', () => {
     expect(JSON.parse(dlqMsg.content.toString('utf8')).eventId).toBe(poisonEvent.eventId);
   });
 
-  it('rejects unroutable publishes and leaves the outbox row Pending for recovery', async () => {
-    const unroutableEvent = {
-      eventId: randomUUID(),
-      type: 'unmapped.missing.binding',
-      version: 1,
-      occurredAt: new Date().toISOString(),
-      payload: { note: 'no queue binds this routing key' },
-    };
+  it('rejects unroutable publishes when a binding is missing and leaves the outbox row Pending for recovery', async () => {
+    const publisher = new EventPublisher(new EventBus(), outbox, { transport: 'rabbitmq' });
+    const unroutableEvent = createEvent(EVENT_TYPE.RECONCILIATION_REQUESTED, {
+      billerId: randomUUID(),
+      settlementDate: '2026-12-18',
+      sourceReference: 'missing-binding.csv',
+    });
 
-    await transactions.run((tx) => outbox.insert(tx, { event: unroutableEvent }));
+    const adminConn = await amqplib.connect(rabbitUrl);
+    const adminCh = await adminConn.createChannel();
+    await adminCh.unbindQueue(QUEUES.RECONCILIATION, EVENT_EXCHANGE, EVENT_TYPE.RECONCILIATION_REQUESTED);
+    try {
+      await transactions.run((tx) => publisher.publish(tx, unroutableEvent));
 
-    const relay = new OutboxRelay(outbox, transactions, broker);
-    const processed = await relay.runOnce(new Date());
-    expect(processed).toBe(0);
+      const relay = new OutboxRelay(outbox, transactions, broker);
+      const processed = await relay.runOnce(new Date());
+      expect(processed).toBe(0);
 
-    const { rows: [saved] } = await pool.query(
-      'SELECT status, attempt_count AS "attemptCount", last_error AS "lastError", processed_at AS "processedAt" FROM outbox_events WHERE event_key = $1',
-      [unroutableEvent.eventId],
-    );
-    expect(saved.status).toBe('Pending');
-    expect(saved.attemptCount).toBe(1);
-    expect(saved.lastError).toMatch(/Unroutable event/);
-    expect(saved.processedAt).toBeNull();
+      const { rows: [saved] } = await pool.query(
+        'SELECT status, attempt_count AS "attemptCount", last_error AS "lastError", processed_at AS "processedAt" FROM outbox_events WHERE event_key = $1',
+        [unroutableEvent.eventId],
+      );
+      expect(saved.status).toBe('Pending');
+      expect(saved.attemptCount).toBe(1);
+      expect(saved.lastError).toMatch(/Unroutable event/);
+      expect(saved.processedAt).toBeNull();
+    } finally {
+      await adminCh.bindQueue(QUEUES.RECONCILIATION, EVENT_EXCHANGE, EVENT_TYPE.RECONCILIATION_REQUESTED);
+      await adminCh.close();
+      await adminConn.close();
+    }
   });
 });

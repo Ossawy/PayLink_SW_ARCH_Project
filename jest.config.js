@@ -4,7 +4,9 @@ export default {
   collectCoverageFrom: [
     'src/shared/money/**/*.js',
     'src/modules/**/domain/**/*.js',
+    'src/modules/**/application/**/*.js',
     '!**/*.spec.js',
   ],
+  coverageReporters: ['text', 'json-summary', 'lcov'],
   coverageThreshold: { global: { lines: 70.01 } },
 };

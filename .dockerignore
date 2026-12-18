@@ -8,6 +8,6 @@
 !migrations/*.sql
 !mocks/
 !mocks/**
-src/**/*.spec.js
+**/*.spec.js
 **/.env
 **/.env.*

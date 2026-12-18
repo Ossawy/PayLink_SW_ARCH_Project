@@ -1,0 +1,82 @@
+@startuml
+
+' PayLink - Phase 2 Architecture Evolution
+' File: /docs/design/07-broker-worker-communication.puml
+' Diagram: Event-Driven Module Communication (Outbox, RabbitMQ and Worker)
+
+title PayLink - Phase 2 Broker and Worker Communication
+
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+
+package "API Container (src/main.js)" {
+  component "REST Controllers\n(/auth, /wallet, /inquiries,\n/payments, /callbacks,\n/admin/reconciliation, /health/ready)" as api_http
+  component "Payment Processing\n+ PaymentJobs" as payments
+  component "Accounts, Wallet, Fees,\nFraud, Catalog, Audit" as core_modules
+  component "Biller Integration\n(ElectroCo, AquaCo, TopUpNet)" as billers
+  component "EventPublisher\n(writes outbox_events on tx)" as publisher
+  component "OutboxRelay\n(SKIP LOCKED + confirms)" as relay
+}
+
+database "PostgreSQL 17" as db {
+  storage "Core Tables\n(payments, wallets,\nledger_entries, audit_logs)" as core_tables
+  storage "outbox_events" as outbox_table
+  storage "notifications &\nreconciliation_* tables" as async_tables
+}
+
+queue "RabbitMQ 4" as rmq {
+  component "Topic Exchange:\npaylink.events" as exchange
+  queue "paylink.notifications\n(payment.completed, payment.failed)" as q_notif
+  queue "paylink.reconciliation\n(reconciliation.requested)" as q_recon
+  queue "paylink.payment-outcomes\n(reconciliation.outcome-found)" as q_outcomes
+  queue "DLQ: paylink.events.dlq\n(via paylink.events.dlx)" as q_dlq
+}
+
+package "Worker Container (src/worker.js)" {
+  component "WorkerConsumers\n(auto-reconnect + bounded retries)" as consumers
+  component "NotificationService\n+ NotificationJobs" as notif_svc
+  component "ReconciliationService\n+ ReconciliationScheduler (Cairo)" as recon_svc
+  component "PaymentOutcomePort\n(applyOutcome)" as outcome_port
+}
+
+cloud "Mock Biller Containers\n(mocks/Dockerfile)" {
+  component "ElectroCo (:4001)" as electroco
+  component "AquaCo (:4002)" as aquaco
+  component "TopUpNet (:4003)" as topupnet
+}
+
+api_http --> payments
+payments --> core_modules : synchronous port calls\n(shared PostgreSQL tx)
+payments --> publisher : publish(tx, event)
+payments --> billers : HTTP outside tx
+billers --> electroco
+billers --> aquaco
+billers --> topupnet
+topupnet ..> api_http : signed callback\nPOST /callbacks/topupnet
+
+core_modules --> core_tables
+publisher --> outbox_table : atomic with payment tx
+relay --> outbox_table : claim SKIP LOCKED
+relay --> exchange : persistent publish\n+ waitForConfirms
+
+exchange --> q_notif
+exchange --> q_recon
+exchange --> q_outcomes
+q_notif ..> q_dlq : dead-letter on\nexhausted/invalid
+q_recon ..> q_dlq
+q_outcomes ..> q_dlq
+
+q_notif --> consumers
+q_recon --> consumers
+q_outcomes --> consumers
+
+consumers --> notif_svc
+consumers --> recon_svc
+consumers --> outcome_port
+notif_svc --> async_tables
+recon_svc --> async_tables
+recon_svc --> outbox_table : reconciliation.outcome-found
+outcome_port --> core_tables
+
+@enduml

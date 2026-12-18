@@ -1,6 +1,7 @@
 import { Dependencies, Logger } from '@nestjs/common';
+import { createEvent, EVENT_TYPE } from '../../../shared/contracts/events.js';
 import {
-  AUDIT_PORT, CATALOG_PORT, PAYMENT_OUTCOME_PORT, PAYMENT_QUERY_PORT,
+  AUDIT_PORT, CATALOG_PORT, EVENT_PUBLISHER, PAYMENT_OUTCOME_PORT, PAYMENT_QUERY_PORT,
 } from '../../../shared/contracts/ports.js';
 import { TransactionRunner } from '../../../shared/database/transaction-runner.js';
 import { DomainError, ERROR_KINDS } from '../../../shared/errors/domain-error.js';
@@ -22,11 +23,12 @@ import { parseSettlementCsv } from '../domain/settlement-parser.js';
   TransactionRunner,
   ReconciliationRepository,
   SettlementFileStore,
+  EVENT_PUBLISHER,
 )
 export class ReconciliationService {
   logger = new Logger('ReconciliationService');
 
-  constructor(catalog, paymentQuery, paymentOutcomes, audit, transactions, repository, fileStore) {
+  constructor(catalog, paymentQuery, paymentOutcomes, audit, transactions, repository, fileStore, events = null) {
     this.catalog = catalog;
     this.paymentQuery = paymentQuery;
     this.paymentOutcomes = paymentOutcomes;
@@ -34,6 +36,7 @@ export class ReconciliationService {
     this.transactions = transactions;
     this.repository = repository;
     this.fileStore = fileStore;
+    this.events = events;
   }
 
   async importSettlementFile({ billerId, settlementDate, settlementCsv, sourceReference, now = new Date() }) {
@@ -56,6 +59,7 @@ export class ReconciliationService {
     settlementCsv = null,
     sourceReference = null,
     isFinalSettlement = true,
+    publishOutcomesAsEvents = false,
     actor = null,
     now = new Date(),
   }) {
@@ -101,9 +105,12 @@ export class ReconciliationService {
       now,
     });
 
-    // Apply authoritative outcomes for Unknown payments outside our own report transaction.
-    for (const action of plan.outcomeActions) {
-      await this.paymentOutcomes.applyOutcome(action);
+    // Apply authoritative outcomes for Unknown payments outside our own report transaction
+    // unless running in broker mode where outcomes are published atomically via outbox events.
+    if (!publishOutcomesAsEvents) {
+      for (const action of plan.outcomeActions) {
+        await this.paymentOutcomes.applyOutcome(action);
+      }
     }
 
     return this.transactions.run(async (tx) => {
@@ -117,6 +124,20 @@ export class ReconciliationService {
       }
 
       const savedResults = await this.repository.saveResults(tx, created.id, plan.results);
+      if (publishOutcomesAsEvents && this.events) {
+        for (const action of plan.outcomeActions) {
+          await this.events.publish(tx, createEvent(EVENT_TYPE.RECONCILIATION_OUTCOME_FOUND, {
+            paymentReference: action.paymentReference,
+            outcome: {
+              ...action.outcome,
+              occurredAt: action.outcome.occurredAt instanceof Date
+                ? action.outcome.occurredAt.toISOString()
+                : action.outcome.occurredAt,
+            },
+            evidenceId: action.evidenceId,
+          }));
+        }
+      }
       await this.audit.record(tx, {
         actorId: actor?.id ?? 'ReconciliationJob',
         actorType: actor?.role ?? 'System',

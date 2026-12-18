@@ -10,6 +10,7 @@ import { createTopUpNetMock } from '../mocks/topupnet/server.js';
 import { seedDevelopmentData } from '../scripts/seed.js';
 import { AppModule } from '../src/app.module.js';
 import { setupApp } from '../src/app.setup.js';
+import { NotificationJobs } from '../src/modules/notifications/application/notification-jobs.js';
 import { PaymentJobs } from '../src/modules/payment-processing/application/payment-jobs.js';
 import { BillerGatewayFactory } from '../src/modules/biller-integration/index.js';
 import { ElectroCoAdapter } from '../src/modules/biller-integration/electroco/index.js';
@@ -17,6 +18,7 @@ import { AuthTokens } from '../src/shared/auth/tokens.js';
 import { FEES_PORT, PAYMENT_OUTCOME_PORT } from '../src/shared/contracts/ports.js';
 import { DatabaseModule } from '../src/shared/database/database.module.js';
 import { runMigrations } from '../src/shared/database/migrate.js';
+import { EventBus } from '../src/shared/events/event-bus.js';
 
 /** The PostgreSQL server from CI. Each test file creates its own database there. */
 export const serverUrl = process.env.PAYLINK_H1_TEST_DATABASE_URL;
@@ -32,11 +34,12 @@ async function onServer(sql) {
 }
 
 /**
- * Starts all of PayLink for a test: the real modules, PostgreSQL and the ElectroCo mock.
+ * Starts all of PayLink for a test: the real modules, PostgreSQL and the biller mock.
  * A new customer is logged in, with this funding in the wallet.
  */
 export async function startPayLink({
   timeoutMs = 300, funding = '1000.00', biller = 'electroco', extraAdapters = [], callbackDelayMs = 20,
+  notificationFailures = '', notificationRetryDelaysSeconds = '60,300,900',
 } = {}) {
   const database = `paylink_${randomUUID().replaceAll('-', '')}`;
   await onServer(`CREATE DATABASE ${database}`);
@@ -65,10 +68,15 @@ export async function startPayLink({
     process.env.ELECTROCO_URL = billerUrl;
     process.env.ELECTROCO_TIMEOUT_MS = String(timeoutMs);
   }
+  process.env.SIMULATED_NOTIFICATION_FAILURES = notificationFailures;
+  process.env.NOTIFICATION_RETRY_DELAYS_SECONDS = notificationRetryDelaysSeconds;
 
   const serviceName = aquaco ? 'Water' : topupnet ? 'Mobile Top-up' : 'Electricity';
   const inputField = aquaco ? 'accountNumber' : topupnet ? 'phoneNumber' : 'meterNumber';
   const { rows: [service] } = await pool.query('SELECT id FROM biller_services WHERE name = $1', [serviceName]);
+  const { rows: [support] } = await pool.query(
+    "SELECT id FROM users WHERE identifier = 'demo-support@example.test'",
+  );
   const builder = Test.createTestingModule({ imports: [AppModule, DatabaseModule.register(pool)] });
   if (extraAdapters.length) {
     builder.overrideProvider(BillerGatewayFactory).useValue(new BillerGatewayFactory([
@@ -85,16 +93,35 @@ export async function startPayLink({
   }
   const customer = request.agent(app.getHttpServer()); // remembers the login
   const post = (path, body) => customer.post(path).send(body);
+  let customerToken = null;
 
   /** Registers a customer, logs in and tops up the wallet. The next requests are theirs. */
   async function newCustomer(money) {
-    const login = { identifier: `${randomUUID()}@example.test`, password: randomUUID() };
-    await post('/auth/register', login).expect(201);
-    const { body } = await post('/auth/login', login).expect(200);
+    const identifier = `${randomUUID()}@example.test`;
+    const credentials = { identifier, password: randomUUID() };
+    await post('/auth/register', {
+      ...credentials, email: identifier, phoneNumber: '+201000000000',
+    }).expect(201);
+    const { body } = await post('/auth/login', credentials).expect(200);
+    customerToken = body.accessToken;
     customer.auth(body.accessToken, { type: 'bearer' });
     await post('/wallet/top-ups', { amount: money }).expect(201);
   }
   await newCustomer(funding);
+
+  const tokens = app.get(AuthTokens, { strict: false });
+  const supportToken = await tokens.issue({ id: support.id, role: 'Support' });
+  const settleEvents = () => app.get(EventBus, { strict: false }).whenIdle();
+  let clockOffsetMs = 0;
+  const runLater = async (minutes) => {
+    clockOffsetMs += minutes * 60_000;
+    const now = new Date(Date.now() + clockOffsetMs);
+    await app.get(PaymentJobs, { strict: false }).run(now);
+    await settleEvents();
+    await app.get(NotificationJobs, { strict: false }).run(now);
+    await settleEvents();
+    return now;
+  };
 
   return {
     /** Requests without a login. */
@@ -103,6 +130,7 @@ export async function startPayLink({
     serviceId: service.id,
     fees: app.get(FEES_PORT, { strict: false }),
     newCustomer,
+    get customerToken() { return customerToken; },
     get: (path) => customer.get(path),
     /** A login token of the demo user with this role. */
     async tokenOf(role) {
@@ -116,6 +144,8 @@ export async function startPayLink({
     },
     url: baseUrl,
     callbackSecret,
+    supportToken,
+    settleEvents,
     /** More settings for the TopUpNet mock, such as callbackDelayMs or callbackUrl. */
     controlBiller,
     /** Changes what the biller does: normal, slow, refuse, broken or down. */
@@ -127,8 +157,18 @@ export async function startPayLink({
     })).body,
     pay: (inquiryId, key = randomUUID()) => post('/payments', { inquiryId }).set('Idempotency-Key', key),
     /** Runs the work that PayLink does later, as if these minutes had passed. */
-    afterMinutes: (minutes) => app.get(PaymentJobs, { strict: false }).run(new Date(Date.now() + minutes * 60_000)),
+    afterMinutes: runLater,
     applyOutcome: (input) => app.get(PAYMENT_OUTCOME_PORT).applyOutcome(input),
+    async notifications(reference) {
+      const { rows } = await pool.query(`
+        SELECT notifications.channel, notifications.status, notifications.retry_count AS "retryCount",
+          notifications.template_key AS "templateKey", notifications.message_content AS "messageContent",
+          notifications.first_attempt_at AS "firstAttemptAt", notifications.next_retry_at AS "nextRetryAt",
+          notifications.last_error_code AS "lastErrorCode", notifications.delivered_at AS "deliveredAt"
+        FROM notifications JOIN payments ON payments.id = notifications.payment_id
+        WHERE payments.reference = $1 ORDER BY notifications.channel`, [reference]);
+      return rows;
+    },
     async statuses(reference) {
       const { rows } = await pool.query(`
         SELECT new_state FROM payment_state_history JOIN payments ON payments.id = payment_id
@@ -136,6 +176,7 @@ export async function startPayLink({
       return rows.map((row) => row.new_state);
     },
     async stop() {
+      await settleEvents();
       await app.close(); // also closes the pool
       mock.closeAllConnections();
       mock.close();

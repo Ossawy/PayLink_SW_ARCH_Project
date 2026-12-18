@@ -54,6 +54,14 @@ function positiveList(environment, name) {
   return parts.map(Number);
 }
 
+function retryDelayList(environment, name) {
+  const values = positiveList(environment, name);
+  if (values.length !== 3) {
+    throw new Error(`${name} must contain exactly 3 positive whole numbers`);
+  }
+  return values;
+}
+
 function urlSetting(environment, name) {
   const value = setting(environment, name);
   try {
@@ -124,7 +132,7 @@ export function loadSettings(environment = process.env) {
       jobsIntervalMs: positiveInteger(environment, 'PAYMENT_JOBS_SECONDS') * 1000,
     }),
     notifications: Object.freeze({
-      retryDelaysInSeconds: Object.freeze(positiveList(environment, 'NOTIFICATION_RETRY_DELAYS_SECONDS')),
+      retryDelaysInSeconds: Object.freeze(retryDelayList(environment, 'NOTIFICATION_RETRY_DELAYS_SECONDS')),
     }),
   });
 }

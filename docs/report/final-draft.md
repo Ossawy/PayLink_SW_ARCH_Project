@@ -128,10 +128,10 @@ AI helped draft exact Money tests, map provider formats and prepare integration 
 | Hosted test and coverage run | Verified on a362d6e. |
 | Docker load, wallet and audit evidence | Verified for ElectroCo on a362d6e. |
 | ElectroCo v2 isolation | Verified between the two comparison tags. |
-| Clean-clone payment through each provider | ElectroCo verified by the benchmark. Capture AquaCo and TopUpNet manually. |
+| Clean-clone payment through each provider | Verified on the clean Docker stack. AquaCo PL-5A17966A706D7219 and TopUpNet PL-CA1B314FD93954A5 both completed. ElectroCo passed the benchmark. |
 | Self-hosted deployment and demo | Capture a successful deploy and record the three scenes. |
 | Team approvals, final tag and submission | Complete after the PDF and video link are on main. |
 
 The video should show a successful payment and its balance change, a refused payment refunded with SMS evidence, and a successful pipeline deployment. Each teammate should explain their own contribution.
 
-[H7 acceptance criteria](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/100) · [H8 acceptance and submission checklist](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/132) · [Deployment issue](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/108)
+[Clean-clone payment evidence](clean-clone-payments.md) · [H7 acceptance criteria](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/100) · [H8 acceptance and submission checklist](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/132) · [Deployment issue](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/108)

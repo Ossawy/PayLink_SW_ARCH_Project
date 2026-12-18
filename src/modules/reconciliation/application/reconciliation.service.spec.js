@@ -189,6 +189,30 @@ describe('ReconciliationService & ReconciliationScheduler', () => {
     expect(repo.reports).toHaveLength(1);
   });
 
+  it('refuses a final run with no file even when earlier interim rows were imported', async () => {
+    const { service, repo, paymentOutcomes } = setup([
+      { id: 'p-1', reference: 'PAY-1', billerId, status: PAYMENT_STATUS.COMPLETED, billAmount: new Money('100.00') },
+      { id: 'p-unk', reference: 'PAY-UNK', billerId, status: PAYMENT_STATUS.UNKNOWN, billAmount: new Money('200.00') },
+    ]);
+    const earlyCsv = 'externalReference,amount,outcome\nPAY-1,100.00,Paid\n';
+
+    await service.runForBiller({
+      billerId,
+      settlementDate: '2026-12-17',
+      settlementCsv: earlyCsv,
+      isFinalSettlement: false,
+    });
+    expect(repo.settlementRecords).toHaveLength(1);
+
+    await expect(service.runForBiller({
+      billerId,
+      settlementDate: '2026-12-17',
+      isFinalSettlement: true,
+    })).rejects.toMatchObject({ code: 'SETTLEMENT_FILE_NOT_FOUND' });
+    expect(paymentOutcomes.applyOutcome).not.toHaveBeenCalled();
+    expect(repo.reports).toHaveLength(0);
+  });
+
   it('starts nightly reconciliation automatically when Cairo time reaches the schedule and can be disabled for worker migration', async () => {
     const runNightly = jest.fn(async () => []);
     const enabled = new ReconciliationScheduler(

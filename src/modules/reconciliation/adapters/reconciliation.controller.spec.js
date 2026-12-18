@@ -66,10 +66,11 @@ describe('ReconciliationController access and validation', () => {
   });
 
   it('allows Administrators to trigger a reconciliation run and validates inputs', async () => {
-    await api.post('/admin/reconciliation/runs')
+    const res = await api.post('/admin/reconciliation/runs')
       .auth(adminToken, { type: 'bearer' })
       .send({ billerId, settlementDate: '2026-12-17' })
       .expect(201);
+    expect(res.body.id).toBe(reportId);
 
     await api.post('/admin/reconciliation/runs')
       .auth(adminToken, { type: 'bearer' })

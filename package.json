@@ -11,7 +11,8 @@
     "lint": "eslint src scripts mocks test eslint.config.js jest.config.js",
     "build": "babel src --out-dir dist --ignore \"**/*.spec.js\"",
     "start": "node dist/main.js",
-    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand"
+    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand",
+    "openapi": "npm run build && node scripts/export-openapi.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

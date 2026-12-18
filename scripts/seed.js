@@ -71,8 +71,8 @@ async function seedLimitsAndPromotion(client) {
 async function seedUsers(client, passwordHash) {
   for (const [identifier, role] of USERS) {
     await client.query(`
-      INSERT INTO users (identifier, email, password_hash, role, verification_level, manual_blocked)
-      VALUES ($1, $1, $2, $3, 'Basic', FALSE)
+      INSERT INTO users (identifier, email, phone_number, password_hash, role, verification_level, manual_blocked)
+      VALUES ($1, $1, '+201000000000', $2, $3, 'Basic', FALSE)
       ON CONFLICT (identifier) DO NOTHING`, [identifier, passwordHash, role]);
     await client.query(`
       INSERT INTO wallets (owner_id)

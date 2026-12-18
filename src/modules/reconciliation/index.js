@@ -25,3 +25,5 @@ import { RECONCILIATION_SETTINGS, loadReconciliationSettings } from './domain/ca
   exports: [ReconciliationService],
 })
 export class ReconciliationModule {}
+
+export { ReconciliationService };

@@ -2,8 +2,8 @@ import { Dependencies, Logger } from '@nestjs/common';
 import { OUTCOME_SOURCE } from './shared/contracts/data-shapes.js';
 import { PAYMENT_OUTCOME_PORT } from './shared/contracts/ports.js';
 import { QUEUES, RabbitMqBroker } from './shared/events/rabbitmq.broker.js';
-import { NotificationService } from './modules/notifications/application/notification.service.js';
-import { ReconciliationService } from './modules/reconciliation/application/reconciliation.service.js';
+import { NotificationService } from './modules/notifications/index.js';
+import { ReconciliationService } from './modules/reconciliation/index.js';
 
 /**
  * Registers RabbitMQ consumers for the separate worker process.

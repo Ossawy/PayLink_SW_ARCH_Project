@@ -98,7 +98,7 @@ The final benchmark used Docker Desktop on Windows and the ElectroCo mock. The e
 # Pipeline, deployment and recovery
 Every branch push runs Node checks and a Compose smoke test. The Node job installs from the lockfile, lints, builds, and runs Jest with disposable PostgreSQL and RabbitMQ. The Compose job exercises readiness, demo data, a real ElectroCo payment and a deploy/rollback cycle that checks the actual image tags.
 
-On pushes to `main`, a self-hosted job waits for both hosted checks. It verifies the revision is still the tip of `main`, builds commit-tagged images, starts Compose and records the deployed version after liveness and readiness pass. In the benchmark revision's workflow, both hosted jobs passed and the self-hosted job was cancelled. A successful self-hosted deployment still needs to be captured for the demo.
+On pushes to `main`, a self-hosted job waits for both hosted checks. It verifies the revision is still the tip of `main`, builds commit-tagged images, starts Compose and records the deployed version after liveness and readiness pass. The self-hosted runner deployed revision 599c377 and readiness confirmed both PostgreSQL and RabbitMQ. The demo should show this successful run.
 
 Rollback starts the previously recorded app and mock image tag using the same Compose project and data volumes. It checks readiness again. PostgreSQL migrations should be additive so that the older code can read the schema. Restoring a backup or applying a forward fix requires a separate recovery decision on an incompatible migration.
 
@@ -111,16 +111,16 @@ Rollback starts the previously recorded app and mock image tag using the same Co
 
 Estimates are the team's comparison assumptions, not invoices or current quotes. Local Compose fits the coursework. A VM keeps deployment simple for a pilot. A managed platform is appropriate when independent scaling and recovery justify its cost.
 
-[Branch and main deployment workflow](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/.github/workflows/ci.yml) · [Verified hosted jobs and cancelled deploy](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/50331334891) · [Rollback procedure](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/deployment/rollback.md) · [Cloud assumptions and pricing sources](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/deployment/comparison.md)
+[Branch and main deployment workflow](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/.github/workflows/ci.yml) · [Successful self-hosted deployment](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/50342279893/job/155304998393) · [Rollback procedure](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/deployment/rollback.md) · [Cloud assumptions and pricing sources](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/deployment/comparison.md)
 
 <!-- page -->
 # AI use and release evidence
 ## What the team changed after review
-Hamza's five reviewed Phase 2 entries record **3 accepted, 2 fixed, 0 rejected**. Ahmed's five reviewed entries record **5 fixed**. Beshoy's eleven entries still list **pending owner verdicts**, including entries with documented corrections. The combined snapshot is **21 entries: 3 accepted, 7 fixed, 0 rejected and 11 pending**.
+Hamza's five reviewed Phase 2 entries record **3 accepted, 2 fixed, 0 rejected**. Ahmed's five reviewed entries record **5 fixed**. Beshoy's eleven entries record **5 accepted, 3 fixed, 3 rejected**. The combined Phase 2 log has **21 entries: 8 accepted, 10 fixed and 3 rejected**.
 
 AI helped draft exact Money tests, map provider formats and prepare integration and deployment workflows. Review narrowed payment re-queries to Unknown outcomes so TopUpNet could wait for its callback, and added constraints tying outbox references to the correct payment. Real PostgreSQL exposed a parameter type error that a fake repository missed. Hosted validation caught a duplicate Compose healthcheck. These checks established where human review and real dependencies changed the delivered result.
 
-[Hamza's prompt log](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/prompt-log.md) · [Ahmed's log](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/prompt-log/ahmed-ali.md) · [Beshoy's log](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/prompt-log/beshoy.md)
+[Hamza's prompt log](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/feature/132-report-demo/docs/prompt-log/hamza.md) · [Ahmed's log](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/prompt-log/ahmed-ali.md) · [Beshoy's log](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/prompt-log/beshoy.md)
 
 ## Release checklist
 | Evidence | Status |
@@ -129,7 +129,7 @@ AI helped draft exact Money tests, map provider formats and prepare integration 
 | Docker load, wallet and audit evidence | Verified for ElectroCo on a362d6e. |
 | ElectroCo v2 isolation | Verified between the two comparison tags. |
 | Clean-clone payment through each provider | Verified on the clean Docker stack. AquaCo PL-5A17966A706D7219 and TopUpNet PL-CA1B314FD93954A5 both completed. ElectroCo passed the benchmark. |
-| Self-hosted deployment and demo | Capture a successful deploy and record the three scenes. |
+| Self-hosted deployment and demo | Self-hosted deploy verified on 599c377. Record and publish the demo. |
 | Team approvals, final tag and submission | Complete after the PDF and video link are on main. |
 
 The video should show a successful payment and its balance change, a refused payment refunded with SMS evidence, and a successful pipeline deployment. Each teammate should explain their own contribution.

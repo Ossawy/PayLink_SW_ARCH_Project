@@ -3398,11 +3398,11 @@
           },
           "expectedBillAmount": {
             "type": "string",
-            "example": 250
+            "example": "250.00"
           },
           "reportedBillAmount": {
             "type": "string",
-            "example": 205
+            "example": "205.00"
           }
         },
         "required": [

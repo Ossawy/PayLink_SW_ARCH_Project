@@ -92,4 +92,8 @@ Confirm that the instructor and TAs have repository access. After the Phase 1 pu
 | Database overrides differ from the original settings | The PostgreSQL image applies its initial user, database, and password when the named volume is first initialized. Reuse the original values or ask the team how to migrate the existing database. |
 | `npm start` cannot find `dist/main.js` | Run `npm ci` and `npm run build` first. |
 
-See the [AI prompt log](docs/prompt-log.md) for the DevOps development record.
+## AI prompt logs
+
+- [Phase 1 archive](docs/phase-1-prompt-log.md)
+- [Phase 2 team index](docs/prompt-log.md)
+- Phase 2 entries by [Hamza](docs/prompt-log/hamza.md), [Beshoy](docs/prompt-log/beshoy.md), and [Ahmed Ali](docs/prompt-log/ahmed-ali.md)

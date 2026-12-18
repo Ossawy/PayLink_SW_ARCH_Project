@@ -350,4 +350,31 @@ describe('TopUpNetCallbackService', () => {
     expect(receipts.rows.at(-1)).toMatchObject({ isCanonical: false, processingResult: 'Duplicate' });
     expect(applied).toHaveLength(2);
   });
+
+  test.each([
+    ['missing', {}],
+    ['blank', { TOPUPNET_CALLBACK_SECRET: '   ' }],
+    ['development default', { TOPUPNET_CALLBACK_SECRET: 'local-topupnet-callback-secret' }],
+  ])('refuses a %s callback secret in production', (name, environment) => {
+    expect(() => serviceFor({ ...environment, NODE_ENV: 'production' }))
+      .toThrow('TOPUPNET_CALLBACK_SECRET must be set to a secret in production');
+  });
+
+  test('refuses a short callback secret', () => {
+    expect(() => serviceFor({
+      NODE_ENV: 'production', TOPUPNET_CALLBACK_SECRET: 'short-secret',
+    })).toThrow('TOPUPNET_CALLBACK_SECRET must contain at least 32 bytes');
+  });
+
+  test('uses the configured callback secret in production', () => {
+    expect(() => serviceFor({
+      NODE_ENV: 'production', TOPUPNET_CALLBACK_SECRET: SECRET,
+    })).not.toThrow();
+  });
 });
+
+function serviceFor(environment) {
+  return new TopUpNetCallbackService(
+    outcomes, new FakePaymentQueryPort([PAYMENT]), new FakeTransactionRunner(), receipts, environment,
+  );
+}

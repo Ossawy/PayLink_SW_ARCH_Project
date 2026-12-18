@@ -218,4 +218,26 @@ integration('H2 HTTP and PostgreSQL contracts', () => {
       reference: declined.body.reference, availableDelta: '0.00', status: 'Rejected',
     }));
   });
+
+  test('administrators manage catalog entries and disabled billers disappear from new payments', async () => {
+    const { rows: [category] } = await pool.query("INSERT INTO service_categories (name,active) VALUES ('Test electricity',true) RETURNING id");
+    const biller = { code: 'CATALOG_TEST', name: 'Catalog test biller', adapterCode: 'ELECTROCO', reason: 'Catalog test' };
+    await http.post('/admin/billers').auth(supportToken, { type: 'bearer' }).send(biller).expect(403);
+    const { body: created } = await http.post('/admin/billers').auth(adminToken, { type: 'bearer' }).send(biller).expect(201);
+    const { body: service } = await http.post(`/admin/billers/${created.id}/services`)
+      .auth(adminToken, { type: 'bearer' }).send({
+        categoryId: category.id, name: 'Test plan', requiredInputFields: ['meterNumber'], reason: 'Open catalog',
+      }).expect(201);
+    const detail = await http.get(`/billers/${created.id}`).expect(200);
+    expect(detail.body.services).toEqual([expect.objectContaining({ id: service.id, requiredInputFields: ['meterNumber'] })]);
+    await http.patch(`/admin/services/${service.id}`).auth(adminToken, { type: 'bearer' })
+      .send({ active: false, reason: 'Plan withdrawn' }).expect(200);
+    const updated = await http.get(`/billers/${created.id}`).expect(200);
+    expect(updated.body.services).toEqual([]);
+    await http.patch(`/admin/billers/${created.id}`).auth(adminToken, { type: 'bearer' })
+      .send({ active: false, reason: 'Biller withdrawn' }).expect(200);
+    await http.get(`/billers/${created.id}`).expect(404);
+    const { body: list } = await http.get('/billers').expect(200);
+    expect(list.some(({ id }) => id === created.id)).toBe(false);
+  });
 });

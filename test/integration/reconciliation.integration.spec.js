@@ -21,12 +21,13 @@ describeWithDb('Reconciliation integration with PostgreSQL and Payment Processin
   });
 
   it('resolves Unknown payments listed as Paid to Completed and Unknown payments missing from final file to Refunded', async () => {
-    await paylink.setBiller('slow', 300);
     const inq1 = await paylink.inquire({ meterNumber: '91000001' });
+    const inq2 = await paylink.inquire({ meterNumber: '91000002' });
+
+    await paylink.setBiller('slow', 300);
     const pay1 = await paylink.pay(inq1.inquiryId).expect(201);
     expect(pay1.body.status).toBe('Unknown');
 
-    const inq2 = await paylink.inquire({ meterNumber: '91000002' });
     const pay2 = await paylink.pay(inq2.inquiryId).expect(201);
     expect(pay2.body.status).toBe('Unknown');
     await paylink.setBiller('normal', 0);

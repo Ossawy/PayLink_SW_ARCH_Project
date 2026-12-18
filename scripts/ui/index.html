@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PayLink test page</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --line: #d9dee5; --muted: #5a6675; --accent: #0b5cad; --good: #17713a; --bad: #b3261e; --wait: #8a5a00; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: #1b2430; background: #f4f6f8; }
+  header { background: #fff; border-bottom: 1px solid var(--line); padding: 14px 20px 0; }
+  .top { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  nav { display: flex; gap: 4px; margin-top: 12px; overflow-x: auto; }
+  nav button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--muted); white-space: nowrap; }
+  nav button[aria-selected=true] { color: var(--accent); border-color: var(--accent); font-weight: 600; }
+  main { max-width: 1100px; margin: 0 auto; padding: 18px 20px 40px; }
+  section { display: none; }
+  section.open { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; min-width: 0; }
+  .wide { grid-column: 1 / -1; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 10px; }
+  label { display: grid; gap: 3px; font-size: 13px; color: var(--muted); flex: 1 1 130px; }
+  label[hidden] { display: none; }
+  input, select, textarea, button { font: inherit; padding: 7px 10px; border: 1px solid #b8c1cc; border-radius: 6px; background: #fff; color: inherit; max-width: 100%; }
+  input, select, textarea { width: 100%; }
+  button { cursor: pointer; color: var(--accent); }
+  button.main { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid #edf0f3; vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; }
+  .money { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); } .good { color: var(--good); } .bad { color: var(--bad); } .wait { color: var(--wait); }
+  p { margin: 0 0 10px; }
+  pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; max-height: 220px; overflow-y: auto; }
+  #message { margin: 0; flex: 1 1 260px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>PayLink test page</h1>
+    <span id="health" class="muted">Checking PayLink…</span>
+    <button id="login" class="main">Log in the demo users</button>
+    <output id="message"></output>
+  </div>
+  <nav role="tablist">
+    <button role="tab" data-tab="checks">Test everything</button>
+    <button role="tab" data-tab="customer">Customer</button>
+    <button role="tab" data-tab="agent">Agent</button>
+    <button role="tab" data-tab="support">Support</button>
+    <button role="tab" data-tab="admin">Administrator</button>
+    <button role="tab" data-tab="billers">Billers</button>
+  </nav>
+</header>
+<main>
+  <section id="checks">
+    <div class="card wide">
+      <h2>Test the whole system</h2>
+      <p class="muted">Each check uses the real API. It changes how the fake billers behave, and puts them back to normal at the end.</p>
+      <div class="row"><button id="run-all" class="main">Run all checks</button><span id="summary"></span></div>
+      <div class="scroll"><table><thead><tr><th>Check</th><th>Result</th><th>What happened</th><th></th></tr></thead><tbody id="check-rows"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="customer">
+    <div class="card">
+      <h2>Wallet</h2>
+      <p id="who" class="muted"></p>
+      <p><span class="money" id="available">–</span> EGP available<br><span id="held">–</span> EGP held</p>
+      <div class="row"><label>Amount<input id="top-up-amount" value="500.00" inputmode="decimal"></label><button id="top-up">Top up</button></div>
+      <button id="new-customer">Use a new customer</button>
+    </div>
+    <div class="card">
+      <h2>Pay a bill</h2>
+      <div class="row">
+        <label>Biller<select id="biller"></select></label>
+        <label><span id="account-label">Account</span><input id="account"></label>
+        <label id="amount-box">Amount<input id="amount" value="50.00" inputmode="decimal"></label>
+      </div>
+      <div class="row">
+        <button id="inquire">1. Show the bill</button>
+        <button id="pay" class="main" disabled>2. Pay</button>
+        <button id="pay-again" disabled>Send the same payment again</button>
+      </div>
+      <div id="bill"></div>
+    </div>
+    <div class="card wide"><h2>Payments</h2><div id="payments" class="scroll"></div></div>
+    <div class="card wide"><h2>Wallet movements</h2><div id="movements" class="scroll"></div></div>
+  </section>
+
+  <section id="agent">
+    <div class="card">
+      <h2>Agent’s wallet</h2>
+      <p><span class="money" id="agent-available">–</span> EGP available</p>
+      <p class="muted">The agent earns 1.00 EGP when an ElectroCo payment completes.</p>
+    </div>
+    <div class="card">
+      <h2>Help the customer</h2>
+      <p class="muted">This uses the customer from the Customer tab.</p>
+      <div class="row"><label>Cash amount<input id="cash-amount" value="400.00" inputmode="decimal"></label><button id="cash">Add cash to the customer’s wallet</button></div>
+      <p><button id="agent-pay" class="main">Pay an ElectroCo bill for the customer</button></p>
+      <div id="agent-result"></div>
+    </div>
+  </section>
+
+  <section id="support">
+    <div class="card">
+      <h2>Find a payment</h2>
+      <div class="row"><label>Reference<input id="reference" placeholder="PL-…"></label><button id="find">Find</button></div>
+      <div id="details" class="scroll"></div>
+    </div>
+    <div class="card">
+      <h2>Block the customer</h2>
+      <p class="muted">A blocked customer cannot pay. This uses the customer from the Customer tab.</p>
+      <div class="row"><button id="block">Block</button><button id="unblock">Unblock</button></div>
+    </div>
+    <div class="card wide"><h2>Messages to customers</h2><p><button id="load-messages">Refresh</button></p><div id="messages" class="scroll"></div></div>
+  </section>
+
+  <section id="admin">
+    <div class="card wide">
+      <h2>Compare with a biller’s settlement file</h2>
+      <div class="row"><label>Biller<select id="settlement-biller"></select></label><button id="fill-csv">Fill with the customer’s payments</button></div>
+      <label>File content<textarea id="csv" rows="4">externalReference,amount,outcome</textarea></label>
+      <p style="margin-top:10px"><button id="reconcile">Compare, without saving a report</button></p>
+      <div id="reconcile-result" class="scroll"></div>
+    </div>
+    <div class="card"><h2>Fees in use</h2><div id="fees" class="scroll"></div></div>
+    <div class="card"><h2>Limits in use</h2><div id="limits" class="scroll"></div></div>
+    <div class="card wide"><h2>Audit log</h2><p><button id="load-admin">Refresh</button></p><div id="audit" class="scroll"></div></div>
+  </section>
+
+  <section id="billers">
+    <div class="card wide">
+      <h2>How the fake billers behave</h2>
+      <p class="muted">Change one, and then pay a bill in the Customer tab.</p>
+      <div id="modes" class="scroll"></div>
+      <p style="margin-top:10px"><button id="all-normal">Put all back to normal</button></p>
+    </div>
+  </section>
+
+  <div class="card" style="margin-top:16px"><h2>Last answer from PayLink</h2><pre id="last" class="muted">Nothing yet.</pre></div>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

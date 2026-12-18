@@ -7,7 +7,16 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "PayLink is running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "status": "ok"
+                  }
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -21,7 +30,36 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "The broker is \"skipped\" when PayLink runs without RabbitMQ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "status": "ready",
+                    "checks": {
+                      "database": "ok",
+                      "broker": "ok"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The broker is \"skipped\" when PayLink runs without RabbitMQ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "status": "not_ready",
+                    "checks": {
+                      "database": "down",
+                      "broker": "ok"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -33,9 +71,46 @@
       "post": {
         "operationId": "AccountsController_register",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequestDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It conflicts with an earlier request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -47,9 +122,46 @@
       "post": {
         "operationId": "AccountsController_login",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequestDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -63,9 +175,31 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Accounts"
         ]
@@ -74,12 +208,84 @@
     "/admin/accounts/{id}/verify": {
       "post": {
         "operationId": "AccountsController_verify",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OptionalReasonDto"
+              }
+            }
           }
         },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountStatusDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Accounts"
         ]
@@ -88,12 +294,84 @@
     "/support/accounts/{id}/block": {
       "post": {
         "operationId": "AccountsController_block",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonDto"
+              }
+            }
           }
         },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountStatusDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Accounts"
         ]
@@ -102,12 +380,84 @@
     "/support/accounts/{id}/unblock": {
       "post": {
         "operationId": "AccountsController_unblock",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonDto"
+              }
+            }
           }
         },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountStatusDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Accounts"
         ]
@@ -119,7 +469,34 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -138,7 +515,37 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "The newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WalletTransactionDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -154,7 +561,17 @@
     "/wallet/top-ups": {
       "post": {
         "operationId": "DepositController_card",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Reuse the same key when retrying a deposit.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -179,7 +596,64 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "Check the status: simulateDecline gives Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepositDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It conflicts with an earlier request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -195,7 +669,17 @@
     "/agent/cash-deposits": {
       "post": {
         "operationId": "DepositController_cash",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Reuse the same key when retrying a deposit.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -222,7 +706,64 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepositDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It conflicts with an earlier request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -238,12 +779,86 @@
     "/admin/audit-logs": {
       "get": {
         "operationId": "AuditController_search",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "1 to 100",
+            "schema": {
+              "example": "50",
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "FeeRuleUpdated",
+              "type": "string"
+            }
+          },
+          {
+            "name": "actorId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "The newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuditLogDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Audit"
         ]
@@ -255,7 +870,17 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "The billers that customers can use",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BillerDto"
+                  }
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -266,10 +891,47 @@
     "/billers/{id}": {
       "get": {
         "operationId": "CatalogController_details",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillerDetailsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -281,9 +943,66 @@
       "post": {
         "operationId": "CatalogAdminController_addBiller",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewBillerDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillerDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It conflicts with an earlier request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -299,10 +1018,88 @@
     "/admin/billers/{id}": {
       "patch": {
         "operationId": "CatalogAdminController_changeBiller",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Send the reason and only the fields that change",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeBillerDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillerDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It conflicts with an earlier request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -318,10 +1115,87 @@
     "/admin/billers/{id}/services": {
       "post": {
         "operationId": "CatalogAdminController_addService",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewServiceDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedServiceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It conflicts with an earlier request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -337,10 +1211,88 @@
     "/admin/services/{id}": {
       "patch": {
         "operationId": "CatalogAdminController_changeService",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Send the reason and only the fields that change",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeServiceDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedServiceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It conflicts with an earlier request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -369,7 +1321,44 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetCoBatchDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -398,7 +1387,44 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetCoBatchResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -874,7 +1900,37 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "The rule in use for each category",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeeRuleDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -890,10 +1946,77 @@
     "/admin/fee-rules/{categoryId}": {
       "put": {
         "operationId": "FeeAdminController_replace",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "categoryId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceFeeRuleDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeRuleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -910,9 +2033,76 @@
       "post": {
         "operationId": "FeeAdminController_promote",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePromotionDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It conflicts with an earlier request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -931,7 +2121,37 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "The limits in use for each verification level",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LimitRuleDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -947,10 +2167,70 @@
     "/admin/limit-rules/{level}": {
       "put": {
         "operationId": "LimitAdminController_replace",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "level",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "Basic",
+                "Verified"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceLimitRuleDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitRuleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -966,14 +2246,105 @@
     "/support/notifications": {
       "get": {
         "operationId": "NotificationController_list",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "1 to 100",
+            "schema": {
+              "example": "50",
+              "type": "string"
+            }
+          },
+          {
+            "name": "paymentId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "channel",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "SMS",
+                "Email",
+                "Push"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "Pending",
+                "Delivered",
+                "Undelivered"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
-          "Notification"
+          "Notifications"
         ]
       }
     },
@@ -993,7 +2364,54 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationRunDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1009,10 +2427,79 @@
     "/admin/reconciliation/reports": {
       "get": {
         "operationId": "ReconciliationController_listReports",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "1 to 100",
+            "schema": {
+              "example": "50",
+              "type": "string"
+            }
+          },
+          {
+            "name": "reportDate",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2026-12-18",
+              "type": "string"
+            }
+          },
+          {
+            "name": "billerId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReconciliationSummaryDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1028,10 +2515,67 @@
     "/admin/reconciliation/reports/{id}": {
       "get": {
         "operationId": "ReconciliationController_getReport",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReportDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1062,6 +2606,708 @@
       }
     },
     "schemas": {
+      "RegisterRequestDto": {
+        "type": "object",
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "example": "mona@example.test",
+            "description": "The name for the login"
+          },
+          "password": {
+            "type": "string",
+            "description": "At least 15 characters"
+          },
+          "email": {
+            "type": "string",
+            "example": "mona@example.test"
+          },
+          "phoneNumber": {
+            "type": "string",
+            "example": "+201000000000"
+          }
+        },
+        "required": [
+          "identifier",
+          "password"
+        ]
+      },
+      "ProfileDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "Customer",
+              "Agent",
+              "Support",
+              "Administrator"
+            ]
+          },
+          "verificationLevel": {
+            "type": "string",
+            "enum": [
+              "Basic",
+              "Verified"
+            ]
+          },
+          "manualBlocked": {
+            "type": "boolean",
+            "description": "Blocked by support"
+          },
+          "blockedUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The end of an automatic block"
+          },
+          "blocked": {
+            "type": "boolean",
+            "description": "Blocked now, by support or automatically"
+          },
+          "identifier": {
+            "type": "string",
+            "example": "mona@example.test"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "example": "mona@example.test"
+          },
+          "phoneNumber": {
+            "type": "string",
+            "nullable": true,
+            "example": "+201000000000"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "verificationLevel",
+          "manualBlocked",
+          "blockedUntil",
+          "blocked",
+          "identifier",
+          "email",
+          "phoneNumber"
+        ]
+      },
+      "ApiErrorDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "VALIDATION_FAILED"
+          },
+          "message": {
+            "type": "string",
+            "example": "Some fields are missing or wrong."
+          },
+          "details": {
+            "type": "object"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "requestId"
+        ]
+      },
+      "LoginRequestDto": {
+        "type": "object",
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "example": "mona@example.test"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "identifier",
+          "password"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "Send it as \"Authorization: Bearer <token>\""
+          },
+          "tokenType": {
+            "type": "string",
+            "example": "Bearer"
+          }
+        },
+        "required": [
+          "accessToken",
+          "tokenType"
+        ]
+      },
+      "OptionalReasonDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "example": "Documents checked"
+          }
+        }
+      },
+      "AccountStatusDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "Customer",
+              "Agent",
+              "Support",
+              "Administrator"
+            ]
+          },
+          "verificationLevel": {
+            "type": "string",
+            "enum": [
+              "Basic",
+              "Verified"
+            ]
+          },
+          "manualBlocked": {
+            "type": "boolean",
+            "description": "Blocked by support"
+          },
+          "blockedUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The end of an automatic block"
+          },
+          "blocked": {
+            "type": "boolean",
+            "description": "Blocked now, by support or automatically"
+          },
+          "walletId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "verificationLevel",
+          "manualBlocked",
+          "blockedUntil",
+          "blocked",
+          "walletId"
+        ]
+      },
+      "ReasonDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "example": "The customer called us",
+            "description": "1 to 500 characters, saved in the audit log"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "WalletDto": {
+        "type": "object",
+        "properties": {
+          "walletId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "currency": {
+            "type": "string",
+            "example": "EGP"
+          },
+          "available": {
+            "type": "string",
+            "example": 647.5,
+            "description": "The customer can spend this"
+          },
+          "held": {
+            "type": "string",
+            "example": 352.5,
+            "description": "Reserved for payments that are not finished"
+          }
+        },
+        "required": [
+          "walletId",
+          "currency",
+          "available",
+          "held"
+        ]
+      },
+      "WalletTransactionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string",
+            "example": "PL-A58D0470DCDC2C54",
+            "description": "The payment or the deposit"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "WalletTopUp",
+              "FundHold",
+              "HoldCapture",
+              "HoldRelease",
+              "CommissionCredit"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "example": 352.5
+          },
+          "availableDelta": {
+            "type": "string",
+            "example": "-352.50"
+          },
+          "heldDelta": {
+            "type": "string",
+            "example": 352.5
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "example": "Completed",
+            "description": "The status of the payment or the deposit"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "type",
+          "amount",
+          "availableDelta",
+          "heldDelta",
+          "createdAt",
+          "status"
+        ]
+      },
+      "DepositDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "example": 100
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Confirmed",
+              "Rejected"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "amount",
+          "status"
+        ]
+      },
+      "AuditLogDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "actorType": {
+            "type": "string",
+            "example": "Administrator"
+          },
+          "systemActor": {
+            "type": "string",
+            "nullable": true,
+            "description": "The job that did it, when it was not a person"
+          },
+          "action": {
+            "type": "string",
+            "example": "FeeRuleUpdated"
+          },
+          "entityType": {
+            "type": "string",
+            "example": "FeeRule"
+          },
+          "entityReference": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "actorId",
+          "actorType",
+          "systemActor",
+          "action",
+          "entityType",
+          "entityReference",
+          "reason",
+          "createdAt"
+        ]
+      },
+      "BillerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "ELECTROCO"
+          },
+          "name": {
+            "type": "string",
+            "example": "ElectroCo"
+          },
+          "adapterCode": {
+            "type": "string",
+            "example": "ELECTROCO"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "adapterCode",
+          "active"
+        ]
+      },
+      "BillerServiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Electricity"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requiredInputFields": {
+            "example": [
+              "meterNumber"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "minAmount": {
+            "type": "string",
+            "nullable": true,
+            "example": 5
+          },
+          "maxAmount": {
+            "type": "string",
+            "nullable": true,
+            "example": 5000
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "categoryId",
+          "requiredInputFields",
+          "minAmount",
+          "maxAmount"
+        ]
+      },
+      "BillerDetailsDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "ELECTROCO"
+          },
+          "name": {
+            "type": "string",
+            "example": "ElectroCo"
+          },
+          "adapterCode": {
+            "type": "string",
+            "example": "ELECTROCO"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillerServiceDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "adapterCode",
+          "active",
+          "services"
+        ]
+      },
+      "NewBillerDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "ELECTROCO"
+          },
+          "name": {
+            "type": "string",
+            "example": "ElectroCo"
+          },
+          "adapterCode": {
+            "type": "string",
+            "example": "ELECTROCO"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "example": "A new contract",
+            "description": "1 to 500 characters, saved in the audit log"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "adapterCode",
+          "reason"
+        ]
+      },
+      "ChangeBillerDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "ELECTROCO"
+          },
+          "name": {
+            "type": "string",
+            "example": "ElectroCo"
+          },
+          "adapterCode": {
+            "type": "string",
+            "example": "ELECTROCO"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "example": "A new contract",
+            "description": "1 to 500 characters, saved in the audit log"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "NewServiceDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Electricity"
+          },
+          "requiredInputFields": {
+            "example": [
+              "meterNumber"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "minAmount": {
+            "type": "string",
+            "nullable": true,
+            "example": 5
+          },
+          "maxAmount": {
+            "type": "string",
+            "nullable": true,
+            "example": 5000
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "example": "A new contract",
+            "description": "1 to 500 characters, saved in the audit log"
+          }
+        },
+        "required": [
+          "categoryId",
+          "name",
+          "requiredInputFields",
+          "reason"
+        ]
+      },
+      "SavedServiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Electricity"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requiredInputFields": {
+            "example": [
+              "meterNumber"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "minAmount": {
+            "type": "string",
+            "nullable": true,
+            "example": 5
+          },
+          "maxAmount": {
+            "type": "string",
+            "nullable": true,
+            "example": 5000
+          },
+          "billerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "categoryId",
+          "requiredInputFields",
+          "minAmount",
+          "maxAmount",
+          "billerId",
+          "active"
+        ]
+      },
+      "ChangeServiceDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Electricity"
+          },
+          "requiredInputFields": {
+            "example": [
+              "meterNumber"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "minAmount": {
+            "type": "string",
+            "nullable": true,
+            "example": 5
+          },
+          "maxAmount": {
+            "type": "string",
+            "nullable": true,
+            "example": 5000
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "example": "A new contract",
+            "description": "1 to 500 characters, saved in the audit log"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
       "ExportNetCoBatchDto": {
         "type": "object",
         "properties": {
@@ -1072,6 +3318,37 @@
         },
         "required": [
           "date"
+        ]
+      },
+      "NetCoBatchDto": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "example": "netco-payments-2026-12-18.csv"
+          },
+          "filePath": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number",
+            "example": 3
+          },
+          "csv": {
+            "type": "string",
+            "description": "paymentReference,accountReference,billAmount"
+          },
+          "alreadyExisted": {
+            "type": "boolean",
+            "description": "The batch of this day was exported before"
+          }
+        },
+        "required": [
+          "fileName",
+          "filePath",
+          "count",
+          "csv",
+          "alreadyExisted"
         ]
       },
       "ProcessNetCoResultDto": {
@@ -1087,6 +3364,76 @@
         },
         "required": [
           "resultCsv"
+        ]
+      },
+      "NetCoMismatchDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "PAYMENT_NOT_FOUND",
+              "BILLER_MISMATCH",
+              "AMOUNT_MISMATCH"
+            ]
+          },
+          "paymentReference": {
+            "type": "string",
+            "example": "PL-A58D0470DCDC2C54"
+          },
+          "sourceReference": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "billerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actualAdapterCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "expectedBillAmount": {
+            "type": "string",
+            "example": 250
+          },
+          "reportedBillAmount": {
+            "type": "string",
+            "example": 205
+          }
+        },
+        "required": [
+          "reason",
+          "paymentReference",
+          "sourceReference",
+          "recordedAt"
+        ]
+      },
+      "NetCoBatchResultDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "example": 3
+          },
+          "applied": {
+            "type": "number",
+            "example": 2
+          },
+          "mismatches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetCoMismatchDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "applied",
+          "mismatches"
         ]
       },
       "CreateInquiryDto": {
@@ -1142,31 +3489,6 @@
           "billAmount",
           "serviceFee",
           "totalAmount"
-        ]
-      },
-      "ApiErrorDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "example": "VALIDATION_FAILED"
-          },
-          "message": {
-            "type": "string",
-            "example": "Some fields are missing or wrong."
-          },
-          "details": {
-            "type": "object"
-          },
-          "requestId": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "code",
-          "message",
-          "requestId"
         ]
       },
       "CreatePaymentDto": {
@@ -1411,6 +3733,339 @@
           "history"
         ]
       },
+      "FeeRuleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "category_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "string",
+            "example": "baseline-v1"
+          },
+          "strategy_type": {
+            "type": "string",
+            "enum": [
+              "Fixed",
+              "Percentage",
+              "Tiered",
+              "Zero"
+            ]
+          },
+          "configured_values": {
+            "type": "object",
+            "example": {
+              "fee": "2.50"
+            }
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Empty while the rule is in use"
+          }
+        },
+        "required": [
+          "id",
+          "category_id",
+          "version",
+          "strategy_type",
+          "configured_values",
+          "effective_from",
+          "effective_to"
+        ]
+      },
+      "ReplaceFeeRuleDto": {
+        "type": "object",
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "Fixed",
+              "Percentage",
+              "Tiered",
+              "Zero"
+            ]
+          },
+          "values": {
+            "type": "object",
+            "example": {
+              "fee": "2.50"
+            },
+            "description": "Fixed: fee. Percentage: rate, minimumFee. Tiered: threshold, atOrBelowFee, aboveFee. Zero: empty."
+          },
+          "reason": {
+            "type": "string",
+            "example": "New prices for 2027",
+            "description": "1 to 500 characters, saved in the audit log"
+          }
+        },
+        "required": [
+          "strategy",
+          "values",
+          "reason"
+        ]
+      },
+      "CreatePromotionDto": {
+        "type": "object",
+        "properties": {
+          "billerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Free fees in January",
+            "description": "1 to 500 characters, saved in the audit log"
+          }
+        },
+        "required": [
+          "billerId",
+          "startAt",
+          "endAt",
+          "reason"
+        ]
+      },
+      "PromotionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "biller_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "biller_id",
+          "start_at",
+          "end_at",
+          "active"
+        ]
+      },
+      "LimitRuleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "string",
+            "example": "baseline-v1"
+          },
+          "verification_level": {
+            "type": "string",
+            "enum": [
+              "Basic",
+              "Verified"
+            ]
+          },
+          "daily_limit": {
+            "type": "string",
+            "example": 5000
+          },
+          "minimum_amount": {
+            "type": "string",
+            "example": 5
+          },
+          "maximum_amount": {
+            "type": "string",
+            "example": 10000
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Empty while the rule is in use"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "verification_level",
+          "daily_limit",
+          "minimum_amount",
+          "maximum_amount",
+          "effective_from",
+          "effective_to"
+        ]
+      },
+      "ReplaceLimitRuleDto": {
+        "type": "object",
+        "properties": {
+          "dailyLimit": {
+            "type": "string",
+            "example": 5000
+          },
+          "minimumAmount": {
+            "type": "string",
+            "example": 5
+          },
+          "maximumAmount": {
+            "type": "string",
+            "example": 10000
+          },
+          "reason": {
+            "type": "string",
+            "example": "New limits from the bank",
+            "description": "1 to 500 characters, saved in the audit log"
+          }
+        },
+        "required": [
+          "dailyLimit",
+          "minimumAmount",
+          "maximumAmount",
+          "reason"
+        ]
+      },
+      "NotificationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paymentReference": {
+            "type": "string",
+            "example": "PL-A58D0470DCDC2C54"
+          },
+          "recipientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventType": {
+            "type": "string",
+            "enum": [
+              "PaymentCompleted",
+              "PaymentFailed"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "SMS",
+              "Email",
+              "Push"
+            ]
+          },
+          "destinationRef": {
+            "type": "string",
+            "nullable": true,
+            "example": "+201000000000"
+          },
+          "templateKey": {
+            "type": "string",
+            "example": "payment_completed_sms"
+          },
+          "renderedSubject": {
+            "type": "string",
+            "nullable": true,
+            "example": "Payment completed"
+          },
+          "messageContent": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Pending",
+              "Delivered",
+              "Undelivered"
+            ]
+          },
+          "retryCount": {
+            "type": "number",
+            "example": 0
+          },
+          "firstAttemptAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "nextRetryAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastErrorCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastErrorMessage": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deliveredAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "paymentId",
+          "paymentReference",
+          "recipientId",
+          "eventType",
+          "channel",
+          "destinationRef",
+          "templateKey",
+          "renderedSubject",
+          "messageContent",
+          "status",
+          "retryCount",
+          "firstAttemptAt",
+          "nextRetryAt",
+          "lastErrorCode",
+          "lastErrorMessage",
+          "createdAt",
+          "deliveredAt"
+        ]
+      },
       "RunReconciliationDto": {
         "type": "object",
         "properties": {
@@ -1435,6 +4090,174 @@
         "required": [
           "billerId",
           "settlementDate"
+        ]
+      },
+      "ReconciliationResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Missing in a run that is not final"
+          },
+          "reportId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Missing in a run that is not final"
+          },
+          "paymentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "settlementRecordId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "resultType": {
+            "type": "string",
+            "enum": [
+              "Matched",
+              "AmountMismatch",
+              "StatusMismatch",
+              "AmountAndStatusMismatch",
+              "MissingSettlementRecord",
+              "MissingLocalPayment"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "reviewedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "paymentId",
+          "settlementRecordId",
+          "resultType",
+          "description"
+        ]
+      },
+      "ReconciliationRunDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Empty for a run that is not final, because it is not saved"
+          },
+          "billerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reportDate": {
+            "type": "string",
+            "example": "2026-12-18"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReconciliationResultDto"
+            }
+          },
+          "isFinalSettlement": {
+            "type": "boolean",
+            "description": "Only shown, as false, for a run that is not final"
+          }
+        },
+        "required": [
+          "id",
+          "billerId",
+          "reportDate",
+          "generatedAt",
+          "results"
+        ]
+      },
+      "ReconciliationSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "billerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reportDate": {
+            "type": "string",
+            "example": "2026-12-18"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "totalResults": {
+            "type": "number",
+            "example": 12
+          },
+          "matchedCount": {
+            "type": "number",
+            "example": 11
+          },
+          "discrepancyCount": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "id",
+          "billerId",
+          "reportDate",
+          "generatedAt",
+          "totalResults",
+          "matchedCount",
+          "discrepancyCount"
+        ]
+      },
+      "ReconciliationReportDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Empty for a run that is not final, because it is not saved"
+          },
+          "billerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reportDate": {
+            "type": "string",
+            "example": "2026-12-18"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReconciliationResultDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "billerId",
+          "reportDate",
+          "generatedAt",
+          "results"
         ]
       }
     }

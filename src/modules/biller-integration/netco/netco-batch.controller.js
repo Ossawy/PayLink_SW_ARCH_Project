@@ -1,10 +1,12 @@
 import { Bind, Controller, Dependencies, Post, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiProperty, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiCreatedResponse, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { IsOptional, IsString, Matches, MinLength } from 'class-validator';
 import { AuthenticationGuard, Roles, RolesGuard } from '../../../shared/auth/guards.js';
 import { Role } from '../../../shared/auth/tokens.js';
 import { validBody } from '../../../shared/errors/valid-body.js';
 import { NetCoBatchService } from './netco-batch.service.js';
+import { ApiErrors } from '../../../shared/errors/api-error.dto.js';
+import { NetCoBatchDto, NetCoBatchResultDto } from './responses.js';
 
 export class ExportNetCoBatchDto {
   @ApiProperty({ type: String, example: '2026-12-18' })
@@ -36,6 +38,8 @@ export class NetCoBatchController {
   }
 
   @Post('export')
+  @ApiCreatedResponse({ type: NetCoBatchDto })
+  @ApiErrors(400, 401, 403)
   @Roles(Role.Administrator)
   @ApiBody({ type: ExportNetCoBatchDto })
   @Bind(validBody(ExportNetCoBatchDto))
@@ -44,6 +48,8 @@ export class NetCoBatchController {
   }
 
   @Post('results')
+  @ApiCreatedResponse({ type: NetCoBatchResultDto })
+  @ApiErrors(400, 401, 403)
   @Roles(Role.Administrator)
   @ApiBody({ type: ProcessNetCoResultDto })
   @Bind(validBody(ProcessNetCoResultDto))

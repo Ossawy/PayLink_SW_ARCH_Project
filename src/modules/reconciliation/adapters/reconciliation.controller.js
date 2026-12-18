@@ -1,13 +1,17 @@
 import {
   BadRequestException, Bind, Controller, Dependencies, Get, Param, Post, Query, UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiProperty, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth, ApiBody, ApiCreatedResponse, ApiOkResponse, ApiParam, ApiProperty, ApiQuery, ApiTags,
+} from '@nestjs/swagger';
 import { IsBoolean, IsOptional, IsString, IsUUID, Matches } from 'class-validator';
 import { AuthenticationGuard, CurrentUser, Roles, RolesGuard } from '../../../shared/auth/guards.js';
 import { isUuid, Role } from '../../../shared/auth/tokens.js';
 import { validBody } from '../../../shared/errors/valid-body.js';
 import { ReconciliationService } from '../application/reconciliation.service.js';
 import { isValidDateString } from '../domain/cairo-schedule.js';
+import { ApiErrors } from '../../../shared/errors/api-error.dto.js';
+import { ReconciliationReportDto, ReconciliationRunDto, ReconciliationSummaryDto } from './responses.js';
 
 export class RunReconciliationDto {
   @ApiProperty({ type: String })
@@ -62,6 +66,8 @@ export class ReconciliationController {
   }
 
   @Post('runs')
+  @ApiCreatedResponse({ type: ReconciliationRunDto })
+  @ApiErrors(400, 401, 403, 404)
   @Roles(Role.Administrator)
   @ApiBody({ type: RunReconciliationDto })
   @Bind(validBody(RunReconciliationDto), CurrentUser())
@@ -77,6 +83,11 @@ export class ReconciliationController {
   }
 
   @Get('reports')
+  @ApiQuery({ name: 'billerId', type: String, required: false, format: 'uuid' })
+  @ApiQuery({ name: 'reportDate', type: String, required: false, example: '2026-12-18' })
+  @ApiQuery({ name: 'limit', type: String, required: false, example: '50', description: '1 to 100' })
+  @ApiOkResponse({ type: [ReconciliationSummaryDto] })
+  @ApiErrors(400, 401, 403)
   @Roles(Role.Administrator, Role.Support)
   @Bind(Query())
   listReports(query) {
@@ -84,6 +95,9 @@ export class ReconciliationController {
   }
 
   @Get('reports/:id')
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiOkResponse({ type: ReconciliationReportDto })
+  @ApiErrors(400, 401, 403, 404)
   @Roles(Role.Administrator, Role.Support)
   @Bind(Param('id'))
   getReport(id) {

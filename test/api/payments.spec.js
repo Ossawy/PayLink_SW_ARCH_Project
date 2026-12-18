@@ -109,17 +109,17 @@ const bearer = { type: 'bearer' };
     expect((await support('PL-MISSING')).body).toMatchObject(expected);
   });
 
-  test('/docs shows the answer and the errors of every payment endpoint', async () => {
+  test('/docs shows the answer and the errors of every endpoint', async () => {
     const { paths } = (await paylink.api.get('/docs-json')).body;
+    const withoutRoles = ['/accounts/me', '/wallet', '/wallet/transactions']; // every user can use these
 
-    const endpoints = [
-      ['post', '/inquiries'], ['post', '/payments'], ['post', '/agent/payments'],
-      ['get', '/payments'], ['get', '/payments/{reference}'], ['get', '/support/payments/{reference}'],
-    ];
-    for (const [method, path] of endpoints) {
-      const { responses } = paths[path][method];
-      expect(responses[method === 'post' ? 201 : 200].content['application/json'].schema).toBeDefined();
-      expect(Object.keys(responses)).toEqual(expect.arrayContaining(['401', '403']));
+    for (const [path, methods] of Object.entries(paths)) {
+      for (const [method, { responses, security }] of Object.entries(methods)) {
+        const answer = responses[200] ?? responses[201];
+        expect([method, path, answer?.content?.['application/json']?.schema]).toEqual([method, path, expect.any(Object)]);
+        const errors = !security ? [] : withoutRoles.includes(path) ? ['401'] : ['401', '403'];
+        expect([method, path, Object.keys(responses)]).toEqual([method, path, expect.arrayContaining(errors)]);
+      }
     }
   });
 });

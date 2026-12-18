@@ -1,8 +1,10 @@
 import { BadRequestException, Bind, Body, Controller, Dependencies, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiCreatedResponse, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
 import { AuthenticationGuard, CurrentUser, Roles, RolesGuard } from '../../shared/auth/guards.js';
 import { isUuid, Role } from '../../shared/auth/tokens.js';
 import { FeeAdminService } from './fee-admin.service.js';
+import { ApiErrors } from '../../shared/errors/api-error.dto.js';
+import { CreatePromotionDto, FeeRuleDto, PromotionDto, ReplaceFeeRuleDto } from './responses.js';
 
 const FIELDS = new Map([
   ['Fixed', ['fee']], ['Percentage', ['rate', 'minimumFee']],
@@ -40,11 +42,17 @@ export class FeeAdminController {
   }
 
   @Get('fee-rules')
+  @ApiOkResponse({ type: [FeeRuleDto], description: 'The rule in use for each category' })
+  @ApiErrors(401, 403)
   list() {
     return this.fees.list();
   }
 
   @Put('fee-rules/:categoryId')
+  @ApiParam({ name: 'categoryId', type: String, format: 'uuid' })
+  @ApiBody({ type: ReplaceFeeRuleDto })
+  @ApiOkResponse({ type: FeeRuleDto })
+  @ApiErrors(400, 401, 403, 404)
   @Bind(Param('categoryId'), Body(), CurrentUser())
   replace(categoryId, body, actor) {
     if (!isUuid(categoryId)) throw new BadRequestException('Invalid categoryId.');
@@ -52,6 +60,9 @@ export class FeeAdminController {
   }
 
   @Post('promotions')
+  @ApiBody({ type: CreatePromotionDto })
+  @ApiCreatedResponse({ type: PromotionDto })
+  @ApiErrors(400, 401, 403, 404, 409)
   @Bind(Body(), CurrentUser())
   promote(body, actor) {
     const { billerId, startAt, endAt } = body ?? {};

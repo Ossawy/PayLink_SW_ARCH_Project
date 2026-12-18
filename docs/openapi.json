@@ -15,6 +15,20 @@
         ]
       }
     },
+    "/health/ready": {
+      "get": {
+        "operationId": "HealthController_getReadiness",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Health"
+        ]
+      }
+    },
     "/auth/register": {
       "post": {
         "operationId": "AccountsController_register",
@@ -336,6 +350,64 @@
         ],
         "tags": [
           "Biller administration"
+        ]
+      }
+    },
+    "/admin/netco/batches/export": {
+      "post": {
+        "operationId": "NetCoBatchController_exportBatch",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportNetCoBatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "NetCo Batches"
+        ]
+      }
+    },
+    "/admin/netco/batches/results": {
+      "post": {
+        "operationId": "NetCoBatchController_processResults",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcessNetCoResultDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "NetCo Batches"
         ]
       }
     },
@@ -990,6 +1062,33 @@
       }
     },
     "schemas": {
+      "ExportNetCoBatchDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2026-12-18"
+          }
+        },
+        "required": [
+          "date"
+        ]
+      },
+      "ProcessNetCoResultDto": {
+        "type": "object",
+        "properties": {
+          "resultCsv": {
+            "type": "string"
+          },
+          "sourceReference": {
+            "type": "string",
+            "example": "netco-result-2026-12-19.csv"
+          }
+        },
+        "required": [
+          "resultCsv"
+        ]
+      },
       "CreateInquiryDto": {
         "type": "object",
         "properties": {

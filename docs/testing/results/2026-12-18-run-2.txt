@@ -1,0 +1,32 @@
+{"status":"ok"}
+PayLink development data is ready.
+16
+v24.13.0
+Prepared 1200 customers and 6000 inquiries.
+{
+  "requested": 6000,
+  "durationSeconds": 60.01365839999998,
+  "outcomes": {
+    "Completed": 6000
+  },
+  "completedPerSecond": 99.97724118081763,
+  "p95Milliseconds": 34.11679999998887,
+  "slowestMilliseconds": 191.9890000000014
+}
+{
+  "correctness": {
+    "passed": true,
+    "checkedInquiries": 6000,
+    "checkedWallets": 1200,
+    "checkedMovements": 13200,
+    "committedPayments": 6000,
+    "missingInquiries": 0,
+    "missingWallets": 0,
+    "duplicateCharges": 0,
+    "incorrectCaptures": 0,
+    "negativeBalances": 0,
+    "unreconciledWallets": 0,
+    "incorrectAuditRecords": 0
+  }
+}
+exit 0

@@ -33,9 +33,9 @@ jobs:
           db=$(docker run --detach --rm --publish 127.0.0.1::5432 \
             --env POSTGRES_USER=paylink --env POSTGRES_DB=paylink_test \
             --env POSTGRES_PASSWORD public.ecr.aws/docker/library/postgres:17-bookworm)
-          rabbit=$(docker run --detach --rm --publish 127.0.0.1::5672 \
-            public.ecr.aws/docker/library/rabbitmq:3-alpine)
-          trap 'docker stop "$db" "$rabbit" >/dev/null' EXIT
+          rabbit=$(docker run --detach --rm --ulimit nofile=65536:65536 --publish 127.0.0.1::5672 \
+            public.ecr.aws/docker/library/rabbitmq:4-alpine)
+          trap 'docker stop "$db" "$rabbit" >/dev/null 2>&1 || true' EXIT
           port=$(docker port "$db" 5432/tcp | cut -d: -f2)
           rabbit_port=$(docker port "$rabbit" 5672/tcp | cut -d: -f2)
           for attempt in {1..30}; do
@@ -43,10 +43,10 @@ jobs:
             if [ "$attempt" -eq 30 ]; then echo "PostgreSQL did not start"; exit 1; fi
             sleep 1
           done
-          for attempt in {1..30}; do
+          for attempt in {1..45}; do
             if docker exec "$rabbit" rabbitmq-diagnostics -q ping >/dev/null 2>&1; then break; fi
-            if [ "$attempt" -eq 30 ]; then echo "RabbitMQ did not start"; exit 1; fi
-            sleep 1
+            if [ "$attempt" -eq 45 ]; then docker logs "$rabbit" || true; echo "RabbitMQ did not start"; exit 1; fi
+            sleep 2
           done
           export PAYLINK_H1_TEST_DATABASE_URL="postgresql://paylink@127.0.0.1:$port/paylink_test"
           docker exec "$db" createdb -U paylink paylink_h2_test

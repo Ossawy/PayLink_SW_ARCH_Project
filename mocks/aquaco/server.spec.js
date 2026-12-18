@@ -57,6 +57,54 @@ describe('AquaCo mock server', () => {
     await control({ mode: 'normal' });
   });
 
+  const pay = (reference, accountNumber, amount = '420.00') => post('/soap/payment', `
+    <AquaPaymentRequest>
+      <paymentReference>${reference}</paymentReference>
+      <accountNumber>${accountNumber}</accountNumber>
+      <amount>${amount}</amount>
+    </AquaPaymentRequest>`);
+
+  test('replays the original receipt when a successful payment is repeated', async () => {
+    const first = await pay('REF-REPLAY-SUCCESS', '33333333');
+    const firstText = await first.text();
+    expect(firstText).toContain('<status>PAID</status>');
+
+    const replay = await pay('REF-REPLAY-SUCCESS', '33333333');
+    expect(replay.status).toBe(200);
+    expect(await replay.text()).toBe(firstText);
+
+    const inquiry = await post('/soap/inquiry', `
+      <AquaInquiryRequest><accountNumber>33333333</accountNumber></AquaInquiryRequest>`);
+    expect(inquiry.status).toBe(200);
+  });
+
+  test('refuses another reference only when the account already paid successfully', async () => {
+    const first = await pay('REF-PAID-ONE', '55555555');
+    expect(await first.text()).toContain('<status>PAID</status>');
+    const second = await pay('REF-PAID-TWO', '55555555');
+    expect(await second.text()).toContain('AQ-ALREADY-PAID');
+  });
+
+  test('keeps a refusal for replay and lets a fresh reference succeed after refusal mode', async () => {
+    await control({ mode: 'refuse' });
+    try {
+      const refused = await pay('REF-REFUSED-REPLAY', '44444444');
+      const refusedText = await refused.text();
+      expect(refusedText).toContain('<status>REFUSED</status>');
+      expect(refusedText).toContain('AQ-ACCOUNT-BLOCKED');
+
+      await control({ mode: 'normal' });
+      const fresh = await pay('REF-FRESH-AFTER-REFUSAL', '44444444');
+      const freshText = await fresh.text();
+      expect(freshText).toContain('<status>PAID</status>');
+
+      const replay = await pay('REF-REFUSED-REPLAY', '44444444');
+      expect(await replay.text()).toBe(refusedText);
+    } finally {
+      await control({ mode: 'normal' });
+    }
+  });
+
   test('answers broken content in broken mode', async () => {
     await control({ mode: 'broken' });
     const response = await post('/soap/inquiry', `

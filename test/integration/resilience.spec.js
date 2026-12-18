@@ -1,10 +1,11 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
+import { Money } from '../../src/shared/money/money.js';
 import { serverUrl, startPayLink } from '../paylink-app.js';
 
 // NFR-3: a problem at one biller does not stop the others.
 const BILLERS = ['electroco', 'aquaco', 'topupnet'];
-const TOTALS = { electroco: 352.5, aquaco: 422.5, topupnet: 51 };
+const TOTALS = { electroco: '352.50', aquaco: '422.50', topupnet: '51.00' };
 
 (serverUrl ? describe : describe.skip)('one biller has a problem', () => {
   let paylink;
@@ -52,8 +53,8 @@ const TOTALS = { electroco: 352.5, aquaco: 422.5, topupnet: 51 };
     for (const name of BILLERS.filter((other) => other !== problem)) await expectCompleted(references[name]);
     expect(await lastStatus(references[problem])).toBe('Unknown');
 
-    const total = BILLERS.reduce((sum, name) => sum + TOTALS[name], 0);
-    expect(await paylink.balance()).toEqual([(1000 - total).toFixed(2), TOTALS[problem].toFixed(2)]);
+    const available = BILLERS.reduce((money, name) => money.subtract(new Money(TOTALS[name])), new Money('1000.00'));
+    expect(await paylink.balance()).toEqual([available.toString(), TOTALS[problem]]);
   }
 
   test.each(BILLERS)('%s is down: the other two payments complete, and only its money stays held', async (problem) => {

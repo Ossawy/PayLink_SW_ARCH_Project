@@ -43,6 +43,7 @@ function responseXml(root, fields) {
 
 export function createAquaCoMock({ delayMs = 2500 } = {}) {
   const payments = new Map();
+  let successfulPayments = 0;
   let mode = 'normal';
   let answerDelayMs = delayMs;
 
@@ -58,8 +59,10 @@ export function createAquaCoMock({ delayMs = 2500 } = {}) {
   }
 
   function pay({ paymentReference, accountNumber, amount }) {
-    if (payments.has(paymentReference)) return payments.get(paymentReference);
-    const existing = [...payments.values()].find((payment) => payment.accountNumber === accountNumber);
+    const stored = payments.get(paymentReference);
+    if (stored) return stored.xml;
+    const existing = [...payments.values()]
+      .find((payment) => payment.succeeded && payment.accountNumber === accountNumber);
     if (existing) {
       return responseXml('AquaPaymentResponse', {
         status: 'REFUSED', paymentReference,
@@ -78,17 +81,17 @@ export function createAquaCoMock({ delayMs = 2500 } = {}) {
         errorCode: 'AQ-AMOUNT-ABOVE-BILL', errorText: ERROR_CODES['AQ-AMOUNT-ABOVE-BILL'],
       });
     }
-    const xml = mode === 'refuse'
+    const succeeded = mode !== 'refuse';
+    const xml = succeeded
       ? responseXml('AquaPaymentResponse', {
-        status: 'REFUSED', paymentReference,
-        errorCode: 'AQ-ACCOUNT-BLOCKED', errorText: ERROR_CODES['AQ-ACCOUNT-BLOCKED'],
+        status: 'PAID', paymentReference, receiptNumber: `AQ-${successfulPayments + 1}`, billAmount: BILL_AMOUNT,
       })
       : responseXml('AquaPaymentResponse', {
-        status: 'PAID', paymentReference, receiptNumber: `AQ-${payments.size + 1}`, billAmount: BILL_AMOUNT,
+        status: 'REFUSED', paymentReference,
+        errorCode: 'AQ-ACCOUNT-BLOCKED', errorText: ERROR_CODES['AQ-ACCOUNT-BLOCKED'],
       });
-    payments.set(paymentReference, {
-      accountNumber, xml,
-    });
+    if (succeeded) successfulPayments += 1;
+    payments.set(paymentReference, { accountNumber, xml, succeeded });
     return xml;
   }
 

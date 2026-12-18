@@ -24,6 +24,8 @@ services:
       PAYMENT_RESULT_DEADLINE_SECONDS: ${PAYMENT_RESULT_DEADLINE_SECONDS:-120}
       PAYMENT_JOBS_SECONDS: ${PAYMENT_JOBS_SECONDS:-5}
       NOTIFICATION_RETRY_DELAYS_SECONDS: ${NOTIFICATION_RETRY_DELAYS_SECONDS:-60,300,900}
+    volumes:
+      - ./mocks/settlements:/app/mocks/settlements:ro
     depends_on:
       db:
         condition: service_healthy
@@ -63,6 +65,41 @@ services:
       - "127.0.0.1:${ELECTROCO_PORT:-4001}:4001"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4001/control').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # The fake water company. Like ElectroCo, the API must work when it is down.
+  aquaco:
+    image: public.ecr.aws/docker/library/node:24-bookworm-slim
+    user: node
+    working_dir: /app
+    command: ["node", "mocks/aquaco/server.js"]
+    volumes:
+      - ./mocks:/app/mocks:ro
+    ports:
+      - "127.0.0.1:${AQUACO_PORT:-4002}:4002"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4002/control', { method: 'POST', body: '{}' }).then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # The fake mobile top-up operator. Its signed callbacks reach the API over the Compose network.
+  topupnet:
+    image: public.ecr.aws/docker/library/node:24-bookworm-slim
+    user: node
+    working_dir: /app
+    command: ["node", "mocks/topupnet/server.js"]
+    environment:
+      TOPUPNET_CALLBACK_URL: http://api:3000/callbacks/topupnet
+      TOPUPNET_CALLBACK_SECRET: ${TOPUPNET_CALLBACK_SECRET:-local-topupnet-callback-secret}
+    volumes:
+      - ./mocks:/app/mocks:ro
+    ports:
+      - "127.0.0.1:${TOPUPNET_PORT:-4003}:4003"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4003/control', { method: 'POST', body: '{}' }).then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 5s
       timeout: 3s
       retries: 10

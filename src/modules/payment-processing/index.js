@@ -21,7 +21,8 @@ import { PaymentQueryService } from './application/payment-query.service.js';
 /** Inquiries and payments. Provides PAYMENT_OUTCOME_PORT and PAYMENT_QUERY_PORT. Owner: Beshoy. */
 @Module({
   imports: [
-    AuthModule, AccountsWalletModule, BillerCatalogModule, BillerIntegrationModule, EventsModule, FeesCommissionsModule, FraudChecksModule,
+    AuthModule, AccountsWalletModule, BillerCatalogModule, BillerIntegrationModule, FeesCommissionsModule,
+    FraudChecksModule, EventsModule,
   ],
   controllers: [InquiryController, PaymentController],
   providers: [

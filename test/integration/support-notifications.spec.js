@@ -19,7 +19,7 @@ import { serverUrl, startPayLink } from '../paylink-app.js';
     );
 
     const list = await fetch(`${paylink.url}/support/notifications?status=Delivered&channel=SMS`, {
-      headers: { authorization: `Bearer ${await paylink.tokenOf('Support')}` },
+      headers: { authorization: `Bearer ${paylink.supportToken}` },
     });
     expect(list.status).toBe(200);
     const rows = await list.json();
@@ -34,12 +34,12 @@ import { serverUrl, startPayLink } from '../paylink-app.js';
     expect(rows[0].messageContent).toContain(response.body.reference);
 
     const denied = await fetch(`${paylink.url}/support/notifications`, {
-      headers: { authorization: `Bearer ${await paylink.tokenOf('Customer')}` },
+      headers: { authorization: `Bearer ${paylink.customerToken}` },
     });
     expect(denied.status).toBe(403);
 
     const invalid = await fetch(`${paylink.url}/support/notifications?status=Unknown`, {
-      headers: { authorization: `Bearer ${await paylink.tokenOf('Support')}` },
+      headers: { authorization: `Bearer ${paylink.supportToken}` },
     });
     expect(invalid.status).toBe(400);
   });

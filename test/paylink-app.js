@@ -15,10 +15,10 @@ import { PaymentJobs } from '../src/modules/payment-processing/application/payme
 import { BillerGatewayFactory } from '../src/modules/biller-integration/index.js';
 import { ElectroCoAdapter } from '../src/modules/biller-integration/electroco/index.js';
 import { AuthTokens } from '../src/shared/auth/tokens.js';
-import { EventBus } from '../src/shared/events/event-bus.js';
 import { FEES_PORT, PAYMENT_OUTCOME_PORT } from '../src/shared/contracts/ports.js';
 import { DatabaseModule } from '../src/shared/database/database.module.js';
 import { runMigrations } from '../src/shared/database/migrate.js';
+import { EventBus } from '../src/shared/events/event-bus.js';
 
 /** The PostgreSQL server from CI. Each test file creates its own database there. */
 export const serverUrl = process.env.PAYLINK_H1_TEST_DATABASE_URL;
@@ -44,13 +44,8 @@ const BILLERS = {
  * A new customer is logged in, with this funding in the wallet.
  */
 export async function startPayLink({
-  timeoutMs = 300,
-  funding = '1000.00',
-  extraAdapters = [],
-  biller = 'electroco',
-  callbackDelayMs = 20,
-  notificationFailures = '',
-  notificationRetryDelaysSeconds = '60,300,900',
+  timeoutMs = 300, funding = '1000.00', biller = 'electroco', extraAdapters = [], callbackDelayMs = 20,
+  notificationFailures = '', notificationRetryDelaysSeconds = '60,300,900',
 } = {}) {
   const database = `paylink_${randomUUID().replaceAll('-', '')}`;
   await onServer(`CREATE DATABASE ${database}`);
@@ -82,6 +77,12 @@ export async function startPayLink({
   process.env.SIMULATED_NOTIFICATION_FAILURES = notificationFailures;
   process.env.NOTIFICATION_RETRY_DELAYS_SECONDS = notificationRetryDelaysSeconds;
 
+  const { rows: [support] } = await pool.query(
+    "SELECT id FROM users WHERE identifier = 'demo-support@example.test'",
+  );
+  const { rows: [admin] } = await pool.query(
+    "SELECT id FROM users WHERE identifier = 'demo-admin@example.test'",
+  );
   const builder = Test.createTestingModule({ imports: [AppModule, DatabaseModule.register(pool)] });
   if (extraAdapters.length) {
     builder.overrideProvider(BillerGatewayFactory).useValue(new BillerGatewayFactory([
@@ -92,6 +93,30 @@ export async function startPayLink({
   const app = setupApp(testingModule.createNestApplication({ rawBody: true }));
   await app.listen(0, '127.0.0.1');
   const baseUrl = `http://127.0.0.1:${app.getHttpServer().address().port}`;
+  const controlBiller = (settings, name = biller) =>
+    fetch(`${billerUrls[name]}/control`, { method: 'POST', body: JSON.stringify(settings) });
+  await controlBiller({ callbackUrl: `${baseUrl}/callbacks/topupnet`, callbackSecret }, 'topupnet');
+  const customer = request.agent(app.getHttpServer()); // remembers the login
+  const post = (path, body) => customer.post(path).send(body);
+  let customerToken = null;
+
+  /** Registers a customer, logs in and tops up the wallet. The next requests are theirs. */
+  async function newCustomer(money) {
+    const identifier = `${randomUUID()}@example.test`;
+    const credentials = { identifier, password: randomUUID() };
+    await post('/auth/register', {
+      ...credentials, email: identifier, phoneNumber: '+201000000000',
+    }).expect(201);
+    const { body } = await post('/auth/login', credentials).expect(200);
+    customerToken = body.accessToken;
+    customer.auth(body.accessToken, { type: 'bearer' });
+    await post('/wallet/top-ups', { amount: money }).expect(201);
+  }
+  await newCustomer(funding);
+
+  const tokens = app.get(AuthTokens, { strict: false });
+  const supportToken = await tokens.issue({ id: support.id, role: 'Support' });
+  const adminToken = await tokens.issue({ id: admin.id, role: 'Administrator' });
   const settleEvents = () => app.get(EventBus, { strict: false }).whenIdle();
   let clockOffsetMs = 0;
   const runLater = async (minutes) => {
@@ -103,21 +128,6 @@ export async function startPayLink({
     await settleEvents();
     return now;
   };
-  const controlBiller = (settings, name = biller) =>
-    fetch(`${billerUrls[name]}/control`, { method: 'POST', body: JSON.stringify(settings) });
-  await controlBiller({ callbackUrl: `${baseUrl}/callbacks/topupnet`, callbackSecret }, 'topupnet');
-  const customer = request.agent(app.getHttpServer()); // remembers the login
-  const post = (path, body) => customer.post(path).send(body);
-
-  /** Registers a customer, logs in and tops up the wallet. The next requests are theirs. */
-  async function newCustomer(money) {
-    const login = { identifier: `${randomUUID()}@example.test`, password: randomUUID() };
-    await post('/auth/register', { ...login, phoneNumber: '+201000000000' }).expect(201);
-    const { body } = await post('/auth/login', login).expect(200);
-    customer.auth(body.accessToken, { type: 'bearer' });
-    await post('/wallet/top-ups', { amount: money }).expect(201);
-  }
-  await newCustomer(funding);
 
   return {
     /** Requests without a login. */
@@ -125,10 +135,9 @@ export async function startPayLink({
     pool,
     serviceId: serviceIds[biller],
     serviceIds,
-    url: baseUrl,
-    callbackSecret,
     fees: app.get(FEES_PORT, { strict: false }),
     newCustomer,
+    get customerToken() { return customerToken; },
     get: (path) => customer.get(path),
     /** A login token of the demo user with this role. */
     async tokenOf(role) {
@@ -140,11 +149,15 @@ export async function startPayLink({
       const { body } = await customer.get('/wallet');
       return [body.available, body.held];
     },
+    url: baseUrl,
+    callbackSecret,
+    supportToken,
+    adminToken,
     settleEvents,
-    /** Changes what the biller does: normal, slow, refuse, broken or down. */
-    setBiller: (mode, delayMs) => controlBiller({ mode, delayMs }),
     /** More settings, such as callbackDelayMs for TopUpNet. Give a name to change another biller. */
     controlBiller,
+    /** Changes what the biller does: normal, slow, refuse, broken or down. */
+    setBiller: (mode, delayMs) => controlBiller({ mode, delayMs }),
     /** What ElectroCo knows about this payment. */
     askBiller: async (reference) => (await fetch(`${billerUrls.electroco}/v1/payments/${reference}`)).json(),
     inquire: async (inputs = { [BILLERS[biller].field]: '12345678' }, amount = undefined, serviceId = serviceIds[biller]) =>
@@ -157,8 +170,8 @@ export async function startPayLink({
       const { rows } = await pool.query(`
         SELECT notifications.channel, notifications.status, notifications.retry_count AS "retryCount",
           notifications.template_key AS "templateKey", notifications.message_content AS "messageContent",
-          notifications.next_retry_at AS "nextRetryAt", notifications.last_error_code AS "lastErrorCode",
-          notifications.delivered_at AS "deliveredAt"
+          notifications.first_attempt_at AS "firstAttemptAt", notifications.next_retry_at AS "nextRetryAt",
+          notifications.last_error_code AS "lastErrorCode", notifications.delivered_at AS "deliveredAt"
         FROM notifications JOIN payments ON payments.id = notifications.payment_id
         WHERE payments.reference = $1 ORDER BY notifications.channel`, [reference]);
       return rows;

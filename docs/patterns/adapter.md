@@ -51,7 +51,7 @@ The AI first suggested checking the signature over `JSON.stringify(request.body)
 
 - The adapter translates `ACCEPTED` to `Accepted`, never `Confirmed`. Payment Processing leaves the payment `SentToBiller` until a final outcome arrives.
 - `POST /callbacks/topupnet` records receipts even for bad signatures, invalid payloads, unknown payments and duplicates, so support can inspect every attempt.
-- Migration `006_callback-deduplication.sql` adds a partial unique index so only one receipt per payment is canonical. Repeated callbacks, including two sent at the same moment, are recorded as `Duplicate` and never reach `applyOutcome` twice.
+- Migration `007_callback-deduplication.sql` adds a partial unique index so only one receipt per payment is canonical. Repeated callbacks, including two sent at the same moment, are recorded as `Duplicate` and never reach `applyOutcome` twice.
 - The existing `PaymentJobs` deadline already moves silent `SentToBiller` payments to `Unknown` after `PAYMENT_RESULT_DEADLINE_SECONDS`, then the re-query command asks TopUpNet for status without sending the top-up again.
 - All protocol fields, error code translations and signature verification stay inside `topupnet/` and `callbacks/`.
 
@@ -60,5 +60,5 @@ The AI first suggested checking the signature over `JSON.stringify(request.body)
 - `mocks/topupnet/server.js` answers REST/JSON payments and status queries, signs callbacks with HMAC-SHA256, and has normal, fail, silent, repeat, refuse, broken and down modes with configurable delays.
 - `src/modules/biller-integration/topupnet/topupnet.adapter.js` implements `inquire` for a chosen amount, `submitPayment`, `queryStatus` and timeout handling.
 - `src/modules/biller-integration/callbacks/` receives `POST /callbacks/topupnet`, verifies signatures over the raw body, stores every receipt in `biller_callbacks`, and forwards only the first valid result to `PAYMENT_OUTCOME_PORT`.
-- `migrations/006_callback-deduplication.sql` enforces one canonical callback per payment in PostgreSQL.
+- `migrations/007_callback-deduplication.sql` enforces one canonical callback per payment in PostgreSQL.
 - Tests: `mocks/topupnet/server.spec.js`, `topupnet.adapter.spec.js`, `callback.service.spec.js`, `test/integration/topupnet-payment.spec.js` and `test/hard-cases/hc-06-duplicate-callback.spec.js` cover accepted, refusal, timeout, status, signed/unsigned/unmatched/duplicate callbacks, the silence deadline and hard case 6.

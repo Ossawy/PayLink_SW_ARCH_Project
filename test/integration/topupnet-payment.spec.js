@@ -1,4 +1,4 @@
-import { setTimeout as wait } from 'node:timers/promises';
+﻿import { setTimeout as wait } from 'node:timers/promises';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
 import { signTopUpNetCallback } from '../../mocks/topupnet/server.js';
 import { serverUrl, startPayLink } from '../paylink-app.js';
@@ -43,6 +43,14 @@ function sendCallback(paylink, rawBody, signature = signTopUpNetCallback(paylink
     const { rows: [row] } = await paylink.pool.query('SELECT status FROM payments WHERE reference = $1', [reference]);
     return row?.status;
   };
+  const ledgerEntries = async (reference) => {
+    const { rows } = await paylink.pool.query(`
+      SELECT ledger_entries.movement_type, ledger_entries.amount::text,
+        ledger_entries.available_delta::text, ledger_entries.held_delta::text
+      FROM ledger_entries JOIN payments ON payments.id = ledger_entries.payment_id
+      WHERE payments.reference = $1 ORDER BY ledger_entries.created_at, ledger_entries.id`, [reference]);
+    return rows;
+  };
 
   beforeAll(async () => {
     paylink = await startPayLink({ biller: 'topupnet', callbackDelayMs: CALLBACK_DELAY_MS });
@@ -69,12 +77,16 @@ function sendCallback(paylink, rawBody, signature = signTopUpNetCallback(paylink
     expect(await paylink.statuses(body.reference))
       .toEqual(['Initiated', 'FundsHeld', 'SentToBiller', 'Completed']);
     expect(await paylink.balance()).toEqual(['949.00', '0.00']);
-    const { rows } = await paylink.pool.query(`
-      SELECT authentication_result, is_canonical, processing_result
-      FROM biller_callbacks WHERE external_reference = $1`, [body.reference]);
-    expect(rows).toEqual([{
+    const receipt = async () => {
+      const { rows: [row] } = await paylink.pool.query(`
+        SELECT authentication_result, is_canonical, processing_result
+        FROM biller_callbacks WHERE external_reference = $1`, [body.reference]);
+      return row;
+    };
+    await waitFor(async () => (await receipt())?.processing_result === 'Processed');
+    expect(await receipt()).toEqual({
       authentication_result: 'VALID', is_canonical: true, processing_result: 'Processed',
-    }]);
+    });
   });
 
   test('failure: a failed callback returns the money', async () => {
@@ -165,5 +177,43 @@ function sendCallback(paylink, rawBody, signature = signTopUpNetCallback(paylink
       JOIN payments ON payments.id = payment_id
       WHERE payments.reference = $1 AND new_state = 'Completed'`, [body.reference]);
     expect(history.count).toBe(1);
+  });
+
+  test('resumes an unfinished receipt after the payment committed without moving money again', async () => {
+    await paylink.controlBiller({ mode: 'silent' });
+    const { body } = await paylink.pay(inquiry.inquiryId);
+    const raw = JSON.stringify(callbackPayload(body.reference));
+
+    const first = await sendCallback(paylink, raw);
+    expect([first.status, await first.json()])
+      .toEqual([200, expect.objectContaining({ processed: true, status: 'Completed' })]);
+    const ledgerBefore = await ledgerEntries(body.reference);
+    expect(ledgerBefore.map(({ movement_type }) => movement_type)).toEqual(['FundHold', 'HoldCapture']);
+
+    // Simulate the payment committing before the canonical receipt status update.
+    await paylink.pool.query(`
+      UPDATE biller_callbacks SET processing_result = 'Received', processed_at = NULL
+      WHERE external_reference = $1 AND is_canonical`, [body.reference]);
+
+    const recovered = await sendCallback(paylink, raw);
+    expect([recovered.status, await recovered.json()])
+      .toEqual([200, expect.objectContaining({ processed: false, status: 'Completed' })]);
+    expect(await paymentStatus(body.reference)).toBe('Completed');
+    expect(await paylink.balance()).toEqual(['949.00', '0.00']);
+    expect(await ledgerEntries(body.reference)).toEqual(ledgerBefore);
+    const canonical = async () => {
+      const { rows: [row] } = await paylink.pool.query(`
+        SELECT processing_result, processed_at IS NOT NULL AS "processed"
+        FROM biller_callbacks WHERE external_reference = $1 AND is_canonical`, [body.reference]);
+      return row;
+    };
+    expect(await canonical()).toEqual({ processing_result: 'Processed', processed: true });
+
+    const repeated = await sendCallback(paylink, raw);
+    expect([repeated.status, await repeated.json()])
+      .toEqual([200, expect.objectContaining({ processed: false, status: 'Duplicate' })]);
+    expect(await paymentStatus(body.reference)).toBe('Completed');
+    expect(await ledgerEntries(body.reference)).toEqual(ledgerBefore);
+    expect(await canonical()).toEqual({ processing_result: 'Processed', processed: true });
   });
 });

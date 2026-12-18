@@ -63,7 +63,7 @@ while (command) {
 
 ## AI prompt and answer
 
-- **Prompt:** Beshoy asked Claude Code "Start #46", after an earlier instruction: "make all the code with the simplest way". Issue #46 asks for failing tests, a simple version, and then `RequeryPaymentCommand`.
+- **Prompt:** Beshoy asked Claude Code "Start #46", after an earlier instruction: "make all the code with the simplest way". Issue #46 asks for failing tests, a simple version, and then `RequeryPaymentCommand`. The details are in the [prompt log](../prompt-log/beshoy.md).
 - **Answer:** the two versions above, with tests that choose the time, so nobody waits 15 minutes.
 
 ## Critique

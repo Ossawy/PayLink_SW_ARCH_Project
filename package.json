@@ -16,6 +16,7 @@
     "test:unit": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand --testPathIgnorePatterns=\"/integration/\" --testPathIgnorePatterns=\"/hard-cases/\"",
     "test:integration": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand \"/integration/\" \"/hard-cases/\"",
     "test:coverage": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand --coverage",
+    "ui": "node --env-file-if-exists=.env scripts/ui/server.js",
     "openapi": "npm run build && node scripts/export-openapi.js"
   },
   "dependencies": {

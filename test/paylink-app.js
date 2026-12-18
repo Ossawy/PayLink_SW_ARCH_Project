@@ -11,6 +11,7 @@ import { setupApp } from '../src/app.setup.js';
 import { PaymentJobs } from '../src/modules/payment-processing/application/payment-jobs.js';
 import { BillerGatewayFactory } from '../src/modules/biller-integration/index.js';
 import { ElectroCoAdapter } from '../src/modules/biller-integration/electroco/index.js';
+import { AuthTokens } from '../src/shared/auth/tokens.js';
 import { FEES_PORT, PAYMENT_OUTCOME_PORT } from '../src/shared/contracts/ports.js';
 import { DatabaseModule } from '../src/shared/database/database.module.js';
 import { runMigrations } from '../src/shared/database/migrate.js';
@@ -77,6 +78,12 @@ export async function startPayLink({ timeoutMs = 300, funding = '1000.00', extra
     serviceId: service.id,
     fees: app.get(FEES_PORT, { strict: false }),
     newCustomer,
+    get: (path) => customer.get(path),
+    /** A login token of the demo user with this role. */
+    async tokenOf(role) {
+      const { rows: [{ id }] } = await pool.query("SELECT id FROM users WHERE role = $1 AND identifier LIKE 'demo-%'", [role]);
+      return app.get(AuthTokens).issue({ id, role });
+    },
     /** The customer's available and held money. */
     async balance() {
       const { body } = await customer.get('/wallet');

@@ -132,3 +132,52 @@ Phase 2 entries. They use the format from the [main prompt log](../prompt-log.md
 - **Not finished** The merge, the two tags and `docs/electroco-v2-change.md`. They wait for all 8 hard cases.
 - **Associated files** `src/modules/biller-integration/electroco/`, `mocks/electroco/`
 - **Pull request** [#173](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/173)
+
+## 9. Fixes after Hamza's reviews (#66, #38, #101, #12)
+
+- **Date** 2026-12-17 and 2026-12-18
+- **Author** Beshoy
+- **Stage** Phase 2, review
+- **AI tool and model** Claude Code, Claude Opus 5.5
+- **Actual prompts**
+  1. "Check what should done now"
+  2. "Make the fixes"
+  3. "check if Hamza reviewed the pull requests"
+  4. "fix and complete my whole work"
+- **Context the tool used** Hamza's reviews on #147, #153 and #170 to #173
+- **Summary** Claude made every change that Hamza asked for, with a test for each one, and updated the branches from `main`.
+- **Verdict** Pending Beshoy's review. Hamza's reviews found five mistakes in code that Claude had written and tested:
+  - An inquiry did not check the minimum and maximum amount of the service. Claude had noticed this gap earlier, but did not fix it or say so in the pull request.
+  - The `demo-data` service in Docker always ran in development mode, so the seed's protection against production did not work.
+  - Support could not see which biller a payment belonged to, although FR-20 asks for it.
+  - ElectroCo v2 accepted an amount too large for JavaScript to count exactly.
+  - The Support page read the payment and its history in two steps, so it could show a finished payment with an unfinished history. Claude's new test failed on the old code, which proves the problem was real.
+- **Associated files** `src/modules/payment-processing/`, `compose.yaml`, `.github/workflows/ci.yml`, `src/modules/biller-integration/electroco/`, `docs/patterns/factory.md`
+- **Pull requests** [#170](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/170), [#171](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/171), [#172](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/172), [#173](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/173), [#147](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/147)
+
+## 10. Hard case 3 and the outage test (#66)
+
+- **Date** 2026-12-17
+- **Author** Beshoy
+- **Stage** Phase 2, testing
+- **AI tool and model** Claude Code, Claude Opus 5.5
+- **Actual prompts**
+  1. "Post the comment" (how to solve the conflicts between #169 and #172)
+  2. "Write the tests"
+- **Context the tool used** Issue #66, NFR-3, and Ahmed Ali's #169
+- **Summary** Claude solved the 4 conflicts between Ahmed Ali's branch and #172 on this computer, and posted the steps on #169. Then it wrote hard case 3 and a test where one of the three billers is down or slow. It broke the code on purpose twice to check that the tests notice.
+- **Verdict** Pending Beshoy's review. One plan was wrong: Claude said the tests would start from #172, but they need AquaCo, TopUpNet and SMS from #169. So #174 contains Ahmed Ali's work too, and it must wait for #169.
+- **Associated files** `test/hard-cases/hc-03-biller-refusal.spec.js`, `test/integration/resilience.spec.js`, `test/paylink-app.js`
+- **Pull request** [#174](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/174)
+
+## 11. Architecture documents (#134)
+
+- **Date** 2026-12-18
+- **Author** Beshoy
+- **Stage** Phase 2, documentation
+- **AI tool and model** Claude Code, Claude Opus 5.5
+- **Actual prompt** Prompt 4 of entry 9
+- **Context the tool used** Issue #134, the seven pattern notes, NFR-1 to NFR-6, and the test results
+- **Summary** Claude wrote the pattern table with a review of every critique, the one-page quality analysis, and a command that writes `docs/openapi.json`. It also ran the load test once on this computer.
+- **Verdict** Pending Beshoy's review. Check that the quality analysis says only what the results prove.
+- **Associated files** `docs/patterns/README.md`, `docs/architecture-quality.md`, `docs/openapi.json`, `scripts/export-openapi.js`

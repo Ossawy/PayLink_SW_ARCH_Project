@@ -18,7 +18,7 @@
 | Target | Evidence |
 | --- | --- |
 | Correctness | H3 verified ten competing holds. H7 verified the two-payment HTTP scenario with one capture and no negative balance. Full-stack load correctness remains open. |
-| Performance | [Load harness prepared](../testing/load-test.md). Throughput and latency remain unmeasured. |
+| Performance | Two runs on one laptop completed 6,000 of 6,000 payments at 99.98 per second, with the ElectroCo mock and without Docker. See [the results](../architecture-quality.md#performance). The Docker stack remains unmeasured. |
 | Resilience | Existing timeout spec covers the ElectroCo scenario. Cross-biller outage isolation remains open. |
 | Modifiability | H7 demonstrates a fourth biller through adapter and configuration. |
 | Auditability | The H7 real-wallet scenario verified every ledger entry has an audit record. System-wide audit coverage remains open. |

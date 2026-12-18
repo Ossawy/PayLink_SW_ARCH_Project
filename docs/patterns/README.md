@@ -6,13 +6,13 @@ Each pattern solves a real problem in our code. Every note shows the problem, th
 | --- | --- | --- | --- | --- |
 | Strategy | Each service category has its own fee rule: fixed, percentage or tiered | [`fees-commissions/domain/strategies/`](../../src/modules/fees-commissions/domain/strategies/) | Hamza | [strategy.md](strategy.md) |
 | Chain of Responsibility | A payment passes several checks in a fixed order, and the first refusal wins | [`fraud-checks/domain/`](../../src/modules/fraud-checks/domain/) | Hamza | [chain-of-responsibility.md](chain-of-responsibility.md) |
-| State | Only 9 changes between the 8 payment statuses are allowed | [`payment-processing/domain/states/`](../../src/modules/payment-processing/domain/states/) | Beshoy | state.md, in #153 |
+| State | Only 9 changes between the 8 payment statuses are allowed | [`payment-processing/domain/states/`](../../src/modules/payment-processing/domain/states/) | Beshoy | [state.md](state.md) |
 | Command | An Unknown payment is asked about again after 1, 5 and 15 minutes, also after a restart | [`payment-processing/application/commands/`](../../src/modules/payment-processing/application/commands/) | Beshoy | [command.md](command.md) |
 | Factory | Payments must find the right biller adapter from data in the database | [`biller-integration/core/`](../../src/modules/biller-integration/core/) | Beshoy | [factory.md](factory.md) |
 | Adapter | Three billers speak JSON, XML and callbacks, but payments see one interface | [`biller-integration/electroco/`](../../src/modules/biller-integration/electroco/), [`aquaco/`](../../src/modules/biller-integration/aquaco/), [`topupnet/`](../../src/modules/biller-integration/topupnet/) | Ahmed Ali | adapter.md, in #167 to #169 |
 | Observer | A finished payment must send SMS and push without payments knowing about notifications | `shared/events/` and `notifications/application/`, in #169 | Ahmed Ali | observer.md, in #169 |
 
-Four notes are in `main`. The State, Adapter and Observer notes arrive with their pull requests. Then the links in this table must point to the files.
+Five notes are in `main`. The Adapter and Observer notes arrive with their pull requests. Then the links in this table must point to the files.
 
 ## Review of the critiques
 

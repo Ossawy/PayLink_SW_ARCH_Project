@@ -450,7 +450,64 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InquiryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The biller is not available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -489,7 +546,111 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "Check the status: the payment can also be Rejected or Refunded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It conflicts with an earlier request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Payments"
+        ]
+      },
+      "get": {
+        "operationId": "PaymentController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The newest 50 payments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PaymentDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -528,7 +689,130 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It conflicts with an earlier request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/support/payments/{reference}": {
+      "get": {
+        "operationId": "PaymentController_details",
+        "parameters": [
+          {
+            "name": "reference",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "PL-A58D0470DCDC2C54",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportPaymentDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -544,10 +828,57 @@
     "/payments/{reference}": {
       "get": {
         "operationId": "PaymentController_status",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "reference",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "PL-A58D0470DCDC2C54",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -602,6 +933,62 @@
           "inputs"
         ]
       },
+      "InquiryDto": {
+        "type": "object",
+        "properties": {
+          "inquiryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "billAmount": {
+            "type": "string",
+            "example": "350.00"
+          },
+          "serviceFee": {
+            "type": "string",
+            "example": "2.50"
+          },
+          "totalAmount": {
+            "type": "string",
+            "example": "352.50"
+          },
+          "customerName": {
+            "type": "string",
+            "example": "Mona Ahmed"
+          }
+        },
+        "required": [
+          "inquiryId",
+          "billAmount",
+          "serviceFee",
+          "totalAmount"
+        ]
+      },
+      "ApiErrorDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "VALIDATION_FAILED"
+          },
+          "message": {
+            "type": "string",
+            "example": "Some fields are missing or wrong."
+          },
+          "details": {
+            "type": "object"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "requestId"
+        ]
+      },
       "CreatePaymentDto": {
         "type": "object",
         "properties": {
@@ -612,6 +999,76 @@
         },
         "required": [
           "inquiryId"
+        ]
+      },
+      "PaymentDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "example": "PL-A58D0470DCDC2C54"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Initiated",
+              "FundsHeld",
+              "SentToBiller",
+              "Completed",
+              "Failed",
+              "Unknown",
+              "Rejected",
+              "Refunded"
+            ]
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "agentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Only when an agent paid for the customer"
+          },
+          "billAmount": {
+            "type": "string",
+            "example": "350.00"
+          },
+          "serviceFee": {
+            "type": "string",
+            "example": "2.50"
+          },
+          "totalAmount": {
+            "type": "string",
+            "example": "352.50"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the payment failed, or that it is still processing"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "reference",
+          "status",
+          "customerId",
+          "agentId",
+          "billAmount",
+          "serviceFee",
+          "totalAmount",
+          "reason",
+          "createdAt",
+          "completedAt"
         ]
       },
       "CreateAgentPaymentDto": {
@@ -630,6 +1087,148 @@
         "required": [
           "inquiryId",
           "customerId"
+        ]
+      },
+      "PaymentBillerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "ElectroCo"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "PaymentChangeDto": {
+        "type": "object",
+        "properties": {
+          "previousState": {
+            "type": "string",
+            "nullable": true
+          },
+          "newState": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "reasonCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "BILL_ALREADY_PAID"
+          },
+          "customerMessage": {
+            "type": "string",
+            "nullable": true,
+            "example": "This bill is already paid."
+          },
+          "providerErrorCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "E17"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "previousState",
+          "newState",
+          "reason",
+          "reasonCode",
+          "customerMessage",
+          "providerErrorCode",
+          "createdAt"
+        ]
+      },
+      "SupportPaymentDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "example": "PL-A58D0470DCDC2C54"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Initiated",
+              "FundsHeld",
+              "SentToBiller",
+              "Completed",
+              "Failed",
+              "Unknown",
+              "Rejected",
+              "Refunded"
+            ]
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "agentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Only when an agent paid for the customer"
+          },
+          "billAmount": {
+            "type": "string",
+            "example": "350.00"
+          },
+          "serviceFee": {
+            "type": "string",
+            "example": "2.50"
+          },
+          "totalAmount": {
+            "type": "string",
+            "example": "352.50"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the payment failed, or that it is still processing"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "biller": {
+            "$ref": "#/components/schemas/PaymentBillerDto"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentChangeDto"
+            }
+          }
+        },
+        "required": [
+          "reference",
+          "status",
+          "customerId",
+          "agentId",
+          "billAmount",
+          "serviceFee",
+          "totalAmount",
+          "reason",
+          "createdAt",
+          "completedAt",
+          "biller",
+          "history"
         ]
       }
     }

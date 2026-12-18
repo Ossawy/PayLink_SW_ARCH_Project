@@ -77,6 +77,9 @@ export async function startPayLink({
   const { rows: [support] } = await pool.query(
     "SELECT id FROM users WHERE identifier = 'demo-support@example.test'",
   );
+  const { rows: [admin] } = await pool.query(
+    "SELECT id FROM users WHERE identifier = 'demo-admin@example.test'",
+  );
   const builder = Test.createTestingModule({ imports: [AppModule, DatabaseModule.register(pool)] });
   if (extraAdapters.length) {
     builder.overrideProvider(BillerGatewayFactory).useValue(new BillerGatewayFactory([
@@ -111,6 +114,7 @@ export async function startPayLink({
 
   const tokens = app.get(AuthTokens, { strict: false });
   const supportToken = await tokens.issue({ id: support.id, role: 'Support' });
+  const adminToken = await tokens.issue({ id: admin.id, role: 'Administrator' });
   const settleEvents = () => app.get(EventBus, { strict: false }).whenIdle();
   let clockOffsetMs = 0;
   const runLater = async (minutes) => {
@@ -145,6 +149,7 @@ export async function startPayLink({
     url: baseUrl,
     callbackSecret,
     supportToken,
+    adminToken,
     settleEvents,
     /** More settings for the TopUpNet mock, such as callbackDelayMs or callbackUrl. */
     controlBiller,

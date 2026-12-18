@@ -6,9 +6,9 @@ import { setupApp } from '../../app.setup.js';
 import { AuthModule } from '../../shared/auth/auth.module.js';
 import { AuthTokens } from '../../shared/auth/tokens.js';
 import {
-  FakeAccountsPort, FakeFeesPort, FakeFraudPort, FakeTransactionRunner, FakeWalletPort,
+  FakeAccountsPort, FakeCatalogPort, FakeFeesPort, FakeFraudPort, FakeTransactionRunner, FakeWalletPort,
 } from '../../shared/contracts/fakes.js';
-import { ACCOUNTS_PORT, FEES_PORT, FRAUD_PORT, WALLET_PORT } from '../../shared/contracts/ports.js';
+import { ACCOUNTS_PORT, CATALOG_PORT, FEES_PORT, FRAUD_PORT, WALLET_PORT } from '../../shared/contracts/ports.js';
 import { TransactionRunner } from '../../shared/database/transaction-runner.js';
 import { Money } from '../../shared/money/money.js';
 import { InquiryRepository } from './adapters/inquiry.repository.js';
@@ -63,6 +63,7 @@ beforeAll(async () => {
     providers: [
       CreatePaymentService,
       PaymentQueryService,
+      { provide: CATALOG_PORT, useValue: new FakeCatalogPort() },
       { provide: PaymentDispatcher, useValue: { send: async () => {} } }, // tested in payment-outcome.spec.js
       { provide: ACCOUNTS_PORT, useValue: new FakeAccountsPort([{ id: customerId }, { id: agentId, role: 'Agent', walletId: 'wallet-2' }]) },
       { provide: FRAUD_PORT, useValue: fraud },

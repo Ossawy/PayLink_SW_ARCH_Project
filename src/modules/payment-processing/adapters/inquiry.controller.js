@@ -1,10 +1,12 @@
 import { Bind, Controller, Dependencies, Post, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiProperty, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiCreatedResponse, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { IsObject, IsOptional, IsUUID, Matches } from 'class-validator';
 import { AuthenticationGuard, CurrentUser, Roles, RolesGuard } from '../../../shared/auth/guards.js';
 import { Role } from '../../../shared/auth/tokens.js';
+import { ApiErrors } from '../../../shared/errors/api-error.dto.js';
 import { validBody } from '../../../shared/errors/valid-body.js';
 import { InquiryService } from '../application/inquiry.service.js';
+import { InquiryDto } from './responses.js';
 
 export class CreateInquiryDto {
   @ApiProperty({ type: String, format: 'uuid' })
@@ -34,6 +36,8 @@ export class InquiryController {
   @Post()
   @Roles(Role.Customer, Role.Agent)
   @ApiBody({ type: CreateInquiryDto })
+  @ApiCreatedResponse({ type: InquiryDto })
+  @ApiErrors(400, 401, 403, 404, 503)
   @Bind(CurrentUser(), validBody(CreateInquiryDto))
   create(user, dto) {
     return this.inquiries.create(user.id, dto);

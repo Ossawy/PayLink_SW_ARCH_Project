@@ -11,6 +11,17 @@ const FINAL_STATUS = {
   [OUTCOME_TYPE.REFUSED]: PAYMENT_STATUS.REFUNDED,
 };
 
+function callbackSecret(environment) {
+  const value = environment.TOPUPNET_CALLBACK_SECRET?.trim();
+  if (environment.NODE_ENV === 'production' && (!value || value === DEFAULT_SECRET)) {
+    throw new Error('TOPUPNET_CALLBACK_SECRET must be set to a secret in production');
+  }
+  if (value && value !== DEFAULT_SECRET && Buffer.byteLength(value) < 32) {
+    throw new Error('TOPUPNET_CALLBACK_SECRET must contain at least 32 bytes');
+  }
+  return value || DEFAULT_SECRET;
+}
+
 function normalizeCallback(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
   const { eventId, paymentReference, status, providerReference, errorCode, occurredAt } = body;
@@ -65,12 +76,12 @@ function verifySignature(secret, rawBody, signature) {
 export class TopUpNetCallbackService {
   logger = new Logger('TopUpNetCallbackService');
 
-  constructor(outcomes, payments, transactions, receipts) {
+  constructor(outcomes, payments, transactions, receipts, environment = process.env) {
     this.outcomes = outcomes;
     this.payments = payments;
     this.transactions = transactions;
     this.receipts = receipts;
-    this.secret = process.env.TOPUPNET_CALLBACK_SECRET || DEFAULT_SECRET;
+    this.secret = callbackSecret(environment);
   }
 
   async receive({ body, rawBody, signature }) {

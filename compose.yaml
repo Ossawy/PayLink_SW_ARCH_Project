@@ -28,15 +28,6 @@ services:
       NOTIFICATION_RETRY_DELAYS_SECONDS: ${NOTIFICATION_RETRY_DELAYS_SECONDS:-60,300,900}
     volumes:
       - ./mocks/settlements:/app/mocks/settlements:ro
-    healthcheck:
-      test:
-        - CMD
-        - node
-        - -e
-        - "const fs=require('node:fs');const t=Number(fs.readFileSync('/tmp/paylink-worker.alive','utf8'));process.exit(Date.now()-t<20000?0:1)"
-      interval: 5s
-      timeout: 3s
-      retries: 10
     depends_on:
       db:
         condition: service_healthy

@@ -369,6 +369,6 @@ async function showHealth() {
   $('health').className = ready ? 'good' : 'bad';
 }
 chooseBiller();
-showHealth();
 setInterval(showHealth, 10_000);
-openTab(sessionStorage.getItem('tab') ?? 'checks');
+await openTab(sessionStorage.getItem('tab') ?? 'checks');
+await showHealth();

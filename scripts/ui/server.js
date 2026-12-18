@@ -21,16 +21,18 @@ export function createUiServer({ apiUrl, mockUrls, demoPassword }) {
   const send = (response, status, body) => response
     .writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
 
-  function forward(request, response, url) {
+  /** The address always comes from the settings. Only the path can come from the browser. */
+  function forward(request, response, baseUrl, path) {
+    const { hostname, port, host } = new URL(baseUrl);
     const headers = { ...request.headers };
     delete headers.host;
-    const target = httpRequest(url, { method: request.method, headers, agent: false }, (answer) => {
+    const target = httpRequest({ hostname, port, path, method: request.method, headers, agent: false }, (answer) => {
       response.writeHead(answer.statusCode, answer.headers);
       answer.pipe(response);
     });
     target.on('error', () => {
       if (response.headersSent) response.destroy();
-      else send(response, 502, { message: `Nothing answers on ${new URL(url).host}. Is it running?` });
+      else send(response, 502, { message: `Nothing answers on ${host}. Is it running?` });
     });
     request.pipe(target);
   }
@@ -64,9 +66,9 @@ export function createUiServer({ apiUrl, mockUrls, demoPassword }) {
         return response.writeHead(200, { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store' }).end(content);
       }
       if (pathname === '/demo-login' && request.method === 'POST') return await demoLogin(response);
-      if (pathname.startsWith('/api/')) return forward(request, response, apiUrl + pathname.slice(4) + search);
+      if (pathname.startsWith('/api/')) return forward(request, response, apiUrl, pathname.slice(4) + search);
       const mockUrl = mockUrls[pathname.replace('/mocks/', '')];
-      if (mockUrl && request.method === 'POST') return forward(request, response, `${mockUrl}/control`);
+      if (mockUrl && request.method === 'POST') return forward(request, response, mockUrl, '/control');
       return send(response, 404, { message: 'Not found' });
     } catch {
       return send(response, 502, { message: 'The PayLink API does not answer. Is it running?' });

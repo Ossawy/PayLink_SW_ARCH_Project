@@ -122,7 +122,7 @@ export const CHECKS = [
     const customer = await a.newCustomer('500.00');
     const bills = [await a.inquire(customer.token, 'electroco'), await a.inquire(customer.token, 'electroco')];
     const payments = await Promise.all(bills.map(({ inquiryId }) => a.pay(customer.token, inquiryId)));
-    expect('Results', payments.map(({ status }) => status).sort().join(' and '), 'Completed and Rejected');
+    expect('Results', payments.map(({ status }) => status).sort((one, other) => one.localeCompare(other)).join(' and '), 'Completed and Rejected');
     await a.expectWallet(customer.token, '147.50', '0.00');
     return 'One completed, the other was rejected, and the balance is not negative.';
   }],

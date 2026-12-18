@@ -129,7 +129,7 @@ Phase 2 entries. They use the format from the [main prompt log](../prompt-log.md
 - **Verdict** Pending Beshoy's review. All 319 tests passed with v2 as the default. Checking the code already led to this correction:
   - The first mock accepted any amount, so a mistake between EGP and piasters could stay hidden. It now refuses a wrong amount.
 - **Decisions by the tool to check** The brief does not give the v2 names or the signing method, so Claude chose them. They are in `src/modules/biller-integration/electroco/README.md`.
-- **Not finished** The merge, the two tags and `docs/electroco-v2-change.md`. They wait for all 8 hard cases.
+- **Finished later** On 2026-12-18 all 8 hard cases passed, and #173 was merged between the tags `pre-electroco-v2` and `electroco-v2`. The proof is in [`docs/electroco-v2-change.md`](../electroco-v2-change.md).
 - **Associated files** `src/modules/biller-integration/electroco/`, `mocks/electroco/`
 - **Pull request** [#173](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/173)
 

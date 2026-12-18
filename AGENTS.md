@@ -8,7 +8,7 @@
 
 ## Proposed Phase 2 folder structure
 
-Follow the team roadmaps in `docs/roadmaps/`. This tree combines existing files and planned paths. Create only the parts needed for the current ticket.
+This tree combines existing files and planned paths. Create only the parts needed for the current ticket.
 
 ```text
 PayLink_SW_ARCH_Project/
@@ -44,7 +44,7 @@ PayLink_SW_ARCH_Project/
 │   ├── hard-cases/
 │   ├── integration/
 │   └── load/
-├── docs/                        Requirements, design, ADRs, roadmaps and prompt log
+├── docs/                        Requirements, design, ADRs and prompt log
 └── project explanation/         Local guides H1 through H8, ignored by Git
 ```
 

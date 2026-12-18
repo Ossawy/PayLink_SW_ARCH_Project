@@ -6,22 +6,26 @@ The [accounts and audit API](docs/accounts-api.md) covers registration, login, a
 
 The backend uses NestJS 12, JavaScript, Node.js 24 LTS, and npm. PostgreSQL 17 runs through Docker Compose. GitHub Actions runs the CI checks. The backend is a modular monolith with hexagonal boundaries.
 
-| Team member | Phase 1 responsibility |
+| Team member | Phase 1 | Phase 2 |
+| --- | --- | --- |
+| Hamza | DevOps | Requirements and product |
+| Beshoy | Requirements | Architecture |
+| Ahmed Ali | Design and architecture | Quality and DevOps |
+
+## Documents
+
+| Document | What it shows |
 | --- | --- |
-| Hamza | DevOps |
-| Beshoy | Requirements |
-| Ahmed Ali | Design and architecture |
-
-## Team Roadmaps
-
-These files show who does what in Phase 2, in which order, and who is waiting for whom.
-
-| Roadmap | Use it for |
-| --- | --- |
-| [Shared roadmap](docs/roadmaps/README.md) | All 24 main issues, dependencies, checkpoints and submission |
-| [Hamza](docs/roadmaps/HAMZA.md) | Hamza's 8 issues, step by step |
-| [Beshoy](docs/roadmaps/BESHOY.md) | Beshoy's 8 issues, step by step |
-| [Ahmed Ali](docs/roadmaps/AHMED-ALI.md) | Ahmed Ali's 8 issues, step by step |
+| [Final report](docs/PayLink_Final_Report.pdf) | Phase 2 in a few pages |
+| [Demo video](https://drive.google.com/drive/folders/1Kh1PVo_PKDGM7mAvm4k7PTDECZnodQ2o?usp=sharing) | The running system |
+| [Grading checklist](docs/grading-checklist.md) | Every requirement with its proof |
+| [Design patterns](docs/patterns/README.md) and [decisions](docs/adr/) | Why PayLink is built this way |
+| [ElectroCo v2](docs/electroco-v2-change.md) | Proof that only ElectroCo changed |
+| [Tests](docs/report/testing.md), [load test](docs/testing/load-test.md) and [final review](docs/final-review.md) | Results and known limits |
+| [Pipeline](docs/report/deployment.md) and [deployment](docs/deployment/README.md) | CI, deployment and rollback |
+| [Test page](docs/testing/test-page.md) | Try the whole system in the browser with `npm run ui` |
+| [Requirements](docs/requirements.md) and [diagrams](docs/design/) | What PayLink must do, and its design |
+| [Phase 1 report](docs/PayLink_Phase_1_Report.pdf) | The earlier design phase |
 
 Progress is tracked on the [project board](https://github.com/users/Beshoy21/projects/2/views/1).
 

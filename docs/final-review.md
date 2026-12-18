@@ -14,7 +14,7 @@ Checked on 2026-12-18 for [#134](https://github.com/Ossawy/PayLink_SW_ARCH_Proje
 | Money | No amount is changed to a JavaScript number, except the whole piasters inside the ElectroCo v2 adapter. |
 | Secrets | None found. Only `.env.example` is saved, with local values. |
 | Unfinished code | No open TODO and no skipped tests, except the tests that need a database or RabbitMQ when it is not set. |
-| Links | Every relative link in the documents, outside the roadmaps, points to a file that exists. |
+| Links | Every relative link in the documents points to a file that exists. |
 | API description | All 36 endpoints show their answers and errors. 40 real answers were compared with it. |
 
 The three payments ran without Docker, with PostgreSQL 19 and the events inside the app. CI repeats them in the Docker system with the worker and RabbitMQ.

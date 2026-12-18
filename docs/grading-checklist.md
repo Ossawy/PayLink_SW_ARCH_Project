@@ -1,6 +1,6 @@
 # PayLink final grading checklist
 
-Working checklist for [H8, issue #132](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/132), based on plan sections 8.4–8.6 and 9. **Verified** applies to the named scope. **Interim** means focused evidence exists and the remaining check is explicitly listed. **Pending** means integrated or release evidence is still needed. Fill in the final revision in the [report draft](report/final-draft.md).
+Working checklist for [H8, issue #132](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/132), based on plan sections 8.4–8.6 and 9. **Verified** applies to the named scope. The [report](PayLink_Final_Report.pdf) names the tested revisions.
 
 ## System, deployment and tests
 
@@ -57,8 +57,8 @@ Priorities follow [requirements.md](requirements.md). Verify every Must and Shou
 | FR-24 | Should | Verified. Versioned fee and limit changes take effect on the next request without a restart. [Admin rule integration](../test/integration/admin-rules.spec.js) |
 | FR-25 | Must | Verified. The load verifier checks every movement in scope for a matching audit record. Account and admin action tests exercise their audit paths. [Money audit integration](../test/integration/load-correctness.spec.js) · [Account audit tests](../src/modules/accounts-wallet/accounts.integration.spec.js) |
 | FR-26 | Should | Verified. Reconciliation flags discrepancies without changing a failed payment. The Cairo scheduler and report API are tested separately. [HC-07](../test/hard-cases/hc-07-settlement-difference.spec.js) · [Daily schedule tests](../src/modules/reconciliation/domain/cairo-schedule.spec.js) · [Report API tests](../src/modules/reconciliation/adapters/reconciliation.controller.spec.js) |
-| FR-27 | Could | Optional · Completed-payment refund approval remains an open decision. A failed payment releases its hold separately. [Requirements](requirements.md) |
-| FR-28 | Could | Optional · Daily totals have no release evidence recorded. |
+| FR-27 | Could | Not built. It is optional, and the team decided to leave it out. [#140](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/140) |
+| FR-28 | Could | Not built. It is optional, and the team decided to leave it out. [#139](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/139) |
 
 ## Documents, demo and submission
 
@@ -69,8 +69,8 @@ Priorities follow [requirements.md](requirements.md). Verify every Must and Shou
 | Pattern notes and folder map | Verified for the folder map | [Pattern catalogue](patterns/README.md) maps seven patterns. Strategy and Chain note where the original prompt was unavailable. |
 | Combined prompt log and AI lessons | Verified | [Team Phase 2 log](prompt-log.md) records 21 entries: 8 accepted, 10 fixed, and 3 rejected. [Report](report/final-draft.md#ai-use-and-release-evidence) discusses the review corrections. |
 | Requirements and diagrams agree with final code | Verified for the state and database diagrams | The [state diagram](design/05-payment-state.puml) shows the nine transitions in the code. The [database diagram](design/06-database-er.puml) has all 23 tables, and also `refund_requests` for the optional FR-27, which was not built. |
-| One final PDF of 15 pages or fewer | Verified for page count | [Six-page PDF](PayLink_Final_Report.pdf). Team sign-off and the demo link are tracked in [#190](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/190). |
-| Eight-minute demo with all three teammates | Interim | [Script](demo.md) covers wallet balances before and after a successful payment, a failed payment’s hold release and SMS, and pipeline deployment. Record and verify signed-out playback. |
+| One final PDF of 15 pages or fewer | Verified for page count | [Six-page PDF](PayLink_Final_Report.pdf). It contains the demo link. |
+| Demo video | Published | [Video](https://drive.google.com/drive/folders/1Kh1PVo_PKDGM7mAvm4k7PTDECZnodQ2o?usp=sharing), 5:11 minutes. The link opens without a login. [Script](demo.md) |
 
 - [x] Confirmed the GitHub repository is [private](https://github.com/Ossawy/PayLink_SW_ARCH_Project).
 - [ ] Confirm main protection and staff access. Verify instructor approval for any changes to the team.

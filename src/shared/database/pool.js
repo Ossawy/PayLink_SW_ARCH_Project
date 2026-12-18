@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import pg from 'pg';
 
 export function createDatabasePool(environment = process.env) {
@@ -11,7 +12,7 @@ export function createDatabasePool(environment = process.env) {
     throw new Error('DB_PORT must be a TCP port from 1 to 65535');
   }
 
-  return new pg.Pool({
+  const pool = new pg.Pool({
     host: DB_HOST,
     port,
     database: DB_NAME,
@@ -19,4 +20,7 @@ export function createDatabasePool(environment = process.env) {
     password: DB_PASSWORD,
     connectionTimeoutMillis: 5_000,
   });
+  // Without this, one lost connection stops the whole process. The pool opens a new one when it needs it.
+  pool.on('error', (error) => new Logger('DatabasePool').error(`A database connection was lost: ${error.message}`));
+  return pool;
 }

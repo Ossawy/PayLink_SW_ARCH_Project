@@ -83,6 +83,25 @@ services:
       timeout: 3s
       retries: 10
 
+  # The fake mobile top-up operator. Its signed callbacks reach the API over the Compose network.
+  topupnet:
+    image: public.ecr.aws/docker/library/node:24-bookworm-slim
+    user: node
+    working_dir: /app
+    command: ["node", "mocks/topupnet/server.js"]
+    environment:
+      TOPUPNET_CALLBACK_URL: http://api:3000/callbacks/topupnet
+      TOPUPNET_CALLBACK_SECRET: ${TOPUPNET_CALLBACK_SECRET:-local-topupnet-callback-secret}
+    volumes:
+      - ./mocks:/app/mocks:ro
+    ports:
+      - "127.0.0.1:${TOPUPNET_PORT:-4003}:4003"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4003/control', { method: 'POST', body: '{}' }).then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   # Adds the demo billers, fees, limits and users. It only runs when asked: docker compose run --rm demo-data
   demo-data:
     build: .

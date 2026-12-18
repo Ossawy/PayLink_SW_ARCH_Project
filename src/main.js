@@ -16,7 +16,7 @@ async function bootstrap() {
     app = await NestFactory.create({
       module: AppModule,
       imports: [DatabaseModule.register(pool)],
-    }, { abortOnError: false });
+    }, { abortOnError: false, rawBody: true });
     setupApp(app);
     app.enableShutdownHooks();
     await app.listen(settings.port, '0.0.0.0');

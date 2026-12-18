@@ -30,3 +30,35 @@ The AI suggested a regex-based XML reader and returning `Refused` with the raw p
 - `src/modules/biller-integration/aquaco/index.js` builds the adapter from `AQUACO_URL` and `BILLER_TIMEOUT_MS`.
 - `src/modules/biller-integration/aquaco/aquaco.adapter.spec.js` and `mocks/aquaco/server.spec.js` cover success, refusal, amount above bill, timeout, broken XML and missing account.
 - `test/integration/aquaco-payment.spec.js` exercises a water payment and refusal through the real API and database. Payment Processing contains no AquaCo or XML code.
+
+## 6. Asynchronous example: TopUpNet (#54)
+
+### Problem
+
+TopUpNet answers `ACCEPTED` before the mobile operator confirms the top-up, then sends the result to `POST /callbacks/topupnet` signed with an HMAC-SHA256 header. "Accepted" must never complete a payment, a repeated callback must not charge twice, and a callback that never arrives must become `Unknown` with the money still held.
+
+### Code before
+
+Commit `7269389` added failing mock, adapter, callback, integration and HC-06 tests first. The old `TopUpNetAdapter` extended `NotConnectedAdapter`, so every top-up call failed as unavailable. There was no callback endpoint and no receipt table constraint for one canonical callback per payment.
+
+### AI prompt and answer
+
+> Implement the TopUpNet `BillerGateway` adapter, a mock server with fail/silent/repeat switches and signed callbacks, and the callback endpoint. Verify the exact raw HTTP body with HMAC-SHA256, save every receipt, pass only the first valid result to `applyOutcome`, and keep unknown or timed-out answers `Indeterminate`.
+
+The AI first suggested checking the signature over `JSON.stringify(request.body)`. I rejected that because reserialising can change whitespace or key order and reject valid callbacks; the app enables Nest `rawBody: true` and verifies the exact bytes received.
+
+### Critique
+
+- The adapter translates `ACCEPTED` to `Accepted`, never `Confirmed`. Payment Processing leaves the payment `SentToBiller` until a final outcome arrives.
+- `POST /callbacks/topupnet` records receipts even for bad signatures, invalid payloads, unknown payments and duplicates, so support can inspect every attempt.
+- Migration `007_callback-deduplication.sql` adds a partial unique index so only one receipt per payment is canonical. Repeated callbacks, including two sent at the same moment, are recorded as `Duplicate` and never reach `applyOutcome` twice.
+- The existing `PaymentJobs` deadline already moves silent `SentToBiller` payments to `Unknown` after `PAYMENT_RESULT_DEADLINE_SECONDS`, then the re-query command asks TopUpNet for status without sending the top-up again.
+- All protocol fields, error code translations and signature verification stay inside `topupnet/` and `callbacks/`.
+
+### Final code
+
+- `mocks/topupnet/server.js` answers REST/JSON payments and status queries, signs callbacks with HMAC-SHA256, and has normal, fail, silent, repeat, refuse, broken and down modes with configurable delays.
+- `src/modules/biller-integration/topupnet/topupnet.adapter.js` implements `inquire` for a chosen amount, `submitPayment`, `queryStatus` and timeout handling.
+- `src/modules/biller-integration/callbacks/` receives `POST /callbacks/topupnet`, verifies signatures over the raw body, stores every receipt in `biller_callbacks`, and forwards only the first valid result to `PAYMENT_OUTCOME_PORT`.
+- `migrations/007_callback-deduplication.sql` enforces one canonical callback per payment in PostgreSQL.
+- Tests: `mocks/topupnet/server.spec.js`, `topupnet.adapter.spec.js`, `callback.service.spec.js`, `test/integration/topupnet-payment.spec.js` and `test/hard-cases/hc-06-duplicate-callback.spec.js` cover accepted, refusal, timeout, status, signed/unsigned/unmatched/duplicate callbacks, the silence deadline and hard case 6.

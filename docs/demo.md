@@ -20,7 +20,7 @@
 ## Recording readiness
 
 - **ElectroCo success rehearsal available.** H7 `e6f2aa4` verifies real login, inquiry, payment and wallet changes. Use the demonstrated stack to rehearse the CLI and capture its output. [H7 CI](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/49943948082)
-- **AquaCo refusal scene pending.** Rehearse the mock refusal, hold release and simulated SMS together before recording this scene. [Payment integration #66](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/66) · [Notifications #58](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/58) · [Broker and worker integration #72](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/72)
+- **AquaCo refusal rehearsed.** The local Docker stack returned `Refunded` for `PL-BB7DB7EE2B2FF53D`, and Support found the matching simulated SMS marked `Delivered`. Record the wallet before and after for the final clip. [Rehearsal evidence](report/clean-clone-payments.md#aquaco-refusal-and-simulated-sms-rehearsal)
 - **Deployment scene pending.** The fresh-clone API and PostgreSQL rehearsal reached HTTP 200. Record the workflow deploying the final stack and exercising rollback when that run is available. [Deployment #108](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/108)
 
 ## Run of show

@@ -32,6 +32,26 @@ describeWithDb('Reconciliation integration with PostgreSQL and Payment Processin
     expect(pay2.body.status).toBe('Unknown');
     await paylink.setBiller('normal', 0);
 
+    // Missing settlement file must fail with 404 and leave Unknown payments & holds intact
+    await paylink.api.post('/admin/reconciliation/runs')
+      .auth(paylink.adminToken, { type: 'bearer' })
+      .send({ billerId, settlementDate: todayCairo, isFinalSettlement: true })
+      .expect(404);
+    expect(await paylink.statuses(pay1.body.reference)).toEqual(['Initiated', 'FundsHeld', 'SentToBiller', 'Unknown']);
+    expect(await paylink.statuses(pay2.body.reference)).toEqual(['Initiated', 'FundsHeld', 'SentToBiller', 'Unknown']);
+
+    // Interim (non-final) run must not block the later final run
+    await paylink.api.post('/admin/reconciliation/runs')
+      .auth(paylink.adminToken, { type: 'bearer' })
+      .send({
+        billerId,
+        settlementDate: todayCairo,
+        settlementCsv: 'externalReference,amount,outcome\n',
+        isFinalSettlement: false,
+      })
+      .expect(201);
+    expect(await paylink.statuses(pay1.body.reference)).toEqual(['Initiated', 'FundsHeld', 'SentToBiller', 'Unknown']);
+
     const settlementCsv = [
       'externalReference,amount,outcome',
       `${pay1.body.reference},${pay1.body.billAmount},Paid`,

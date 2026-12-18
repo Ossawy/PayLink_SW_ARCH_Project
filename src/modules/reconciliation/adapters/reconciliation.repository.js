@@ -66,7 +66,7 @@ export class ReconciliationRepository {
   async findSettlementRecords(tx, billerId, settlementDate) {
     const { rows } = await tx.query(`
       SELECT id, biller_id AS "billerId", external_reference AS "externalReference",
-        amount::text AS amount, outcome, settlement_date AS "settlementDate",
+        amount::text AS amount, outcome, settlement_date::text AS "settlementDate",
         source_reference AS "sourceReference", imported_at AS "importedAt"
       FROM settlement_records
       WHERE biller_id = $1 AND settlement_date = $2::date
@@ -82,7 +82,7 @@ export class ReconciliationRepository {
 
   async findReportByBillerAndDate(tx, billerId, reportDate) {
     const { rows: [report] } = await tx.query(`
-      SELECT id, biller_id AS "billerId", report_date AS "reportDate", generated_at AS "generatedAt"
+      SELECT id, biller_id AS "billerId", report_date::text AS "reportDate", generated_at AS "generatedAt"
       FROM reconciliation_reports
       WHERE biller_id = $1 AND report_date = $2::date
     `, [billerId, reportDate]);
@@ -96,7 +96,7 @@ export class ReconciliationRepository {
       INSERT INTO reconciliation_reports (biller_id, report_date, generated_at)
       VALUES ($1, $2::date, $3)
       ON CONFLICT (biller_id, report_date) DO NOTHING
-      RETURNING id, biller_id AS "billerId", report_date AS "reportDate", generated_at AS "generatedAt"
+      RETURNING id, biller_id AS "billerId", report_date::text AS "reportDate", generated_at AS "generatedAt"
     `, [billerId, reportDate, generatedAt]);
     return report ? mapReport(report) : null;
   }
@@ -120,7 +120,7 @@ export class ReconciliationRepository {
 
   async listReports(tx, { billerId = null, reportDate = null, limit = 50 } = {}) {
     const { rows } = await tx.query(`
-      SELECT r.id, r.biller_id AS "billerId", r.report_date AS "reportDate", r.generated_at AS "generatedAt",
+      SELECT r.id, r.biller_id AS "billerId", r.report_date::text AS "reportDate", r.generated_at AS "generatedAt",
         COUNT(res.id)::int AS "totalResults",
         COUNT(res.id) FILTER (WHERE res.result_type = 'Matched')::int AS "matchedCount",
         COUNT(res.id) FILTER (WHERE res.result_type <> 'Matched')::int AS "discrepancyCount"
@@ -137,7 +137,7 @@ export class ReconciliationRepository {
 
   async findReportById(tx, reportId) {
     const { rows: [report] } = await tx.query(`
-      SELECT id, biller_id AS "billerId", report_date AS "reportDate", generated_at AS "generatedAt"
+      SELECT id, biller_id AS "billerId", report_date::text AS "reportDate", generated_at AS "generatedAt"
       FROM reconciliation_reports
       WHERE id = $1
     `, [reportId]);

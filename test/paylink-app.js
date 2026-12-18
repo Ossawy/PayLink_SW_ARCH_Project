@@ -135,6 +135,12 @@ export async function startPayLink({
     fees: app.get(FEES_PORT, { strict: false }),
     newCustomer,
     get customerToken() { return customerToken; },
+    get: (path) => customer.get(path),
+    /** A login token of the demo user with this role. */
+    async tokenOf(role) {
+      const { rows: [{ id }] } = await pool.query("SELECT id FROM users WHERE role = $1 AND identifier LIKE 'demo-%'", [role]);
+      return app.get(AuthTokens).issue({ id, role });
+    },
     /** The customer's available and held money. */
     async balance() {
       const { body } = await customer.get('/wallet');

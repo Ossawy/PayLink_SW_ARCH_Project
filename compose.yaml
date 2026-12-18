@@ -26,6 +26,8 @@ services:
       PAYMENT_RESULT_DEADLINE_SECONDS: ${PAYMENT_RESULT_DEADLINE_SECONDS:-120}
       PAYMENT_JOBS_SECONDS: ${PAYMENT_JOBS_SECONDS:-5}
       NOTIFICATION_RETRY_DELAYS_SECONDS: ${NOTIFICATION_RETRY_DELAYS_SECONDS:-60,300,900}
+    volumes:
+      - ./mocks/settlements:/app/mocks/settlements:ro
     depends_on:
       db:
         condition: service_healthy

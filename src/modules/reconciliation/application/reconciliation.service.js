@@ -76,7 +76,8 @@ export class ReconciliationService {
       }
     }
 
-    if (typeof csvToImport === 'string') {
+    const hasInputCsv = typeof csvToImport === 'string';
+    if (hasInputCsv) {
       const parsed = parseSettlementCsv(csvToImport);
       await this.transactions.run((tx) => this.repository.importSettlementRecords(tx, {
         billerId,
@@ -87,15 +88,25 @@ export class ReconciliationService {
       }));
     }
 
-    const existing = await this.transactions.run(
-      (tx) => this.repository.findReportByBillerAndDate(tx, billerId, settlementDate),
-    );
-    if (existing) return existing;
+    if (isFinalSettlement) {
+      const existing = await this.transactions.run(
+        (tx) => this.repository.findReportByBillerAndDate(tx, billerId, settlementDate),
+      );
+      if (existing) return existing;
+    }
 
-    const [payments, settlementRecords] = await Promise.all([
-      this.paymentQuery.findForReconciliation(billerId, settlementDate),
-      this.transactions.run((tx) => this.repository.findSettlementRecords(tx, billerId, settlementDate)),
-    ]);
+    const settlementRecords = await this.transactions.run(
+      (tx) => this.repository.findSettlementRecords(tx, billerId, settlementDate),
+    );
+    if (!hasInputCsv && settlementRecords.length === 0) {
+      throw new DomainError(
+        ERROR_KINDS.NOT_FOUND,
+        'SETTLEMENT_FILE_NOT_FOUND',
+        `No settlement file found for ${biller.code} on ${settlementDate}.`,
+      );
+    }
+
+    const payments = await this.paymentQuery.findForReconciliation(billerId, settlementDate);
 
     const plan = reconcileDay({
       payments,
@@ -111,6 +122,18 @@ export class ReconciliationService {
       for (const action of plan.outcomeActions) {
         await this.paymentOutcomes.applyOutcome(action);
       }
+    }
+
+    // Interim runs return a non-persisted preview so they never block the final settlement run.
+    if (!isFinalSettlement) {
+      return {
+        id: null,
+        billerId,
+        reportDate: settlementDate,
+        isFinalSettlement: false,
+        generatedAt: now,
+        results: plan.results,
+      };
     }
 
     return this.transactions.run(async (tx) => {
@@ -172,6 +195,10 @@ export class ReconciliationService {
         });
         reports.push(report);
       } catch (error) {
+        if (error?.code === 'SETTLEMENT_FILE_NOT_FOUND') {
+          this.logger.warn(`Skipping nightly reconciliation for ${biller.code} (${settlementDate}): no settlement file found`);
+          continue;
+        }
         this.logger.error(`Nightly reconciliation failed for ${biller.code} (${settlementDate})`, error?.stack ?? String(error));
       }
     }

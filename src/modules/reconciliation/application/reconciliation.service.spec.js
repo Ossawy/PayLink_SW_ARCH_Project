@@ -140,6 +140,55 @@ describe('ReconciliationService & ReconciliationScheduler', () => {
     expect(report.results.find((r) => r.paymentId === 'p-fail').resultType).toBe('StatusMismatch');
   });
 
+  it('refuses to reconcile or refund Unknown payments when no settlement file exists (manual and nightly)', async () => {
+    const { service, repo, paymentOutcomes } = setup([
+      { id: 'p-unk', reference: 'PAY-UNK', billerId, status: PAYMENT_STATUS.UNKNOWN, billAmount: new Money('200.00') },
+    ]);
+
+    await expect(service.runForBiller({ billerId, settlementDate: '2026-12-17' }))
+      .rejects.toMatchObject({ code: 'SETTLEMENT_FILE_NOT_FOUND' });
+    expect(paymentOutcomes.applyOutcome).not.toHaveBeenCalled();
+    expect(repo.reports).toHaveLength(0);
+
+    const nightlyReports = await service.runNightly('2026-12-17');
+    expect(nightlyReports).toEqual([]);
+    expect(paymentOutcomes.applyOutcome).not.toHaveBeenCalled();
+    expect(repo.reports).toHaveLength(0);
+  });
+
+  it('does not let an interim (isFinalSettlement: false) run block a subsequent final settlement run', async () => {
+    const { service, repo, paymentOutcomes } = setup([
+      { id: 'p-unk', reference: 'PAY-UNK', billerId, status: PAYMENT_STATUS.UNKNOWN, billAmount: new Money('200.00') },
+    ]);
+    const interimCsv = 'externalReference,amount,outcome\n';
+    const finalCsv = 'externalReference,amount,outcome\nPAY-UNK,200.00,Paid\n';
+
+    const interim = await service.runForBiller({
+      billerId,
+      settlementDate: '2026-12-17',
+      settlementCsv: interimCsv,
+      isFinalSettlement: false,
+    });
+    expect(interim.id).toBeNull();
+    expect(interim.isFinalSettlement).toBe(false);
+    expect(paymentOutcomes.applyOutcome).not.toHaveBeenCalled();
+    expect(repo.reports).toHaveLength(0);
+
+    const finalReport = await service.runForBiller({
+      billerId,
+      settlementDate: '2026-12-17',
+      settlementCsv: finalCsv,
+      isFinalSettlement: true,
+    });
+    expect(finalReport.id).not.toBeNull();
+    expect(paymentOutcomes.applyOutcome).toHaveBeenCalledTimes(1);
+    expect(paymentOutcomes.applyOutcome).toHaveBeenCalledWith(expect.objectContaining({
+      paymentReference: 'PAY-UNK',
+      source: 'Settlement',
+    }));
+    expect(repo.reports).toHaveLength(1);
+  });
+
   it('starts nightly reconciliation automatically when Cairo time reaches the schedule and can be disabled for worker migration', async () => {
     const runNightly = jest.fn(async () => []);
     const enabled = new ReconciliationScheduler(

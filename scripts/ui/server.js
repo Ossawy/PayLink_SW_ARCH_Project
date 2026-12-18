@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { createServer, request as httpRequest } from 'node:http';
+import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 
 /**
@@ -15,6 +15,7 @@ const FILES = {
   '/app.js': ['app.js', 'text/javascript'],
   '/checks.js': ['checks.js', 'text/javascript'],
 };
+const HEADERS = ['authorization', 'content-type', 'idempotency-key']; // what PayLink needs from the browser
 const DEMO_USERS = { customer: 'demo-customer', agent: 'demo-agent', support: 'demo-support', admin: 'demo-admin' };
 
 export function createUiServer({ apiUrl, mockUrls, demoPassword }) {
@@ -22,19 +23,21 @@ export function createUiServer({ apiUrl, mockUrls, demoPassword }) {
     .writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
 
   /** The address always comes from the settings. Only the path can come from the browser. */
-  function forward(request, response, baseUrl, path) {
-    const { hostname, port, host } = new URL(baseUrl);
-    const headers = { ...request.headers };
-    delete headers.host;
-    const target = httpRequest({ hostname, port, path, method: request.method, headers, agent: false }, (answer) => {
-      response.writeHead(answer.statusCode, answer.headers);
-      answer.pipe(response);
-    });
-    target.on('error', () => {
-      if (response.headersSent) response.destroy();
-      else send(response, 502, { message: `Nothing answers on ${host}. Is it running?` });
-    });
-    request.pipe(target);
+  async function forward(request, response, baseUrl, path) {
+    const base = new URL(baseUrl);
+    const target = new URL(path, base);
+    if (target.origin !== base.origin) return send(response, 400, { message: 'This address is not allowed.' });
+
+    const headers = {};
+    for (const name of HEADERS) if (request.headers[name]) headers[name] = request.headers[name];
+    let body = '';
+    for await (const part of request.setEncoding('utf8')) body += part;
+    try {
+      const answer = await fetch(target, { method: request.method, headers, body: body || undefined, redirect: 'error' });
+      return response.writeHead(answer.status, { 'content-type': 'application/json' }).end(await answer.text());
+    } catch {
+      return send(response, 502, { message: `Nothing answers on ${base.host}. Is it running?` });
+    }
   }
 
   async function demoLogin(response) {
@@ -66,9 +69,9 @@ export function createUiServer({ apiUrl, mockUrls, demoPassword }) {
         return response.writeHead(200, { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store' }).end(content);
       }
       if (pathname === '/demo-login' && request.method === 'POST') return await demoLogin(response);
-      if (pathname.startsWith('/api/')) return forward(request, response, apiUrl, pathname.slice(4) + search);
+      if (pathname.startsWith('/api/')) return await forward(request, response, apiUrl, pathname.slice(4) + search);
       const mockUrl = mockUrls[pathname.replace('/mocks/', '')];
-      if (mockUrl && request.method === 'POST') return forward(request, response, mockUrl, '/control');
+      if (mockUrl && request.method === 'POST') return await forward(request, response, mockUrl, '/control');
       return send(response, 404, { message: 'Not found' });
     } catch {
       return send(response, 502, { message: 'The PayLink API does not answer. Is it running?' });

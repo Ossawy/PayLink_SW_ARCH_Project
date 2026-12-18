@@ -14,7 +14,7 @@ const echo = () => createServer(async (request, response) => {
   let body = '';
   for await (const part of request) body += part;
   response.writeHead(request.url === '/refused' ? 403 : 200, { 'content-type': 'application/json' })
-    .end(JSON.stringify({ accessToken: 'a-token', method: request.method, url: request.url, login: request.headers.authorization, body }));
+    .end(JSON.stringify({ accessToken: 'a-token', method: request.method, url: request.url, login: request.headers.authorization, key: request.headers['idempotency-key'], body }));
 });
 let ui;
 let uiWithoutPassword;
@@ -45,11 +45,12 @@ test.each([['/', 'PayLink test page'], ['/app.js', 'import'], ['/checks.js', 'CH
 });
 
 test('/api goes to PayLink with the method, the login, the body and the status', async () => {
-  const request = { method: 'POST', headers: { authorization: 'Bearer x' }, body: '{"a":1}' };
+  const request = { method: 'POST', headers: { authorization: 'Bearer x', 'idempotency-key': 'k-1' }, body: '{"a":1}' };
 
   expect(await get(`${ui}/api/payments?limit=1`, request))
-    .toMatchObject({ status: 200, body: { method: 'POST', url: '/payments?limit=1', login: 'Bearer x', body: '{"a":1}' } });
+    .toMatchObject({ status: 200, body: { method: 'POST', url: '/payments?limit=1', login: 'Bearer x', key: 'k-1', body: '{"a":1}' } });
   expect((await get(`${ui}/api/refused`)).status).toBe(403);
+  expect((await get(`${ui}/api//other.example/x`)).status).toBe(400); // never to another address
 });
 
 test('/mocks changes a biller, and a biller that is not running gives a clear message', async () => {

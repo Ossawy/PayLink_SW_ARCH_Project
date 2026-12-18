@@ -56,6 +56,8 @@ jobs:
 
   compose:
     name: Compose smoke test
+    env:
+      ELECTROCO_SIGNING_KEY: ci-only-electroco-signing-key-not-a-secret # not the default, so the API and the mock must share it
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -108,6 +110,13 @@ jobs:
           reference=$(PAYLINK_REQUEST_KEY=pay-1 paylink pay "$inquiry" | jq -r .reference)
           paylink status "$reference" | jq -e 'select(.status == "Completed" and .totalAmount == "352.50")'
           paylink balance | jq -e 'select(.available == "147.50" and .held == "0.00")'
+          docker compose exec -T api node --input-type=module -e '
+            const { ElectroCoAdapter } = await import("/app/dist/modules/biller-integration/electroco/electroco.adapter.js");
+            const { ELECTROCO_URL: url, ELECTROCO_VERSION, ELECTROCO_SIGNING_KEY: signingKey } = process.env;
+            const adapter = new ElectroCoAdapter({ url, timeoutMs: 5000, version: ELECTROCO_VERSION || undefined, signingKey });
+            const result = await adapter.queryStatus({ paymentReference: process.argv[1] });
+            console.log(result.type);
+            process.exit(result.type === "Confirmed" ? 0 : 1);' "$reference"
       - name: Rebuild and check health again
         run: |
           docker compose down

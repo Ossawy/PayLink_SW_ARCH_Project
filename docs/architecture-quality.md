@@ -38,7 +38,7 @@ The runner sends 100 payments per second and divides by the whole time, also the
 
 **Target (NFR-3):** a problem at one biller must not stop payments to the others.
 
-**Result:** this evidence is from #174, which is **not in `main` yet** (commit [`3a255f7`](https://github.com/Ossawy/PayLink_SW_ARCH_Project/commit/3a255f7), [passing CI run](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/50202970895)). Its `test/integration/resilience.spec.js` pays all three billers at the same moment while one of them is down or too slow. In all 6 cases, the other two payments completed and only the problem biller's money stayed held. Hard case 2, already in `main`, shows that a biller that does not answer within the time limit makes the payment Unknown, with the money held, and that PayLink asks again after 1, 5 and 15 minutes. Hard case 5, which is also not in `main` yet (#169), shows that a broken SMS provider does not change the payment.
+**Result:** this evidence comes from #174 (tested on commit [`82f6eed`](https://github.com/Ossawy/PayLink_SW_ARCH_Project/commit/82f6eed)). Its `test/integration/resilience.spec.js` pays all three billers at the same moment while one of them is down or too slow. In all 6 cases, the other two payments completed and only the problem biller's money stayed held. Hard case 2, already in `main`, shows that a biller that does not answer within the time limit makes the payment Unknown, with the money held, and that PayLink asks again after 1, 5 and 15 minutes. Hard case 5, also in `main`, shows that a broken SMS provider does not change the payment.
 
 **Why:** every biller has its own adapter with its own time limit, and no shared queue waits for one biller. An unclear answer never fails a payment, so no money is lost or charged twice. Notifications are sent after the payment is saved, through events (Observer).
 
@@ -48,7 +48,7 @@ The runner sends 100 payments per second and divides by the whole time, also the
 
 **Target (NFR-4):** a new biller needs only the Biller Integration module and configuration.
 
-**Result:** hard case 8, already in `main`, adds a fourth biller with one adapter and a row in the catalog, and pays through it without changing the payment code. The ElectroCo v2 change is **not in `main` yet** (#173, commit [`be043ae`](https://github.com/Ossawy/PayLink_SW_ARCH_Project/commit/be043ae), [passing CI run](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/50202965373)). It touched only `src/modules/biller-integration/electroco/` and `mocks/electroco/`: `git diff` against `main` shows no other file.
+**Result:** hard case 8, already in `main`, adds a fourth biller with one adapter and a row in the catalog, and pays through it without changing the payment code. The ElectroCo v2 change comes from #173 (tested on commit [`be043ae`](https://github.com/Ossawy/PayLink_SW_ARCH_Project/commit/be043ae), [passing CI run](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/50202965373)). It touched only `src/modules/biller-integration/electroco/` and `mocks/electroco/`: `git diff` against `main` shows no other file.
 
 **Why:** payments know only the `BillerGateway` interface. The Factory picks the adapter by the code saved in the database, and the Adapter hides each biller's format (JSON, XML or callbacks).
 

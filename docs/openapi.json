@@ -339,101 +339,6 @@
         ]
       }
     },
-    "/admin/fee-rules": {
-      "get": {
-        "operationId": "FeeAdminController_list",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "Fees"
-        ]
-      }
-    },
-    "/admin/fee-rules/{categoryId}": {
-      "put": {
-        "operationId": "FeeAdminController_replace",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "Fees"
-        ]
-      }
-    },
-    "/admin/promotions": {
-      "post": {
-        "operationId": "FeeAdminController_promote",
-        "parameters": [],
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "Fees"
-        ]
-      }
-    },
-    "/admin/limit-rules": {
-      "get": {
-        "operationId": "LimitAdminController_list",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "Payment limits"
-        ]
-      }
-    },
-    "/admin/limit-rules/{level}": {
-      "put": {
-        "operationId": "LimitAdminController_replace",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "Payment limits"
-        ]
-      }
-    },
     "/inquiries": {
       "post": {
         "operationId": "InquiryController_create",
@@ -890,6 +795,182 @@
           "Payments"
         ]
       }
+    },
+    "/admin/fee-rules": {
+      "get": {
+        "operationId": "FeeAdminController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Fees"
+        ]
+      }
+    },
+    "/admin/fee-rules/{categoryId}": {
+      "put": {
+        "operationId": "FeeAdminController_replace",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Fees"
+        ]
+      }
+    },
+    "/admin/promotions": {
+      "post": {
+        "operationId": "FeeAdminController_promote",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Fees"
+        ]
+      }
+    },
+    "/admin/limit-rules": {
+      "get": {
+        "operationId": "LimitAdminController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Payment limits"
+        ]
+      }
+    },
+    "/admin/limit-rules/{level}": {
+      "put": {
+        "operationId": "LimitAdminController_replace",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Payment limits"
+        ]
+      }
+    },
+    "/support/notifications": {
+      "get": {
+        "operationId": "NotificationController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Notification"
+        ]
+      }
+    },
+    "/admin/reconciliation/runs": {
+      "post": {
+        "operationId": "ReconciliationController_run",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunReconciliationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Reconciliation"
+        ]
+      }
+    },
+    "/admin/reconciliation/reports": {
+      "get": {
+        "operationId": "ReconciliationController_listReports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Reconciliation"
+        ]
+      }
+    },
+    "/admin/reconciliation/reports/{id}": {
+      "get": {
+        "operationId": "ReconciliationController_getReport",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Reconciliation"
+        ]
+      }
     }
   },
   "info": {
@@ -1229,6 +1310,32 @@
           "completedAt",
           "biller",
           "history"
+        ]
+      },
+      "RunReconciliationDto": {
+        "type": "object",
+        "properties": {
+          "billerId": {
+            "type": "string"
+          },
+          "settlementDate": {
+            "type": "string",
+            "example": "2026-12-17"
+          },
+          "settlementCsv": {
+            "type": "string"
+          },
+          "sourceReference": {
+            "type": "string"
+          },
+          "isFinalSettlement": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "billerId",
+          "settlementDate"
         ]
       }
     }

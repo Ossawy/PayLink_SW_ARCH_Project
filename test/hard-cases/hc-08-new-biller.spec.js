@@ -29,7 +29,7 @@ import { serverUrl, startPayLink } from '../paylink-app.js';
       SELECT biller.id, service_categories.id, 'Internet test', '["accountNumber"]', true
       FROM biller CROSS JOIN service_categories WHERE service_categories.name='Internet' RETURNING id
     `, [adapter.code]);
-    const inquiry = await paylink.inquire(service.id, { accountNumber: '12345678' });
+    const inquiry = await paylink.inquire({ accountNumber: '12345678' }, undefined, service.id);
     expect(inquiry).toMatchObject({ billAmount: '200.01', serviceFee: '4.00', totalAmount: '204.01' });
     const response = await paylink.pay(inquiry.inquiryId);
     expect(response.status).toBe(201);

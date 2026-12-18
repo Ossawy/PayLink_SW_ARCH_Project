@@ -56,6 +56,7 @@ jobs:
       - name: Start from a clean checkout and check health
         run: |
           docker compose config --quiet
+          docker compose -f compose.yaml -f compose.dev.yaml config --quiet
           docker compose up --wait --wait-timeout 90
           curl --fail --silent --show-error http://127.0.0.1:3000/health
       - name: Check that the API can reach the ElectroCo mock

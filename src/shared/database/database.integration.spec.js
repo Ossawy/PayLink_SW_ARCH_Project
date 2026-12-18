@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, test } from '@jest/globals';
 import { runner } from 'node-pg-migrate';
@@ -16,6 +17,8 @@ import { TransactionRunner } from './transaction-runner.js';
 
 const databaseUrl = process.env.PAYLINK_H1_TEST_DATABASE_URL;
 const integration = databaseUrl ? describe : describe.skip;
+const migrationsDir = new URL('../../../migrations/', import.meta.url);
+const migrationCount = readdirSync(fileURLToPath(migrationsDir)).filter((name) => name.endsWith('.sql')).length;
 
 const baseTables = [
   'audit_logs', 'biller_services', 'billers', 'fee_rules', 'fund_holds', 'ledger_entries',
@@ -200,7 +203,7 @@ integration('H1 database foundation', () => {
     await runMigrations(pool);
     const sentinel = await pool.query("SELECT id FROM service_categories WHERE name = 'startup-sentinel'");
     expect(sentinel.rowCount).toBe(1);
-    expect((await pool.query('SELECT name FROM pgmigrations')).rowCount).toBe(6);
+    expect((await pool.query('SELECT name FROM pgmigrations')).rowCount).toBe(migrationCount);
     await pool.query("DELETE FROM service_categories WHERE name = 'startup-sentinel'");
   });
 

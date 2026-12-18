@@ -71,7 +71,7 @@ import { serverUrl, startPayLink } from '../paylink-app.js';
 
   test('nobody can ask for a bill or pay without logging in', async () => {
     for (const path of ['/inquiries', '/payments', '/agent/payments']) {
-      expect((await paylink.asGuest(path)).status).toBe(401);
+      expect((await paylink.api.post(path)).status).toBe(401);
     }
   });
 

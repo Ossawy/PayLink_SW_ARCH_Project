@@ -4,7 +4,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { setupApp } from '../../app.setup.js';
 import { AuthModule } from '../../shared/auth/auth.module.js';
-import { AuthenticationGuard } from '../../shared/auth/guards.js';
+import { AuthTokens } from '../../shared/auth/tokens.js';
 import {
   FakeAccountsPort, FakeFeesPort, FakeFraudPort, FakeTransactionRunner, FakeWalletPort,
 } from '../../shared/contracts/fakes.js';
@@ -16,6 +16,7 @@ import { PaymentController } from './adapters/payment.controller.js';
 import { PaymentRepository } from './adapters/payment.repository.js';
 import { CreatePaymentService } from './application/create-payment.service.js';
 import { PaymentDispatcher } from './application/payment-dispatcher.js';
+import { PaymentQueryService } from './application/payment-query.service.js';
 
 // The API is real. The database and Hamza's modules are fakes.
 const inquiryId = '00000000-0000-4000-8000-000000000001';
@@ -46,10 +47,13 @@ const fraud = new FakeFraudPort();
 const wallet = new FakeWalletPort();
 let user;
 let app;
+let tokens;
 
-const pay = (body, key = 'key-1', path = '/payments') => {
+const pay = async (body, key = 'key-1', path = '/payments') => {
   const call = request(app.getHttpServer()).post(path).send({ inquiryId, ...body });
-  return key ? call.set('Idempotency-Key', key) : call;
+  if (user) call.auth(await tokens.issue(user), { type: 'bearer' });
+  if (key) call.set('Idempotency-Key', key);
+  return call;
 };
 
 beforeAll(async () => {
@@ -58,6 +62,7 @@ beforeAll(async () => {
     controllers: [PaymentController],
     providers: [
       CreatePaymentService,
+      PaymentQueryService,
       { provide: PaymentDispatcher, useValue: { send: async () => {} } }, // tested in payment-outcome.spec.js
       { provide: ACCOUNTS_PORT, useValue: new FakeAccountsPort([{ id: customerId }, { id: agentId, role: 'Agent', walletId: 'wallet-2' }]) },
       { provide: FRAUD_PORT, useValue: fraud },
@@ -67,12 +72,9 @@ beforeAll(async () => {
       { provide: PaymentRepository, useValue: payments },
       { provide: TransactionRunner, useValue: new FakeTransactionRunner() },
     ],
-  }).overrideGuard(AuthenticationGuard).useValue({ canActivate: () => true }).compile(); // each test sets the user
+  }).compile();
   app = setupApp(testingModule.createNestApplication());
-  app.use((req, res, next) => {
-    req.user = user;
-    next();
-  });
+  tokens = app.get(AuthTokens);
   await app.init();
 });
 

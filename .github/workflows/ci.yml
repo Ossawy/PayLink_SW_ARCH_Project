@@ -156,9 +156,9 @@ jobs:
           trap 'rm -rf "$STATE_DIR" "$CHECKOUT_1" "$CHECKOUT_2"' EXIT
           git archive HEAD | tar -x -C "$CHECKOUT_1"
           git archive HEAD | tar -x -C "$CHECKOUT_2"
+          docker compose down
           export PAYLINK_DEPLOY_STATE_DIR="$STATE_DIR"
           export COMPOSE_PROJECT_NAME="paylink"
-          docker compose down
           (cd "$CHECKOUT_1" && bash scripts/deploy.sh "ci-v1")
           (cd "$CHECKOUT_2" && bash scripts/deploy.sh "ci-v2")
           (cd "$CHECKOUT_2" && bash scripts/rollback.sh)

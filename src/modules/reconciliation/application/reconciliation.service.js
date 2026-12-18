@@ -98,7 +98,7 @@ export class ReconciliationService {
     const settlementRecords = await this.transactions.run(
       (tx) => this.repository.findSettlementRecords(tx, billerId, settlementDate),
     );
-    if (!hasInputCsv && settlementRecords.length === 0) {
+    if (!hasInputCsv && (isFinalSettlement || settlementRecords.length === 0)) {
       throw new DomainError(
         ERROR_KINDS.NOT_FOUND,
         'SETTLEMENT_FILE_NOT_FOUND',

@@ -48,7 +48,7 @@ jobs:
   compose:
     name: Compose smoke test
     env:
-      ELECTROCO_SIGNING_KEY: ci-only-electroco-key # not the default, so the API and the mock must share it
+      ELECTROCO_SIGNING_KEY: ci-only-electroco-signing-key-not-a-secret # not the default, so the API and the mock must share it
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

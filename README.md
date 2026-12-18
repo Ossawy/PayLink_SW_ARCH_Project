@@ -79,7 +79,7 @@ npm start
 
 `main` is the default branch. Track work in GitHub issues, branch from `main`, and open a pull request back into `main`. The active **Protect main** ruleset requires one approving review and successful **Node checks** and **Compose smoke test** results. Ask a teammate to review the PR and resolve all review conversations before merging.
 
-The **CI** workflow runs on pushes and pull requests into `main`. **Node checks** installs from the lockfile, lints, builds and runs Jest against PostgreSQL 17. It reports line coverage for Money and module domain code and requires more than 70%. For local integration tests, set `PAYLINK_H1_TEST_DATABASE_URL` and `PAYLINK_H2_TEST_DATABASE_URL` to separate empty disposable databases. Each suite skips when its URL is unset. **Compose smoke test** checks `/health` on startup and after rebuilding the image. See the PR checks for hosted results.
+The **CI** workflow runs on every push. Pull requests show the results from their latest branch commit. **Node checks** installs from the lockfile, lints, builds and runs Jest against PostgreSQL 17. It reports line coverage for Money and module domain code and requires more than 70%. For local integration tests, set `PAYLINK_H1_TEST_DATABASE_URL` and `PAYLINK_H2_TEST_DATABASE_URL` to separate empty disposable databases. Each suite skips when its URL is unset. **Compose smoke test** checks `/health` on startup and after rebuilding the image. See the PR checks for hosted results.
 
 Confirm that the instructor and TAs have repository access. After the Phase 1 pull requests are reviewed and merged, place `phase-1` on the exact submission commit, push the tag, and check that both jobs are green under **Actions**.
 

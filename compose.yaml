@@ -112,6 +112,8 @@ services:
     command: ["node", "mocks/electroco/server.js"]
     ports:
       - "127.0.0.1:${ELECTROCO_PORT:-4001}:4001"
+    environment:
+      ELECTROCO_SIGNING_KEY: ${ELECTROCO_SIGNING_KEY:-local-electroco-signing-key} # the same key as the API
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4001/control').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 5s

@@ -45,6 +45,20 @@ Expect HTTP 200 and `{"status":"ok"}`. This checks API liveness. Compose checks 
 
 Compose has built-in local defaults. To override them, copy `.env.example` to `.env` and edit the values. On Windows PowerShell use `Copy-Item .env.example .env` and `curl.exe`. Set `API_PORT` to change the published API port, which defaults to `3000` on loopback. The API can reach PostgreSQL as `db:5432` on the Compose network. PostgreSQL has no published host port.
 
+The new database has no billers or users. Choose a password for the demo users, set `DEMO_PASSWORD` in `.env`, and run this once:
+
+```sh
+docker compose run --rm demo-data
+```
+
+It adds the billers, fees, limits and four users: `demo-customer`, `demo-agent`, `demo-admin` and `demo-support`, all ending in `@example.test`. Running it again changes nothing, so a new password needs a new database.
+
+Compose also starts the ElectroCo mock, a fake electricity company, on [http://localhost:4001](http://localhost:4001). Set `ELECTROCO_PORT` to use another port. Every meter owes 350.00 EGP, except 404. To try a problem, change its mode to `slow`, `refuse`, `broken` or `down`, and use `normal` to change it back.
+
+```sh
+curl -X POST http://localhost:4001/control -d '{"mode":"down"}'
+```
+
 Run `docker compose up --build` after changes to the API or Dockerfile. Use Ctrl+C to stop an attached session, then run `docker compose down` to remove the containers and network while retaining the PostgreSQL volume.
 
 ## Run and test locally
@@ -75,7 +89,7 @@ Confirm that the instructor and TAs have repository access. After the Phase 1 pu
 | --- | --- |
 | Docker cannot connect to its daemon | Start Docker Desktop or Docker Engine and run `docker info`. |
 | Port 3000 is occupied | Stop the existing listener or set a free `API_PORT` in `.env`, then use that port in the health URL. |
-| A service fails to start | Run `docker compose config --quiet`, `docker compose ps`, and `docker compose logs api db`. |
+| A service fails to start | Run `docker compose config --quiet`, `docker compose ps`, and `docker compose logs api db electroco`. |
 | Database overrides differ from the original settings | The PostgreSQL image applies its initial user, database, and password when the named volume is first initialized. Reuse the original values or ask the team how to migrate the existing database. |
 | `npm start` cannot find `dist/main.js` | Run `npm ci` and `npm run build` first. |
 

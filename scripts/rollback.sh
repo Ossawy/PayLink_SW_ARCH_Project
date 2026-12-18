@@ -1,9 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-STATE_DIR=".deploy"
+STATE_DIR="${PAYLINK_DEPLOY_STATE_DIR:-${HOME}/.paylink-deploy}"
+ENV_FILE="${PAYLINK_ENV_FILE:-${STATE_DIR}/deploy.env}"
+COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-paylink}"
 API_PORT="${API_PORT:-3000}"
 TARGET_TAG="${1:-}"
+
+mkdir -p "$STATE_DIR"
+
+if command -v flock >/dev/null 2>&1; then
+  exec 9>"${STATE_DIR}/deploy.lock"
+  flock 9
+else
+  LOCK_DIR="${STATE_DIR}/deploy.lock.d"
+  while ! mkdir "$LOCK_DIR" 2>/dev/null; do
+    sleep 1
+  done
+  trap 'rmdir "$LOCK_DIR" >/dev/null 2>&1 || true' EXIT
+fi
 
 if [ -z "$TARGET_TAG" ]; then
   if [ -f "${STATE_DIR}/previous-tag" ]; then
@@ -25,8 +40,13 @@ if ! docker image inspect "paylink-mocks:${TARGET_TAG}" >/dev/null 2>&1; then
   exit 1
 fi
 
+COMPOSE_ARGS=(compose --project-name "$COMPOSE_PROJECT_NAME")
+if [ -f "$ENV_FILE" ]; then
+  COMPOSE_ARGS+=(--env-file "$ENV_FILE")
+fi
+
 echo "Rolling back PayLink stack to PAYLINK_TAG=${TARGET_TAG}"
-PAYLINK_TAG="$TARGET_TAG" docker compose up -d --no-build --wait --wait-timeout 120
+PAYLINK_TAG="$TARGET_TAG" docker "${COMPOSE_ARGS[@]}" up -d --no-build --wait --wait-timeout 120
 
 echo "Verifying API liveness and readiness after rollback..."
 curl --fail --silent --show-error "http://127.0.0.1:${API_PORT}/health"

@@ -1,11 +1,11 @@
 # Rollback Procedure
 
-Every deployment tags both images (`paylink-app:<sha>` and `paylink-mocks:<sha>`) with the Git commit SHA and records `.deploy/previous-tag` before switching `.deploy/current-tag`. Rolling back restarts the previous verified image tag without rebuilding.
+Every deployment tags both images (`paylink-app:<sha>` and `paylink-mocks:<sha>`) with the Git commit SHA and records `previous-tag` and `current-tag` in `${PAYLINK_DEPLOY_STATE_DIR:-$HOME/.paylink-deploy}` (outside the Git checkout). Rolling back restarts the previous verified image tag without rebuilding.
 
 ## 1. Roll Back to the Previous Version
 
 ```sh
-# Roll back automatically to .deploy/previous-tag:
+# Roll back automatically to ${PAYLINK_DEPLOY_STATE_DIR}/previous-tag:
 bash scripts/rollback.sh
 
 # Or roll back to a specific commit tag:
@@ -13,11 +13,13 @@ bash scripts/rollback.sh <previous-commit-sha>
 ```
 
 What `scripts/rollback.sh` does:
-1. Confirms `paylink-app:<target-tag>` and `paylink-mocks:<target-tag>` exist locally.
-2. Runs `PAYLINK_TAG=<target-tag> docker compose up -d --no-build --wait --wait-timeout 120`.
-3. Verifies `GET http://127.0.0.1:3000/health` returns `200 {"status":"ok"}`.
-4. Verifies `GET http://127.0.0.1:3000/health/ready` returns `200 {"status":"ready","checks":{"database":"ok","broker":"ok"}}`.
-5. Updates `.deploy/current-tag` to `<target-tag>`.
+1. Acquires the same exclusive deploy lock (`${PAYLINK_DEPLOY_STATE_DIR}/deploy.lock`) used by `scripts/deploy.sh` so a manual rollback cannot race an automated deployment.
+2. Resolves `<target-tag>` from the first argument or from `${PAYLINK_DEPLOY_STATE_DIR}/previous-tag`.
+3. Confirms `paylink-app:<target-tag>` and `paylink-mocks:<target-tag>` exist locally.
+4. Runs `PAYLINK_TAG=<target-tag> docker compose --project-name "${COMPOSE_PROJECT_NAME:-paylink}" up -d --no-build --wait --wait-timeout 120` (loading `${PAYLINK_ENV_FILE:-${PAYLINK_DEPLOY_STATE_DIR}/deploy.env}` when present).
+5. Verifies `GET http://127.0.0.1:3000/health` returns `200 {"status":"ok"}`.
+6. Verifies `GET http://127.0.0.1:3000/health/ready` returns `200 {"status":"ready","checks":{"database":"ok","broker":"ok"}}`.
+7. Updates `${PAYLINK_DEPLOY_STATE_DIR}/current-tag` to `<target-tag>`.
 
 ## 2. Database Migration Safety During Rollback
 
@@ -27,4 +29,4 @@ What `scripts/rollback.sh` does:
 
 ## 3. Verification Record
 
-`scripts/deploy.sh` and `scripts/rollback.sh` are exercised automatically in every CI run of **Compose smoke test** (`deploy ci-v1` → `deploy ci-v2` → `rollback ci-v1` → verify `/health/ready` returns 200 and `.deploy/current-tag` equals `ci-v1`).
+`scripts/deploy.sh` and `scripts/rollback.sh` are exercised automatically in every CI run of **Compose smoke test**: two deployments (`ci-v1`, `ci-v2`) run from separate fresh checkout directories sharing `PAYLINK_DEPLOY_STATE_DIR`, followed by `bash scripts/rollback.sh` with no explicit tag argument, verifying `current-tag` returns to `ci-v1` and `GET /health/ready` returns `200`.

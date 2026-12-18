@@ -537,6 +537,8 @@ package "Reconciliation" {
         * settlement_date : DATE
         source_reference : TEXT
         * imported_at : TIMESTAMPTZ
+        --
+        UQ (biller_id, settlement_date, external_reference)
     }
 
     entity "reconciliation_reports" as reconciliation_reports {
@@ -545,6 +547,8 @@ package "Reconciliation" {
         * biller_id : UUID <<FK>>
         * report_date : DATE
         * generated_at : TIMESTAMPTZ
+        --
+        UQ (biller_id, report_date)
     }
 
     entity "reconciliation_results" as reconciliation_results {
@@ -639,7 +643,7 @@ package "Shared Infrastructure" {
     entity "outbox_events" as outbox_events {
         * id : UUID <<PK>>
         --
-        * payment_id : UUID <<FK>>
+        payment_id : UUID <<FK>>
         callback_id : UUID <<FK>>
         payment_retry_id : UUID <<FK, UQ>>
         notification_id : UUID <<FK>>
@@ -662,12 +666,11 @@ package "Shared Infrastructure" {
 
     note bottom of outbox_events
         Durable scheduling and recoverable claims.
+        payment_id is nullable for reconciliation events
+        (reconciliation.requested, reconciliation.outcome-found).
 
-        Dispatch, outcomes, hold release,
-        status queries and notification delivery.
-
-        Expired claims do not authorize
-        financially ambiguous resubmissions.
+        Relayed to RabbitMQ (paylink.events) with
+        SKIP LOCKED leases and publisher confirms.
     end note
 
     ' audit_logs is part of the independent core schema.

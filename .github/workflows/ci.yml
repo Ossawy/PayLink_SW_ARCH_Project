@@ -147,9 +147,28 @@ jobs:
           docker compose up --build --wait --wait-timeout 120
           curl --fail --silent --show-error http://127.0.0.1:3000/health
           curl --fail --silent --show-error http://127.0.0.1:3000/health/ready
+      - name: Verify deploy and rollback scripts
+        run: |
+          bash scripts/deploy.sh "ci-v1"
+          bash scripts/deploy.sh "ci-v2"
+          bash scripts/rollback.sh "ci-v1"
+          test "$(cat .deploy/current-tag)" = "ci-v1"
       - name: Print service logs on failure
         if: failure()
         run: docker compose logs --no-color
       - name: Stop services
         if: always()
         run: docker compose down
+
+  deploy:
+    name: Deploy local stack
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [node, compose]
+    runs-on: self-hosted
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Deploy commit-tagged images and verify readiness
+        run: bash scripts/deploy.sh "${{ github.sha }}"

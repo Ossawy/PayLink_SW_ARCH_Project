@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../../shared/auth/auth.module.js';
 import { EventsModule } from '../../shared/events/events.module.js';
-import { AccountsModule } from '../accounts-wallet/accounts.module.js';
+import { AccountsWalletModule } from '../accounts-wallet/index.js';
 import { NotificationController } from './adapters/notification.controller.js';
 import { NotificationGateway, createNotificationGateway } from './adapters/simulated-channels.js';
 import { NotificationRepository } from './adapters/notification.repository.js';
@@ -12,7 +12,7 @@ import { NOTIFICATION_SETTINGS, loadNotificationSettings } from './domain/notifi
 
 /** SMS, push and email after a payment. Listens to events. Owner: Ahmed Ali. */
 @Module({
-  imports: [AccountsModule, AuthModule, EventsModule],
+  imports: [AccountsWalletModule, AuthModule, EventsModule],
   controllers: [NotificationController],
   providers: [
     NotificationRepository,
@@ -25,3 +25,5 @@ import { NOTIFICATION_SETTINGS, loadNotificationSettings } from './domain/notifi
   exports: [NotificationService],
 })
 export class NotificationsModule {}
+
+export { NotificationService };

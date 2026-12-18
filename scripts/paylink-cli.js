@@ -1,5 +1,5 @@
 const commands = new Map([
-  ['register', ['POST', '/auth/register', ([identifier]) => ({ identifier, password: process.env.PAYLINK_PASSWORD })]],
+  ['register', ['POST', '/auth/register', ([identifier, phoneNumber]) => ({ identifier, phoneNumber, password: process.env.PAYLINK_PASSWORD })]],
   ['login', ['POST', '/auth/login', ([identifier]) => ({ identifier, password: process.env.PAYLINK_PASSWORD })]],
   ['balance', ['GET', '/wallet']],
   ['top-up', ['POST', '/wallet/top-ups', ([amount]) => ({ amount })]],
@@ -9,7 +9,8 @@ const commands = new Map([
 ]);
 
 const HELP = `Usage: node scripts/paylink-cli.js <command> [arguments]
-  register <identifier>, login <identifier>  read password from PAYLINK_PASSWORD
+  register <identifier> [phone-number], login <identifier>  read password from PAYLINK_PASSWORD
+  (PayLink sends an SMS only to customers with a phone number)
   balance
   top-up <decimal-amount>
   inquire <service-id> '<JSON inputs>' [decimal-amount]

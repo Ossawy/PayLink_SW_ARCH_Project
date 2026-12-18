@@ -38,10 +38,10 @@ export class NetCoMismatchDto {
   @ApiProperty({ type: String, required: false, nullable: true })
   actualAdapterCode;
 
-  @ApiProperty({ type: String, required: false, example: 250.00 })
+  @ApiProperty({ type: String, required: false, example: '250.00' })
   expectedBillAmount;
 
-  @ApiProperty({ type: String, required: false, example: 205.00 })
+  @ApiProperty({ type: String, required: false, example: '205.00' })
   reportedBillAmount;
 }
 

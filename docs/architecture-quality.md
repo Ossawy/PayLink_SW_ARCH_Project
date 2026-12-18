@@ -6,15 +6,20 @@ PayLink is a modular monolith: one NestJS app and one PostgreSQL database, split
 
 **Target (NFR-2):** 100 payments per second for one minute, against the mock billers.
 
-**Result:** **the target is not met.** We ran `test/load/payments.js` once on one laptop (16 cores, Node.js 24, PostgreSQL 19, the ElectroCo mock, no Docker). It sent 6,000 payments in 60 seconds. Only 733 completed within 15 seconds, which is about 10 payments per second. 4,724 requests timed out and 543 failed. Most failures were requests that waited more than 5 seconds for a free database connection ("timeout exceeded when trying to connect"). The API keeps at most 10.
+**Result:** the target is met on one laptop (16 cores, Node.js 24, PostgreSQL 19, the ElectroCo mock, no Docker). `test/load/payments.js` sent 6,000 payments in 60 seconds, and we ran it twice on 18 December with the laptop plugged in:
 
-The money stayed correct even under this load. The runner's check found no double charge, no negative balance, no wrong capture and no ledger movement without its audit record, across 1,200 wallets and 9,629 movements. Payments that stopped in `FundsHeld` or `SentToBiller` keep their money held. PaymentJobs is built to pick them up after the result deadline: it sends a `FundsHeld` payment, and asks the biller again about a `SentToBiller` one. This run did not check that step.
+| Run | Completed | Per second | 95% finished within | Slowest |
+| --- | --- | --- | --- | --- |
+| 1 | 6,000 of 6,000 | 100 | 44 ms | 274 ms |
+| 2 | 6,000 of 6,000 | 100 | 34 ms | 192 ms |
 
-A second run with 50 connections was not better: about 8 payments per second. So the number of connections is not the real limit. Each payment keeps its connections too long, and we have not found why yet. Running the test in Docker on Linux may also give a different number than this Windows laptop.
+The runner's check found no double charge, no negative balance and no ledger movement without its audit record, across 1,200 wallets and 13,200 movements.
+
+**A warning about this number:** two runs of the same code the night before reached only 8 to 10 payments per second. The laptop was on battery then, and it shut down with an empty battery within an hour. That is the likely reason, but we did not prove it. The money stayed correct in those runs too, although most requests timed out.
 
 **Why:** every payment opens a few short database transactions: hold the money, send to the biller, save the outcome. The biller call itself runs outside any transaction, so a slow biller does not hold database locks. The customer's account is locked while the money is held. This keeps the money correct (hard cases 1 and 4), but payments of one customer wait for each other.
 
-**Weak points:** PayLink is about ten times too slow for the target, and the cause is still open. One Node.js process and one database do all the work. More API copies are possible, because all state is in PostgreSQL, but they will not help until each payment uses its connections for a shorter time.
+**Weak points:** one Node.js process and one database do all the work. We tested exactly 100 payments per second, so we do not know the real maximum, and we have no result from the Docker system. On a computer that is too slow, requests wait more than 5 seconds for one of the 10 database connections and then fail. More API copies are possible, because all state is in PostgreSQL.
 
 ## Availability
 

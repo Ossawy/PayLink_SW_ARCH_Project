@@ -109,24 +109,41 @@ export class RabbitMqBroker {
     }
   }
 
-  /** Publishes a persistent event and waits for broker confirmation before resolving. */
+  /** Publishes a persistent mandatory event and waits for broker confirmation before resolving. */
   async publish(event) {
     await this.connect();
+    const channel = this.publishChannel;
     const payload = Buffer.from(JSON.stringify(event), 'utf8');
-    const published = this.publishChannel.publish(EVENT_EXCHANGE, event.type, payload, {
-      persistent: true,
-      contentType: 'application/json',
-      messageId: event.eventId,
-      type: event.type,
-      headers: {
-        schemaVersion: event.version,
-        correlationId: event.eventId,
-      },
-    });
-    if (!published) {
-      await new Promise((resolve) => this.publishChannel.once('drain', resolve));
+    let unroutable = null;
+    const onReturn = (returned) => {
+      if (returned?.properties?.messageId === event.eventId) {
+        unroutable = returned;
+      }
+    };
+    channel.on('return', onReturn);
+    try {
+      const published = channel.publish(EVENT_EXCHANGE, event.type, payload, {
+        persistent: true,
+        mandatory: true,
+        contentType: 'application/json',
+        messageId: event.eventId,
+        type: event.type,
+        headers: {
+          schemaVersion: event.version,
+          correlationId: event.eventId,
+        },
+      });
+      if (!published) {
+        await new Promise((resolve) => channel.once('drain', resolve));
+      }
+      await channel.waitForConfirms();
+      if (unroutable) {
+        const reason = unroutable.fields?.replyText ?? 'NO_ROUTE';
+        throw new Error(`Unroutable event ${event.type} (${event.eventId}): ${reason}`);
+      }
+    } finally {
+      channel.removeListener('return', onReturn);
     }
-    await this.publishChannel.waitForConfirms();
   }
 
   /**
@@ -156,7 +173,7 @@ export class RabbitMqBroker {
   }
 
   async #attachConsumer(subscription) {
-    const channel = await this.connection.createChannel();
+    const channel = await this.connection.createConfirmChannel();
     await channel.prefetch(this.prefetch);
     this.consumeChannels.add(channel);
     const { consumerTag } = await channel.consume(subscription.queue, async (message) => {
@@ -165,6 +182,37 @@ export class RabbitMqBroker {
     });
     subscription.channel = channel;
     subscription.consumerTag = consumerTag;
+  }
+
+  async #publishRetry(channel, queue, message, nextAttempt) {
+    let unroutable = null;
+    const onReturn = (returned) => {
+      if (returned?.fields?.routingKey === queue) {
+        unroutable = returned;
+      }
+    };
+    channel.on('return', onReturn);
+    try {
+      const published = channel.sendToQueue(queue, message.content, {
+        ...message.properties,
+        persistent: true,
+        mandatory: true,
+        headers: {
+          ...message.properties.headers,
+          'x-paylink-attempts': nextAttempt,
+        },
+      });
+      if (!published) {
+        await new Promise((resolve) => channel.once('drain', resolve));
+      }
+      await channel.waitForConfirms();
+      if (unroutable) {
+        const reason = unroutable.fields?.replyText ?? 'NO_ROUTE';
+        throw new Error(`Unroutable retry for ${queue}: ${reason}`);
+      }
+    } finally {
+      channel.removeListener('return', onReturn);
+    }
   }
 
   async #handleDelivery(channel, queue, message, handler) {
@@ -184,15 +232,15 @@ export class RabbitMqBroker {
     } catch (error) {
       if (attempts < this.maxConsumerAttempts) {
         this.logger.warn(`Retrying ${event?.type ?? queue} attempt ${attempts + 1}/${this.maxConsumerAttempts}: ${error.message}`);
-        channel.sendToQueue(queue, message.content, {
-          ...message.properties,
-          persistent: true,
-          headers: {
-            ...message.properties.headers,
-            'x-paylink-attempts': attempts + 1,
-          },
-        });
-        channel.ack(message);
+        try {
+          await this.#publishRetry(channel, queue, message, attempts + 1);
+          channel.ack(message);
+        } catch (retryError) {
+          this.logger.error(
+            `Failed to confirm retry publish for ${event?.type ?? queue}; leaving delivery unacknowledged`,
+            retryError?.stack ?? String(retryError),
+          );
+        }
       } else {
         this.logger.error(`Exhausted retries for ${event?.type ?? queue}; routing to DLQ`, error?.stack ?? String(error));
         channel.nack(message, false, false);

@@ -1,29 +1,38 @@
-import net from 'node:net';
 import { Controller, Dependencies, Get, ServiceUnavailableException } from '@nestjs/common';
+import amqplib from 'amqplib';
 import { DATABASE_POOL } from './shared/database/database.module.js';
 
-function checkTcp(urlString, timeoutMs = 2_000) {
-  return new Promise((resolve) => {
-    let parsed;
-    try {
-      parsed = new URL(urlString);
-    } catch {
-      resolve('down');
-      return;
-    }
-    const port = Number(parsed.port || (parsed.protocol === 'amqps:' ? 5671 : 5672));
-    const socket = net.createConnection({ host: parsed.hostname, port });
-    let settled = false;
-    const finish = (status) => {
-      if (settled) return;
-      settled = true;
-      socket.destroy();
-      resolve(status);
-    };
-    socket.setTimeout(timeoutMs, () => finish('down'));
-    socket.once('connect', () => finish('ok'));
-    socket.once('error', () => finish('down'));
-  });
+async function checkBroker(urlString, timeoutMs = 2_000) {
+  let timedOut = false;
+  let timer = null;
+  const connectPromise = amqplib.connect(urlString, { timeout: timeoutMs }).then(
+    async (connection) => {
+      if (timedOut) {
+        await connection.close().catch(() => {});
+        return null;
+      }
+      return connection;
+    },
+  );
+  connectPromise.catch(() => {});
+
+  try {
+    const timeoutPromise = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        timedOut = true;
+        reject(new Error('AMQP readiness timeout'));
+      }, timeoutMs);
+      timer.unref();
+    });
+    const connection = await Promise.race([connectPromise, timeoutPromise]);
+    if (!connection) return 'down';
+    await connection.close().catch(() => {});
+    return 'ok';
+  } catch {
+    return 'down';
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 @Controller('health')
@@ -52,7 +61,7 @@ export class HealthController {
 
     const useBroker = (process.env.EVENT_TRANSPORT ?? 'in-process').trim().toLowerCase() === 'rabbitmq';
     const broker = useBroker
-      ? await checkTcp(process.env.RABBITMQ_URL ?? 'amqp://guest:guest@localhost:5672')
+      ? await checkBroker(process.env.RABBITMQ_URL ?? 'amqp://guest:guest@localhost:5672')
       : 'skipped';
 
     const ready = database === 'ok' && broker !== 'down';

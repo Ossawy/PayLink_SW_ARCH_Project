@@ -51,7 +51,7 @@ describe('parseSettlementCsv', () => {
     try {
       parseSettlementCsv(csv);
     } catch (error) {
-      expect(error.kind).toBe(ERROR_KINDS.VALIDATION);
+      expect(error.kind).toBe(ERROR_KINDS.INVALID);
       expect(error.code).toBe('INVALID_SETTLEMENT_FILE');
       expect(error.message).toMatch(/row 3/i);
     }
@@ -73,7 +73,7 @@ describe('parseSettlementCsv', () => {
       throw new Error('Expected parseSettlementCsv to throw');
     } catch (error) {
       expect(error).toBeInstanceOf(DomainError);
-      expect(error.kind).toBe(ERROR_KINDS.VALIDATION);
+      expect(error.kind).toBe(ERROR_KINDS.INVALID);
       expect(error.code).toBe('INVALID_SETTLEMENT_FILE');
       expect(error.details.errors).toHaveLength(6);
       expect(error.details.errors[0]).toMatch(/row 2/i);

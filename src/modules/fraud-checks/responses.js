@@ -12,13 +12,13 @@ export class LimitRuleDto {
   @ApiProperty({ type: String, enum: ['Basic', 'Verified'] })
   verification_level;
 
-  @ApiProperty({ type: String, example: 5000.00 })
+  @ApiProperty({ type: String, example: '5000.00' })
   daily_limit;
 
-  @ApiProperty({ type: String, example: 5.00 })
+  @ApiProperty({ type: String, example: '5.00' })
   minimum_amount;
 
-  @ApiProperty({ type: String, example: 10000.00 })
+  @ApiProperty({ type: String, example: '10000.00' })
   maximum_amount;
 
   @ApiProperty({ type: String, format: 'date-time' })
@@ -29,13 +29,13 @@ export class LimitRuleDto {
 }
 
 export class ReplaceLimitRuleDto {
-  @ApiProperty({ type: String, example: 5000.00 })
+  @ApiProperty({ type: String, example: '5000.00' })
   dailyLimit;
 
-  @ApiProperty({ type: String, example: 5.00 })
+  @ApiProperty({ type: String, example: '5.00' })
   minimumAmount;
 
-  @ApiProperty({ type: String, example: 10000.00 })
+  @ApiProperty({ type: String, example: '10000.00' })
   maximumAmount;
 
   @ApiProperty({ type: String, example: 'New limits from the bank', description: '1 to 500 characters, saved in the audit log' })

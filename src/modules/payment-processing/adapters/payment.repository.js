@@ -147,6 +147,31 @@ export class PaymentRepository {
       change.providerErrorCode]);
   }
 
+  /**
+   * The payment, its biller and its history from one query, so they always agree.
+   * Two queries could see a change that finished between them.
+   */
+  async supportDetails(tx, reference) {
+    const { rows: [payment] } = await tx.query(`
+      SELECT payments.reference, payments.status, payments.customer_id AS "customerId", payments.agent_id AS "agentId",
+        payments.bill_amount AS "billAmount", payments.service_fee AS "serviceFee", payments.total_amount AS "totalAmount",
+        payments.failure_message AS reason, payments.created_at AS "createdAt", payments.completed_at AS "completedAt",
+        services.biller_id AS "billerId",
+        COALESCE((
+          SELECT json_agg(json_build_object(
+            'previousState', previous_state, 'newState', new_state, 'reason', reason, 'reasonCode', reason_code,
+            'customerMessage', customer_message, 'providerErrorCode', provider_error_code, 'createdAt', created_at
+          ) ORDER BY sequence_number)
+          FROM payment_state_history WHERE payment_id = payments.id
+        ), '[]') AS history
+      FROM payments JOIN biller_services AS services ON services.id = payments.service_id
+      WHERE payments.reference = $1
+    `, [reference]);
+    if (!payment) return null;
+    const history = payment.history.map((change) => ({ ...change, createdAt: new Date(change.createdAt) }));
+    return { ...toDetails(payment), history };
+  }
+
   async history(tx, paymentId) {
     const { rows } = await tx.query(`
       SELECT previous_state AS "previousState", new_state AS "newState", reason, reason_code AS "reasonCode",

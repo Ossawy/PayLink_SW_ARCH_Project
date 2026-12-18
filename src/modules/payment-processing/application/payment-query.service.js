@@ -34,12 +34,9 @@ export class PaymentQueryService {
 
   /** The payment, its biller and everything that happened to it. */
   async getForSupport(reference) {
-    const { billerId, ...payment } = await this.transactions.run(async (tx) => {
-      const found = await this.payments.findByReference(tx, reference);
-      if (!found) throw notFound();
-      const history = await this.payments.history(tx, found.id);
-      return { ...await this.payments.details(tx, reference), billerId: found.billerId, history };
-    });
+    const found = await this.transactions.run((tx) => this.payments.supportDetails(tx, reference));
+    if (!found) throw notFound();
+    const { billerId, ...payment } = found;
     const { name } = await this.catalog.getBiller(billerId);
     return { ...payment, biller: { id: billerId, name } };
   }

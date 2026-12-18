@@ -135,4 +135,30 @@ describeWithInfra('Outbox, RabbitMQ broker and worker integration', () => {
     expect(dlqMsg).not.toBe(false);
     expect(JSON.parse(dlqMsg.content.toString('utf8')).eventId).toBe(poisonEvent.eventId);
   });
+
+  it('rejects unroutable publishes and leaves the outbox row Pending for recovery', async () => {
+    const publisher = new EventPublisher(new EventBus(), outbox, { transport: 'rabbitmq' });
+    const unroutableEvent = {
+      eventId: randomUUID(),
+      type: 'unmapped.missing.binding',
+      version: 1,
+      occurredAt: new Date().toISOString(),
+      payload: { note: 'no queue binds this routing key' },
+    };
+
+    await transactions.run((tx) => publisher.publish(tx, unroutableEvent));
+
+    const relay = new OutboxRelay(outbox, transactions, broker);
+    const processed = await relay.runOnce(new Date());
+    expect(processed).toBe(0);
+
+    const { rows: [saved] } = await pool.query(
+      'SELECT status, attempts, last_error AS "lastError", processed_at AS "processedAt" FROM outbox_events WHERE event_key = $1',
+      [unroutableEvent.eventId],
+    );
+    expect(saved.status).toBe('Pending');
+    expect(saved.attempts).toBe(1);
+    expect(saved.lastError).toMatch(/Unroutable event/);
+    expect(saved.processedAt).toBeNull();
+  });
 });

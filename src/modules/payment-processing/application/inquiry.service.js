@@ -24,6 +24,7 @@ export class InquiryService {
     // The amount is only for billers without a bill, such as mobile top-up.
     const bill = await this.billers.get(service.biller.adapterCode)
       .inquire({ inputs: accountInputs, amount: amount && new Money(amount) });
+    this.#checkAmount(service, bill.billAmount);
     const quote = await this.fees.quote({
       categoryId: service.categoryId, billerId: service.biller.id, amount: bill.billAmount, at: new Date(),
     });
@@ -39,6 +40,15 @@ export class InquiryService {
       totalAmount: totalAmount.toString(),
       customerName: bill.customerName,
     };
+  }
+
+  /** A service can have its own limits. Null means no limit on that side. */
+  #checkAmount({ minAmount, maxAmount }, billAmount) {
+    if ((minAmount && billAmount.compare(minAmount) < 0) || (maxAmount && billAmount.compare(maxAmount) > 0)) {
+      throw new DomainError(ERROR_KINDS.INVALID, 'AMOUNT_OUT_OF_RANGE', 'The amount is outside the limits of this service.', {
+        minAmount: minAmount?.toString() ?? null, maxAmount: maxAmount?.toString() ?? null,
+      });
+    }
   }
 
   #requiredInputs(service, inputs) {

@@ -1,5 +1,6 @@
 services:
   api:
+    image: paylink-app:${PAYLINK_TAG:-local}
     build: .
     ports:
       - "127.0.0.1:${API_PORT:-3000}:3000"
@@ -11,6 +12,23 @@ services:
       DB_NAME: ${POSTGRES_DB:-paylink}
       DB_USER: ${POSTGRES_USER:-paylink}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-paylink-local}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672}
+      EVENT_TRANSPORT: ${EVENT_TRANSPORT:-rabbitmq}
+      RECONCILIATION_SCHEDULER_ENABLED: "false"
+      ELECTROCO_URL: http://electroco:4001
+      ELECTROCO_TIMEOUT_MS: ${ELECTROCO_TIMEOUT_MS:-10000}
+      ELECTROCO_VERSION: ${ELECTROCO_VERSION}
+      ELECTROCO_SIGNING_KEY: ${ELECTROCO_SIGNING_KEY:-local-electroco-signing-key}
+      AQUACO_URL: http://aquaco:4002
+      TOPUPNET_URL: http://topupnet:4003
+      BILLER_TIMEOUT_MS: ${BILLER_TIMEOUT_MS:-10000}
+      TOPUPNET_CALLBACK_SECRET: ${TOPUPNET_CALLBACK_SECRET:-local-topupnet-callback-secret}
+      PAYMENT_REQUERY_MINUTES: ${PAYMENT_REQUERY_MINUTES:-1,5,15}
+      PAYMENT_RESULT_DEADLINE_SECONDS: ${PAYMENT_RESULT_DEADLINE_SECONDS:-120}
+      PAYMENT_JOBS_SECONDS: ${PAYMENT_JOBS_SECONDS:-5}
+      NOTIFICATION_RETRY_DELAYS_SECONDS: ${NOTIFICATION_RETRY_DELAYS_SECONDS:-60,300,900}
+    volumes:
+      - ./mocks/settlements:/app/mocks/settlements:ro
     depends_on:
       db:
         condition: service_healthy
@@ -38,5 +56,126 @@ services:
       timeout: 3s
       retries: 10
 
+  rabbitmq:
+    image: public.ecr.aws/docker/library/rabbitmq:4-alpine
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  worker:
+    image: paylink-app:${PAYLINK_TAG:-local}
+    build: .
+    restart: unless-stopped
+    command: ["node", "dist/worker.js"]
+    environment:
+      NODE_ENV: ${PAYLINK_NODE_ENV:-development}
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:-paylink}
+      DB_USER: ${POSTGRES_USER:-paylink}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-paylink-local}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672}
+      EVENT_TRANSPORT: ${EVENT_TRANSPORT:-rabbitmq}
+      PAYMENT_JOBS_ENABLED: "false"
+      RECONCILIATION_SCHEDULER_ENABLED: "true"
+      NOTIFICATION_RETRY_DELAYS_SECONDS: ${NOTIFICATION_RETRY_DELAYS_SECONDS:-60,300,900}
+    volumes:
+      - ./mocks/settlements:/app/mocks/settlements:ro
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "const fs=require('node:fs');const t=Number(fs.readFileSync('/tmp/paylink-worker.alive','utf8'));process.exit(Date.now()-t<20000?0:1)"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+
+  # The fake electricity company. The API does not wait for it, because PayLink must work when a biller is down.
+  electroco:
+    image: paylink-mocks:${PAYLINK_TAG:-local}
+    build:
+      context: .
+      dockerfile: mocks/Dockerfile
+    command: ["node", "mocks/electroco/server.js"]
+    ports:
+      - "127.0.0.1:${ELECTROCO_PORT:-4001}:4001"
+    environment:
+      ELECTROCO_SIGNING_KEY: ${ELECTROCO_SIGNING_KEY:-local-electroco-signing-key} # the same key as the API
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4001/control').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # The fake water company. Like ElectroCo, the API must work when it is down.
+  aquaco:
+    image: paylink-mocks:${PAYLINK_TAG:-local}
+    build:
+      context: .
+      dockerfile: mocks/Dockerfile
+    command: ["node", "mocks/aquaco/server.js"]
+    ports:
+      - "127.0.0.1:${AQUACO_PORT:-4002}:4002"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4002/control', { method: 'POST', body: '{}' }).then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # The fake mobile top-up operator. Its signed callbacks reach the API over the Compose network.
+  topupnet:
+    image: paylink-mocks:${PAYLINK_TAG:-local}
+    build:
+      context: .
+      dockerfile: mocks/Dockerfile
+    command: ["node", "mocks/topupnet/server.js"]
+    environment:
+      TOPUPNET_CALLBACK_URL: http://api:3000/callbacks/topupnet
+      TOPUPNET_CALLBACK_SECRET: ${TOPUPNET_CALLBACK_SECRET:-local-topupnet-callback-secret}
+    ports:
+      - "127.0.0.1:${TOPUPNET_PORT:-4003}:4003"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4003/control', { method: 'POST', body: '{}' }).then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Adds the demo billers, fees, limits and users. It only runs when asked: docker compose run --rm demo-data
+  demo-data:
+    image: paylink-app:${PAYLINK_TAG:-local}
+    build: .
+    profiles: [demo]
+    command: ["node", "scripts/seed.js"]
+    environment:
+      NODE_ENV: ${PAYLINK_NODE_ENV:-development} # seed.js refuses to run in production
+      DB_HOST: db
+      DB_NAME: ${POSTGRES_DB:-paylink}
+      DB_USER: ${POSTGRES_USER:-paylink}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-paylink-local}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+    volumes:
+      - ./scripts:/app/scripts:ro
+      - ./src:/app/src:ro
+    depends_on:
+      api:
+        condition: service_healthy # the API creates the tables
+
 volumes:
   postgres-data:
+  rabbitmq-data:

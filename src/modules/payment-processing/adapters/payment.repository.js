@@ -8,14 +8,24 @@ const SUMMARY = `
 
 const PROCESSING = 'Your payment is still processing. Your money is held safely.';
 
+const DETAILS = `
+  SELECT reference, status, customer_id AS "customerId", agent_id AS "agentId", bill_amount AS "billAmount",
+    service_fee AS "serviceFee", total_amount AS "totalAmount", failure_message AS reason,
+    created_at AS "createdAt", completed_at AS "completedAt"
+  FROM payments`;
+
+function toDetails(payment) {
+  const processing = ['FundsHeld', 'SentToBiller', 'Unknown'].includes(payment.status);
+  return processing ? { ...payment, reason: PROCESSING } : payment;
+}
+
 const toSummary = (row) => ({ ...row, billAmount: new Money(row.billAmount) });
 
 /** All SQL for payments and their history. Every method runs on the caller's transaction (tx). */
 export class PaymentRepository {
   /**
    * Creates an Initiated payment with the amounts and the fee rule that the customer saw.
-   * Returns null when this person already used this key. If two identical requests arrive
-   * together, the database makes the second one wait, and then returns null for it.
+   * Returns null if the service is unavailable or the initiator already used the key.
    */
   async create(tx, payment) {
     const { rows: [saved] } = await tx.query(`
@@ -24,9 +34,13 @@ export class PaymentRepository {
         inquiry_id, service_id, fee_rule_id, fee_rule_version, promotion_id,
         bill_amount, service_fee, total_amount)
       SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, 'Initiated',
-        id, service_id, fee_rule_id, fee_rule_version, promotion_id,
-        bill_amount, quoted_fee, total_amount
-      FROM bill_inquiries WHERE id = $10
+        i.id, i.service_id, i.fee_rule_id, i.fee_rule_version, i.promotion_id,
+        i.bill_amount, i.quoted_fee, i.total_amount
+      FROM bill_inquiries AS i
+      JOIN biller_services AS s ON s.id = i.service_id
+      JOIN billers AS b ON b.id = s.biller_id
+      JOIN service_categories AS c ON c.id = s.category_id
+      WHERE i.id = $10 AND s.active AND b.active AND c.active
       ON CONFLICT (initiated_by_id, idempotency_key) DO NOTHING
       RETURNING id, reference, status
     `, [payment.reference, payment.customerId, payment.initiatedById, payment.payerWalletId, payment.agentId ?? null,
@@ -63,14 +77,15 @@ export class PaymentRepository {
 
   /** The payment as the API shows it. */
   async details(tx, reference) {
-    const { rows: [payment] } = await tx.query(`
-      SELECT reference, status, customer_id AS "customerId", agent_id AS "agentId", bill_amount AS "billAmount",
-        service_fee AS "serviceFee", total_amount AS "totalAmount", failure_message AS reason,
-        created_at AS "createdAt", completed_at AS "completedAt"
-      FROM payments WHERE reference = $1
-    `, [reference]);
-    const processing = ['FundsHeld', 'SentToBiller', 'Unknown'].includes(payment.status);
-    return processing ? { ...payment, reason: PROCESSING } : payment;
+    const { rows: [payment] } = await tx.query(`${DETAILS} WHERE reference = $1`, [reference]);
+    return payment ? toDetails(payment) : null;
+  }
+
+  /** The newest 50 payments of this customer or agent. */
+  async list(tx, userId) {
+    const { rows } = await tx.query(`${DETAILS}
+      WHERE customer_id = $1 OR agent_id = $1 ORDER BY created_at DESC, id LIMIT 50`, [userId]);
+    return rows.map(toDetails);
   }
 
   /** Other transactions that want this payment wait until tx ends. */
@@ -130,6 +145,31 @@ export class PaymentRepository {
       SELECT $1, COUNT(*) + 1, $2, $3, $4, $5, $6, $7 FROM payment_state_history WHERE payment_id = $1
     `, [paymentId, previousState, newState, change.reason, change.reasonCode, change.customerMessage,
       change.providerErrorCode]);
+  }
+
+  /**
+   * The payment, its biller and its history from one query, so they always agree.
+   * Two queries could see a change that finished between them.
+   */
+  async supportDetails(tx, reference) {
+    const { rows: [payment] } = await tx.query(`
+      SELECT payments.reference, payments.status, payments.customer_id AS "customerId", payments.agent_id AS "agentId",
+        payments.bill_amount AS "billAmount", payments.service_fee AS "serviceFee", payments.total_amount AS "totalAmount",
+        payments.failure_message AS reason, payments.created_at AS "createdAt", payments.completed_at AS "completedAt",
+        services.biller_id AS "billerId",
+        COALESCE((
+          SELECT json_agg(json_build_object(
+            'previousState', previous_state, 'newState', new_state, 'reason', reason, 'reasonCode', reason_code,
+            'customerMessage', customer_message, 'providerErrorCode', provider_error_code, 'createdAt', created_at
+          ) ORDER BY sequence_number)
+          FROM payment_state_history WHERE payment_id = payments.id
+        ), '[]') AS history
+      FROM payments JOIN biller_services AS services ON services.id = payments.service_id
+      WHERE payments.reference = $1
+    `, [reference]);
+    if (!payment) return null;
+    const history = payment.history.map((change) => ({ ...change, createdAt: new Date(change.createdAt) }));
+    return { ...toDetails(payment), history };
   }
 
   async history(tx, paymentId) {

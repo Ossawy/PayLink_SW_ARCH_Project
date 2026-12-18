@@ -4,7 +4,7 @@
 
 ## Rehearsal setup
 
-- Use the integrated local stack and a clean-clone run confirmed by [#108](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/108). Record the commit or tag used. Rehearse the AquaCo refusal and notification path once [#66](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/66) supplies the integrated evidence.
+- Use the integrated local stack and a clean-clone run confirmed by [#108](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/108). Record the commit or tag used. Rehearse the AquaCo refusal and notification path with the passing [HC-03 test](../test/hard-cases/hc-03-biller-refusal.spec.js) as a reference.
 - Prepare two disposable customers with sufficient funds, one payable ElectroCo bill and one AquaCo bill configured to refuse definitively. Use separate customer sessions so the refund scene has its own starting balance. Capture the actual bill and fee amounts during rehearsal.
 - Record the deployment segment early using a successful run of the local deployment pipeline. Show its revision, deployment step and health check. A Compose smoke test alone does not satisfy this scene.
 - Use demo accounts and redact credentials and access tokens. Keep wallet balances, payment references and status history large enough to read.

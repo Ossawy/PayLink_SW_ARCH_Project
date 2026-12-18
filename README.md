@@ -1,10 +1,10 @@
 # PayLink
 
-PayLink is a university project for paying bills from a digital wallet. The current Compose setup starts the API and PostgreSQL. The API applies migrations at startup and provides account registration, audited wallet deposits, balance queries and a health endpoint. See the [grading checklist](docs/grading-checklist.md) for integration and release evidence.
+PayLink is a university project for paying bills from a digital wallet. Docker Compose starts the API, worker, PostgreSQL, RabbitMQ and the three mock billers. The API applies migrations at startup. See the [Phase 2 report](docs/PayLink_Final_Report.pdf), [architecture decisions](docs/adr/) and [pattern catalogue](docs/patterns/README.md). See the [grading checklist](docs/grading-checklist.md) for integration and release evidence.
 
 The [accounts and audit API](docs/accounts-api.md) covers registration, login, account administration, support blocks and audit searches. The [wallet API](docs/wallet-api.md) covers balance and deposits.
 
-The backend uses NestJS 12, JavaScript, Node.js 24 LTS, and npm. PostgreSQL 17 runs through Docker Compose. GitHub Actions runs the CI checks. The team will develop the backend as a modular monolith with hexagonal boundaries.
+The backend uses NestJS 12, JavaScript, Node.js 24 LTS, and npm. PostgreSQL 17 runs through Docker Compose. GitHub Actions runs the CI checks. The backend is a modular monolith with hexagonal boundaries.
 
 | Team member | Phase 1 responsibility |
 | --- | --- |
@@ -34,17 +34,31 @@ git clone https://github.com/Ossawy/PayLink_SW_ARCH_Project.git
 docker compose -f PayLink_SW_ARCH_Project/compose.yaml up --build
 ```
 
-Compose starts PostgreSQL and waits for it to accept connections before starting NestJS. Open [http://localhost:3000/health](http://localhost:3000/health) or run the following from another terminal.
+Compose starts the seven services. Open [http://localhost:3000/health](http://localhost:3000/health) or run the following from another terminal.
 
 ```sh
 curl -fsS http://localhost:3000/health
 ```
 
-Expect HTTP 200 and `{"status":"ok"}`. This checks API liveness. Compose checks PostgreSQL readiness separately with `pg_isready`.
+Expect HTTP 200 and `{"status":"ok"}`. This checks API liveness. Use /health/ready to check PostgreSQL and RabbitMQ readiness.
 
 Compose has built-in local defaults. To override them, enter the project directory, copy `.env.example` to `.env` and edit the values. On Windows PowerShell use `Copy-Item .env.example .env` and `curl.exe`. Set `API_PORT` to change the published API port, which defaults to `3000` on loopback. The API reaches PostgreSQL at `db:5432` on the Compose network. PostgreSQL has no published host port.
 
-Use Ctrl+C to stop the attached session. From the project directory, run `docker compose down` to remove the containers and network while retaining the PostgreSQL volume.
+The new database has no billers or users. Choose a password for the demo users, set `DEMO_PASSWORD` in `.env`, and run this once:
+
+```sh
+docker compose run --rm demo-data
+```
+
+It adds the billers, fees, limits and four users: `demo-customer`, `demo-agent`, `demo-admin` and `demo-support`, all ending in `@example.test`. Running it again changes nothing, so a new password needs a new database.
+
+Compose also starts the ElectroCo mock, a fake electricity company, on [http://localhost:4001](http://localhost:4001). Set `ELECTROCO_PORT` to use another port. Every meter owes 350.00 EGP, except 404. To try a problem, change its mode to `slow`, `refuse`, `broken` or `down`, and use `normal` to change it back.
+
+```sh
+curl -X POST http://localhost:4001/control -d '{"mode":"down"}'
+```
+
+Run `docker compose up --build` after changes to the API or Dockerfile. Use Ctrl+C to stop an attached session, then run `docker compose down` to remove the containers and network while retaining the PostgreSQL volume.
 
 ## Run and test locally
 
@@ -64,7 +78,7 @@ npm start
 
 `main` is the default branch. Track work in GitHub issues, branch from `main`, and open a pull request back into `main`. The active **Protect main** ruleset requires one approving review and successful **Node checks** and **Compose smoke test** results. Ask a teammate to review the PR and resolve all review conversations before merging.
 
-The **CI** workflow runs on pushes and pull requests into `main`. **Node checks** installs from the lockfile, lints, builds and runs Jest against PostgreSQL 17. It reports line coverage for Money and module domain code and requires more than 70%. For local integration tests, set `PAYLINK_H1_TEST_DATABASE_URL` and `PAYLINK_H2_TEST_DATABASE_URL` to separate empty disposable databases. Each suite skips when its URL is unset. **Compose smoke test** checks `/health` on startup and after rebuilding the image. See the PR checks for hosted results.
+The **CI** workflow runs on every push. Pull requests show the results from their latest branch commit. **Node checks** installs from the lockfile, lints, builds and runs Jest against PostgreSQL 17. It reports line coverage for Money and module domain code and requires more than 70%. For local integration tests, set `PAYLINK_H1_TEST_DATABASE_URL` and `PAYLINK_H2_TEST_DATABASE_URL` to separate empty disposable databases. Each suite skips when its URL is unset. **Compose smoke test** checks `/health` on startup and after rebuilding the image. See the PR checks for hosted results.
 
 Confirm that the instructor and TAs have repository access. After the Phase 1 pull requests are reviewed and merged, place `phase-1` on the exact submission commit, push the tag, and check that both jobs are green under **Actions**.
 
@@ -74,7 +88,7 @@ Confirm that the instructor and TAs have repository access. After the Phase 1 pu
 | --- | --- |
 | Docker cannot connect to its daemon | Start Docker Desktop or Docker Engine and run `docker info`. |
 | Port 3000 is occupied | Stop the existing listener or set a free `API_PORT` in `.env`, then use that port in the health URL. |
-| A service fails to start | Run `docker compose config --quiet`, `docker compose ps`, and `docker compose logs api db`. |
+| A service fails to start | Run `docker compose config --quiet`, `docker compose ps`, and `docker compose logs api db electroco`. |
 | Database overrides differ from the original settings | The PostgreSQL image applies its initial user, database, and password when the named volume is first initialized. Reuse the original values or ask the team how to migrate the existing database. |
 | `npm start` cannot find `dist/main.js` | Run `npm ci` and `npm run build` first. |
 

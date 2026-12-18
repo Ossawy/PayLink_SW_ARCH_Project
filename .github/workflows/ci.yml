@@ -2,8 +2,6 @@ name: CI
 
 on:
   push:
-  pull_request:
-    branches: [main]
 
 permissions:
   contents: read
@@ -13,6 +11,16 @@ jobs:
     name: Node checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      rabbitmq:
+        image: public.ecr.aws/docker/library/rabbitmq:4-alpine
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -33,7 +41,7 @@ jobs:
           db=$(docker run --detach --rm --publish 127.0.0.1::5432 \
             --env POSTGRES_USER=paylink --env POSTGRES_DB=paylink_test \
             --env POSTGRES_PASSWORD public.ecr.aws/docker/library/postgres:17-bookworm)
-          trap 'docker stop "$db" >/dev/null' EXIT
+          trap 'docker stop "$db" >/dev/null 2>&1 || true' EXIT
           port=$(docker port "$db" 5432/tcp | cut -d: -f2)
           for attempt in {1..30}; do
             if docker exec "$db" pg_isready -q -h 127.0.0.1 -U paylink -d paylink_test; then break; fi
@@ -43,29 +51,178 @@ jobs:
           export PAYLINK_H1_TEST_DATABASE_URL="postgresql://paylink@127.0.0.1:$port/paylink_test"
           docker exec "$db" createdb -U paylink paylink_h2_test
           export PAYLINK_H2_TEST_DATABASE_URL="postgresql://paylink@127.0.0.1:$port/paylink_h2_test"
+          export PAYLINK_TEST_RABBITMQ_URL="amqp://guest:guest@127.0.0.1:5672"
           PGPASSWORD="$POSTGRES_PASSWORD" npm test -- --coverage
+      - name: Publish coverage summary
+        if: always()
+        shell: bash
+        run: |
+          if [ -f coverage/coverage-summary.json ]; then
+            node -e '
+              const fs = require("node:fs");
+              const summary = JSON.parse(fs.readFileSync("coverage/coverage-summary.json", "utf8")).total;
+              const lines = [
+                "### Domain & Application Coverage",
+                "| Metric | Covered | Total | Percentage |",
+                "| --- | ---: | ---: | ---: |",
+                ...["lines", "statements", "functions", "branches"].map((m) =>
+                  `| ${m} | ${summary[m].covered} | ${summary[m].total} | ${summary[m].pct}% |`
+                ),
+              ];
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+            '
+          fi
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/
+          if-no-files-found: ignore
 
   compose:
     name: Compose smoke test
+    env:
+      ELECTROCO_SIGNING_KEY: ci-only-electroco-signing-key-not-a-secret # not the default, so the API and the mock must share it
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Build commit-tagged Docker images
+        run: |
+          docker build -t "paylink-app:${{ github.sha }}" -f Dockerfile .
+          docker build -t "paylink-mocks:${{ github.sha }}" -f mocks/Dockerfile .
       - name: Start from a clean checkout and check health
         run: |
           docker compose config --quiet
-          docker compose up --wait --wait-timeout 90
+          docker compose -f compose.yaml -f compose.dev.yaml config --quiet
+          docker compose up --wait --wait-timeout 120
           curl --fail --silent --show-error http://127.0.0.1:3000/health
+          curl --fail --silent --show-error http://127.0.0.1:3000/health/ready
+      - name: Check that the API can reach the ElectroCo mock
+        run: |
+          docker compose exec -T api node -e '
+            fetch(`${process.env.ELECTROCO_URL}/v1/meters/12345678/bill`).then((r) => r.json()).then((bill) => {
+              console.log(bill);
+              process.exit(bill.bill_amount === "350.00" ? 0 : 1);
+            })'
+      - name: Check that the demo data is refused in production
+        run: |
+          if output=$(PAYLINK_NODE_ENV=production DEMO_PASSWORD=not-used docker compose run --rm --no-deps demo-data 2>&1); then
+            echo "The demo data was added in production"
+            exit 1
+          fi
+          echo "$output"
+          grep --quiet 'Development seeding is disabled in production' <<< "$output"
+          test "$(docker compose exec -T db psql -U paylink -d paylink -tAc 'SELECT count(*) FROM users')" = 0
+      - name: Add the demo data twice and log in
+        run: |
+          DEMO_PASSWORD=$(openssl rand -hex 16)
+          echo "::add-mask::$DEMO_PASSWORD"
+          export DEMO_PASSWORD
+          docker compose run --rm demo-data
+          docker compose run --rm demo-data
+          curl --fail --silent --show-error --output /dev/null --json "{\"identifier\":\"demo-admin@example.test\",\"password\":\"$DEMO_PASSWORD\"}" http://127.0.0.1:3000/auth/login
+      - name: Pay an ElectroCo bill with the command-line tool
+        shell: bash
+        run: |
+          paylink() { node scripts/paylink-cli.js "$@"; }
+          PAYLINK_PASSWORD=$(openssl rand -hex 16)
+          echo "::add-mask::$PAYLINK_PASSWORD"
+          export PAYLINK_PASSWORD
+          paylink register ci@example.test
+          PAYLINK_TOKEN=$(paylink login ci@example.test | jq -r .accessToken)
+          echo "::add-mask::$PAYLINK_TOKEN"
+          export PAYLINK_TOKEN
+          PAYLINK_REQUEST_KEY=top-up-1 paylink top-up 500.00
+          inquiry=$(paylink inquire 00000000-0000-4000-8000-000000000801 '{"meterNumber":"12345678"}' | jq -r .inquiryId)
+          reference=$(PAYLINK_REQUEST_KEY=pay-1 paylink pay "$inquiry" | jq -r .reference)
+          paylink status "$reference" | jq -e 'select(.status == "Completed" and .totalAmount == "352.50")'
+          paylink balance | jq -e 'select(.available == "147.50" and .held == "0.00")'
+          docker compose exec -T api node --input-type=module -e '
+            const { ElectroCoAdapter } = await import("/app/dist/modules/biller-integration/electroco/electroco.adapter.js");
+            const { ELECTROCO_URL: url, ELECTROCO_VERSION, ELECTROCO_SIGNING_KEY: signingKey } = process.env;
+            const adapter = new ElectroCoAdapter({ url, timeoutMs: 5000, version: ELECTROCO_VERSION || undefined, signingKey });
+            const result = await adapter.queryStatus({ paymentReference: process.argv[1] });
+            console.log(result.type);
+            process.exit(result.type === "Confirmed" ? 0 : 1);' "$reference"
       - name: Rebuild and check health again
         run: |
           docker compose down
-          docker compose up --build --wait --wait-timeout 90
+          docker compose up --build --wait --wait-timeout 120
           curl --fail --silent --show-error http://127.0.0.1:3000/health
+          curl --fail --silent --show-error http://127.0.0.1:3000/health/ready
+      - name: Verify deploy and rollback scripts across fresh checkouts
+        shell: bash
+        run: |
+          STATE_DIR="$(mktemp -d)"
+          CHECKOUT_1="$(mktemp -d)"
+          CHECKOUT_2="$(mktemp -d)"
+          trap 'rm -rf "$STATE_DIR" "$CHECKOUT_1" "$CHECKOUT_2"' EXIT
+          git archive HEAD | tar -x -C "$CHECKOUT_1"
+          git archive HEAD | tar -x -C "$CHECKOUT_2"
+          docker compose down
+          export PAYLINK_DEPLOY_STATE_DIR="$STATE_DIR"
+          export COMPOSE_PROJECT_NAME="paylink"
+          printf 'API_PORT=3100\n' > "$STATE_DIR/deploy.env"
+          check_images() {
+            local expected_tag="$1"
+            for svc in api worker; do
+              cid="$(docker compose --project-name "$COMPOSE_PROJECT_NAME" ps -q "$svc")"
+              img="$(docker inspect --format '{{.Config.Image}}' "$cid")"
+              test "$img" = "paylink-app:${expected_tag}"
+            done
+            for svc in electroco aquaco topupnet; do
+              cid="$(docker compose --project-name "$COMPOSE_PROJECT_NAME" ps -q "$svc")"
+              img="$(docker inspect --format '{{.Config.Image}}' "$cid")"
+              test "$img" = "paylink-mocks:${expected_tag}"
+            done
+          }
+          (cd "$CHECKOUT_1" && bash scripts/deploy.sh "ci-v1")
+          check_images "ci-v1"
+          (cd "$CHECKOUT_2" && bash scripts/deploy.sh "ci-v2")
+          check_images "ci-v2"
+          (cd "$CHECKOUT_2" && bash scripts/rollback.sh)
+          check_images "ci-v1"
+          test "$(cat "$STATE_DIR/current-tag")" = "ci-v1"
+          curl --fail --silent --show-error http://127.0.0.1:3100/health/ready
       - name: Print service logs on failure
         if: failure()
-        run: docker compose logs --no-color
+        run: |
+          docker compose logs --no-color || true
+          docker compose --project-name paylink logs --no-color || true
       - name: Stop services
         if: always()
-        run: docker compose down
+        run: |
+          docker compose down || true
+          docker compose --project-name paylink down || true
+
+  deploy:
+    name: Deploy local stack
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [node, compose]
+    runs-on: self-hosted
+    concurrency:
+      group: deploy-local-stack
+      cancel-in-progress: false
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Deploy commit-tagged images if still tip of main
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LATEST_SHA="$(curl --fail --silent --show-error \
+            -H "Accept: application/vnd.github.sha" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://api.github.com/repos/${{ github.repository }}/commits/main")"
+          if [ "$LATEST_SHA" != "${{ github.sha }}" ]; then
+            echo "Skipping stale deployment: main is now at ${LATEST_SHA}, not ${{ github.sha }}"
+            exit 0
+          fi
+          bash scripts/deploy.sh "${{ github.sha }}"

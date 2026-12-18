@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { Test } from '@nestjs/testing';
 import pg from 'pg';
 import request from 'supertest';
+import { createAquaCoMock } from '../mocks/aquaco/server.js';
 import { createElectroCoMock } from '../mocks/electroco/server.js';
 import { seedDevelopmentData } from '../scripts/seed.js';
 import { AppModule } from '../src/app.module.js';
@@ -33,7 +34,7 @@ async function onServer(sql) {
  * Starts all of PayLink for a test: the real modules, PostgreSQL and the ElectroCo mock.
  * A new customer is logged in, with this funding in the wallet.
  */
-export async function startPayLink({ timeoutMs = 300, funding = '1000.00', extraAdapters = [] } = {}) {
+export async function startPayLink({ timeoutMs = 300, funding = '1000.00', biller = 'electroco', extraAdapters = [] } = {}) {
   const database = `paylink_${randomUUID().replaceAll('-', '')}`;
   await onServer(`CREATE DATABASE ${database}`);
   const url = new URL(serverUrl);
@@ -42,13 +43,21 @@ export async function startPayLink({ timeoutMs = 300, funding = '1000.00', extra
   await runMigrations(pool);
   await seedDevelopmentData(pool, 'fixture-password-hash');
 
-  const mock = createElectroCoMock().listen(0, '127.0.0.1');
+  const aquaco = biller === 'aquaco';
+  const mock = (aquaco ? createAquaCoMock({ delayMs: 0 }) : createElectroCoMock()).listen(0, '127.0.0.1');
   await once(mock, 'listening');
   const billerUrl = `http://127.0.0.1:${mock.address().port}`;
-  process.env.ELECTROCO_URL = billerUrl;
-  process.env.ELECTROCO_TIMEOUT_MS = String(timeoutMs);
+  if (aquaco) {
+    process.env.AQUACO_URL = billerUrl;
+    process.env.BILLER_TIMEOUT_MS = String(timeoutMs);
+  } else {
+    process.env.ELECTROCO_URL = billerUrl;
+    process.env.ELECTROCO_TIMEOUT_MS = String(timeoutMs);
+  }
 
-  const { rows: [service] } = await pool.query("SELECT id FROM biller_services WHERE name = 'Electricity'");
+  const serviceName = aquaco ? 'Water' : 'Electricity';
+  const inputField = aquaco ? 'accountNumber' : 'meterNumber';
+  const { rows: [service] } = await pool.query('SELECT id FROM biller_services WHERE name = $1', [serviceName]);
   const builder = Test.createTestingModule({ imports: [AppModule, DatabaseModule.register(pool)] });
   if (extraAdapters.length) {
     builder.overrideProvider(BillerGatewayFactory).useValue(new BillerGatewayFactory([
@@ -93,7 +102,7 @@ export async function startPayLink({ timeoutMs = 300, funding = '1000.00', extra
     setBiller: (mode, delayMs) => fetch(`${billerUrl}/control`, { method: 'POST', body: JSON.stringify({ mode, delayMs }) }),
     /** What ElectroCo knows about this payment. */
     askBiller: async (reference) => (await fetch(`${billerUrl}/v1/payments/${reference}`)).json(),
-    inquire: async (serviceId = service.id, inputs = { meterNumber: '12345678' }) =>
+    inquire: async (serviceId = service.id, inputs = { [inputField]: '12345678' }) =>
       (await post('/inquiries', { serviceId, inputs })).body,
     pay: (inquiryId, key = randomUUID()) => post('/payments', { inquiryId }).set('Idempotency-Key', key),
     /** Runs the work that PayLink does later, as if these minutes had passed. */

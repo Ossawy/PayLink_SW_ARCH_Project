@@ -22,5 +22,6 @@ import { NOTIFICATION_SETTINGS, loadNotificationSettings } from './domain/notifi
     { provide: NotificationGateway, useFactory: () => createNotificationGateway(process.env) },
     { provide: NOTIFICATION_SETTINGS, useFactory: () => loadNotificationSettings(process.env) },
   ],
+  exports: [NotificationService],
 })
 export class NotificationsModule {}

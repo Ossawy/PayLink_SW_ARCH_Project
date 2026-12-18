@@ -11,6 +11,16 @@ jobs:
     name: Node checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      rabbitmq:
+        image: public.ecr.aws/docker/library/rabbitmq:4-alpine
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,7 +41,7 @@ jobs:
           db=$(docker run --detach --rm --publish 127.0.0.1::5432 \
             --env POSTGRES_USER=paylink --env POSTGRES_DB=paylink_test \
             --env POSTGRES_PASSWORD public.ecr.aws/docker/library/postgres:17-bookworm)
-          trap 'docker stop "$db" >/dev/null' EXIT
+          trap 'docker stop "$db" >/dev/null 2>&1 || true' EXIT
           port=$(docker port "$db" 5432/tcp | cut -d: -f2)
           for attempt in {1..30}; do
             if docker exec "$db" pg_isready -q -h 127.0.0.1 -U paylink -d paylink_test; then break; fi
@@ -41,6 +51,7 @@ jobs:
           export PAYLINK_H1_TEST_DATABASE_URL="postgresql://paylink@127.0.0.1:$port/paylink_test"
           docker exec "$db" createdb -U paylink paylink_h2_test
           export PAYLINK_H2_TEST_DATABASE_URL="postgresql://paylink@127.0.0.1:$port/paylink_h2_test"
+          export PAYLINK_TEST_RABBITMQ_URL="amqp://guest:guest@127.0.0.1:5672"
           PGPASSWORD="$POSTGRES_PASSWORD" npm test -- --coverage
 
   compose:

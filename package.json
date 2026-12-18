@@ -11,6 +11,7 @@
     "lint": "eslint src scripts mocks test eslint.config.js jest.config.js",
     "build": "babel src --out-dir dist --ignore \"**/*.spec.js\"",
     "start": "node dist/main.js",
+    "start:worker": "node dist/worker.js",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand",
     "test:unit": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand --testPathIgnorePatterns=\"/integration/\" --testPathIgnorePatterns=\"/hard-cases/\"",
     "test:integration": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand \"/integration/\" \"/hard-cases/\"",

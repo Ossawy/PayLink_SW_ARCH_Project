@@ -11,7 +11,9 @@ services:
       DB_NAME: ${POSTGRES_DB:-paylink}
       DB_USER: ${POSTGRES_USER:-paylink}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-paylink-local}
-      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@localhost:5672}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672}
+      EVENT_TRANSPORT: ${EVENT_TRANSPORT:-rabbitmq}
+      RECONCILIATION_SCHEDULER_ENABLED: "false"
       ELECTROCO_URL: http://electroco:4001
       ELECTROCO_TIMEOUT_MS: ${ELECTROCO_TIMEOUT_MS:-10000}
       ELECTROCO_VERSION: ${ELECTROCO_VERSION}
@@ -52,6 +54,46 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  rabbitmq:
+    image: public.ecr.aws/docker/library/rabbitmq:4-alpine
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  worker:
+    build: .
+    restart: unless-stopped
+    command: ["node", "dist/worker.js"]
+    environment:
+      NODE_ENV: ${PAYLINK_NODE_ENV:-development}
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:-paylink}
+      DB_USER: ${POSTGRES_USER:-paylink}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-paylink-local}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672}
+      EVENT_TRANSPORT: ${EVENT_TRANSPORT:-rabbitmq}
+      PAYMENT_JOBS_ENABLED: "false"
+      RECONCILIATION_SCHEDULER_ENABLED: "true"
+      NOTIFICATION_RETRY_DELAYS_SECONDS: ${NOTIFICATION_RETRY_DELAYS_SECONDS:-60,300,900}
+    volumes:
+      - ./mocks/settlements:/app/mocks/settlements:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      api:
+        condition: service_healthy
 
   # The fake electricity company. The API does not wait for it, because PayLink must work when a biller is down.
   electroco:
@@ -125,3 +167,4 @@ services:
 
 volumes:
   postgres-data:
+  rabbitmq-data:

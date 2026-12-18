@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../../shared/auth/auth.module.js';
+import { EventsModule } from '../../shared/events/events.module.js';
 import { AuditModule } from '../audit/index.js';
 import { BillerCatalogModule } from '../biller-catalog/index.js';
 import { PaymentProcessingModule } from '../payment-processing/index.js';
@@ -12,7 +13,7 @@ import { RECONCILIATION_SETTINGS, loadReconciliationSettings } from './domain/ca
 
 /** Settlement files and the daily reconciliation report. Owner: Ahmed Ali. */
 @Module({
-  imports: [AuthModule, AuditModule, BillerCatalogModule, PaymentProcessingModule],
+  imports: [AuthModule, AuditModule, BillerCatalogModule, EventsModule, PaymentProcessingModule],
   controllers: [ReconciliationController],
   providers: [
     ReconciliationRepository,

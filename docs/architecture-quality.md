@@ -15,7 +15,7 @@ PayLink is a modular monolith: one NestJS app and one PostgreSQL database, split
 
 The runner's check found no double charge, no negative balance and no ledger movement without its audit record, across 1,200 wallets and 13,200 movements.
 
-**A warning about this number:** two runs of the same code the night before reached only 8 to 10 payments per second. The laptop was on battery then, and it shut down with an empty battery within an hour. That is the likely reason, but we did not prove it. The money stayed correct in those runs too, although most requests timed out.
+**A warning about this number:** two runs the night before, one with the same code and one with 50 database connections, reached only 8 to 10 payments per second. The laptop was on battery then, and it shut down with an empty battery within an hour. That is the likely reason, but we did not prove it. The money stayed correct in those runs too, although most requests timed out.
 
 **Why:** every payment opens a few short database transactions: hold the money, send to the biller, save the outcome. The biller call itself runs outside any transaction, so a slow biller does not hold database locks. The customer's account is locked while the money is held. This keeps the money correct (hard cases 1 and 4), but payments of one customer wait for each other.
 

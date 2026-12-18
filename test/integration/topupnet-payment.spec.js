@@ -77,12 +77,16 @@ function sendCallback(paylink, rawBody, signature = signTopUpNetCallback(paylink
     expect(await paylink.statuses(body.reference))
       .toEqual(['Initiated', 'FundsHeld', 'SentToBiller', 'Completed']);
     expect(await paylink.balance()).toEqual(['949.00', '0.00']);
-    const { rows } = await paylink.pool.query(`
-      SELECT authentication_result, is_canonical, processing_result
-      FROM biller_callbacks WHERE external_reference = $1`, [body.reference]);
-    expect(rows).toEqual([{
+    const receipt = async () => {
+      const { rows: [row] } = await paylink.pool.query(`
+        SELECT authentication_result, is_canonical, processing_result
+        FROM biller_callbacks WHERE external_reference = $1`, [body.reference]);
+      return row;
+    };
+    await waitFor(async () => (await receipt())?.processing_result === 'Processed');
+    expect(await receipt()).toEqual({
       authentication_result: 'VALID', is_canonical: true, processing_result: 'Processed',
-    }]);
+    });
   });
 
   test('failure: a failed callback returns the money', async () => {

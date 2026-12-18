@@ -17,11 +17,11 @@
 
 | Target | Evidence |
 | --- | --- |
-| Correctness | H3 verified ten competing holds. H7 verified the two-payment HTTP scenario with one capture and no negative balance. Full-stack load correctness remains open. |
-| Performance | Two runs on one laptop completed 6,000 of 6,000 payments at 99.98 per second, with the ElectroCo mock and without Docker. See [the results](../architecture-quality.md#performance). The Docker stack remains unmeasured. |
+| Correctness | H3 verified ten competing holds. H7 verified the two-payment HTTP scenario with one capture and no negative balance. The Docker run found zero double charges, incorrect captures or negative balances. |
+| Performance | Two runs on one laptop completed 6,000 of 6,000 payments at 99.98 per second, with the ElectroCo mock and without Docker. See [the results](../architecture-quality.md#performance). The [Docker Desktop run](../testing/results/2026-12-18-docker-h7.txt) completed 6,000 ElectroCo payments at 99.82/s with zero errors. The p95 was 1,760 ms and the slowest response was 2,384 ms. |
 | Resilience | The [outage test](../../test/integration/resilience.spec.js) from #174 pays all three billers while one is down or too slow. The other two payments complete. |
 | Modifiability | H7 demonstrates a fourth biller through adapter and configuration. |
-| Auditability | The H7 real-wallet scenario verified every ledger entry has an audit record. System-wide audit coverage remains open. |
+| Auditability | The H7 real-wallet scenario verified every ledger entry has an audit record. The Docker run found no mismatches in 13,200 checked ledger movements. |
 | Testability | The CI target is domain line coverage above 70%. Use the final merged build’s report for the submission result. |
 
-The two focused H7 hard cases passed on PostgreSQL 17. Report final total tests and coverage after the other integrated suites land. TDD histories are in #158 for Strategy and #159 for Chain of Responsibility. Money has test and implementation commits. Confirm a genuine test, implementation and cleanup history for the third graded feature with #79.
+On a362d6e, all eight hard cases and 520 tests in 67 suites passed. Configured line coverage was 96.35%. [CI results](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/50331334891/job/155259477168) · [Payment State TDD](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/148) · [Fee Strategy TDD](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/158) · [Fraud Chain TDD](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/159).

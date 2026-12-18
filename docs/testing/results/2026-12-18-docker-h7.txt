@@ -1,0 +1,30 @@
+Revision: a362d6ee80c754a54f2de7841c684c9aae6f3b4c
+Environment: Docker Desktop on Windows, ElectroCo mock, Compose PostgreSQL
+
+Prepared 1200 customers and 6000 inquiries.
+{
+  "requested": 6000,
+  "durationSeconds": 60.110688687000014,
+  "outcomes": {
+    "Completed": 6000
+  },
+  "completedPerSecond": 99.81585856123463,
+  "p95Milliseconds": 1759.7778570000082,
+  "slowestMilliseconds": 2383.927216000011
+}
+{
+  "correctness": {
+    "passed": true,
+    "checkedInquiries": 6000,
+    "checkedWallets": 1200,
+    "checkedMovements": 13200,
+    "committedPayments": 6000,
+    "missingInquiries": 0,
+    "missingWallets": 0,
+    "duplicateCharges": 0,
+    "incorrectCaptures": 0,
+    "negativeBalances": 0,
+    "unreconciledWallets": 0,
+    "incorrectAuditRecords": 0
+  }
+}

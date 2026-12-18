@@ -6,7 +6,7 @@ PayLink is a modular monolith: one NestJS app and one PostgreSQL database, split
 
 **Target (NFR-2):** 100 payments per second for one minute, against the mock billers.
 
-**Result:** on one laptop, PayLink completed 6,000 of 6,000 payments in 60 seconds, twice. This result is only for this setup: ElectroCo mock only, 16 cores, Node.js 24, PostgreSQL 19, no Docker, plugged in. We have no result yet for the Docker system or for a mix of all three billers.
+**Result:** on one laptop, PayLink completed 6,000 of 6,000 payments in 60 seconds, twice. This result is only for this setup: ElectroCo mock only, 16 cores, Node.js 24, PostgreSQL 19, no Docker, plugged in. A separate [Docker Desktop run](testing/results/2026-12-18-docker-h7.txt) on a362d6e also completed all 6,000 ElectroCo requests, at 99.82 completions/s. A mixed-biller load remains unmeasured.
 
 Both runs used `test/load/payments.js` on commit [`49c0d35`](https://github.com/Ossawy/PayLink_SW_ARCH_Project/commit/49c0d35), which is in `main` with #172.
 

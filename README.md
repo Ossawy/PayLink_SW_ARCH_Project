@@ -1,10 +1,10 @@
 # PayLink
 
-PayLink is a university project for paying bills from a digital wallet. The H1 foundation includes `GET /health`, exact decimal money, PostgreSQL transactions, startup migrations and [development seeds](docs/adr/ADR-003-data-ownership.md#local-setup). Customer wallet operations, bill payments and biller integrations are still planned.
+PayLink is a university project for paying bills from a digital wallet. Docker Compose starts the API, worker, PostgreSQL, RabbitMQ and the three mock billers. The API applies migrations at startup. See the [Phase 2 report](docs/PayLink_Final_Report.pdf), [architecture decisions](docs/adr/) and [pattern catalogue](docs/patterns/README.md). See the [grading checklist](docs/grading-checklist.md) for integration and release evidence.
 
-The [accounts and audit API](docs/accounts-api.md) covers registration, login, account administration, support blocks and audit searches.
+The [accounts and audit API](docs/accounts-api.md) covers registration, login, account administration, support blocks and audit searches. The [wallet API](docs/wallet-api.md) covers balance and deposits.
 
-The backend uses NestJS 12, JavaScript, Node.js 24 LTS, and npm. PostgreSQL 17 runs through Docker Compose. GitHub Actions runs the CI checks. The team will develop the backend as a modular monolith with hexagonal boundaries.
+The backend uses NestJS 12, JavaScript, Node.js 24 LTS, and npm. PostgreSQL 17 runs through Docker Compose. GitHub Actions runs the CI checks. The backend is a modular monolith with hexagonal boundaries.
 
 | Team member | Phase 1 responsibility |
 | --- | --- |
@@ -31,19 +31,18 @@ You need Git, access to the private GitHub repository, and a running Docker Engi
 
 ```sh
 git clone https://github.com/Ossawy/PayLink_SW_ARCH_Project.git
-cd PayLink_SW_ARCH_Project
-docker compose up
+docker compose -f PayLink_SW_ARCH_Project/compose.yaml up --build
 ```
 
-Compose starts PostgreSQL and waits for it to accept connections before starting NestJS. Open [http://localhost:3000/health](http://localhost:3000/health) or run the following from another terminal.
+Compose starts the seven services. Open [http://localhost:3000/health](http://localhost:3000/health) or run the following from another terminal.
 
 ```sh
 curl -fsS http://localhost:3000/health
 ```
 
-Expect HTTP 200 and `{"status":"ok"}`. This checks API liveness. Compose checks PostgreSQL readiness separately with `pg_isready`.
+Expect HTTP 200 and `{"status":"ok"}`. This checks API liveness. Use /health/ready to check PostgreSQL and RabbitMQ readiness.
 
-Compose has built-in local defaults. To override them, copy `.env.example` to `.env` and edit the values. On Windows PowerShell use `Copy-Item .env.example .env` and `curl.exe`. Set `API_PORT` to change the published API port, which defaults to `3000` on loopback. The API can reach PostgreSQL as `db:5432` on the Compose network. PostgreSQL has no published host port.
+Compose has built-in local defaults. To override them, enter the project directory, copy `.env.example` to `.env` and edit the values. On Windows PowerShell use `Copy-Item .env.example .env` and `curl.exe`. Set `API_PORT` to change the published API port, which defaults to `3000` on loopback. The API reaches PostgreSQL at `db:5432` on the Compose network. PostgreSQL has no published host port.
 
 The new database has no billers or users. Choose a password for the demo users, set `DEMO_PASSWORD` in `.env`, and run this once:
 
@@ -93,4 +92,8 @@ Confirm that the instructor and TAs have repository access. After the Phase 1 pu
 | Database overrides differ from the original settings | The PostgreSQL image applies its initial user, database, and password when the named volume is first initialized. Reuse the original values or ask the team how to migrate the existing database. |
 | `npm start` cannot find `dist/main.js` | Run `npm ci` and `npm run build` first. |
 
-See the [AI prompt log](docs/prompt-log.md) for the DevOps development record.
+## AI prompt logs
+
+- [Phase 1 archive](docs/phase-1-prompt-log.md)
+- [Phase 2 team index](docs/prompt-log.md)
+- Phase 2 entries by [Hamza](docs/prompt-log/hamza.md), [Beshoy](docs/prompt-log/beshoy.md), and [Ahmed Ali](docs/prompt-log/ahmed-ali.md)

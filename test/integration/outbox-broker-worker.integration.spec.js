@@ -137,7 +137,6 @@ describeWithInfra('Outbox, RabbitMQ broker and worker integration', () => {
   });
 
   it('rejects unroutable publishes and leaves the outbox row Pending for recovery', async () => {
-    const publisher = new EventPublisher(new EventBus(), outbox, { transport: 'rabbitmq' });
     const unroutableEvent = {
       eventId: randomUUID(),
       type: 'unmapped.missing.binding',
@@ -146,18 +145,18 @@ describeWithInfra('Outbox, RabbitMQ broker and worker integration', () => {
       payload: { note: 'no queue binds this routing key' },
     };
 
-    await transactions.run((tx) => publisher.publish(tx, unroutableEvent));
+    await transactions.run((tx) => outbox.insert(tx, { event: unroutableEvent }));
 
     const relay = new OutboxRelay(outbox, transactions, broker);
     const processed = await relay.runOnce(new Date());
     expect(processed).toBe(0);
 
     const { rows: [saved] } = await pool.query(
-      'SELECT status, attempts, last_error AS "lastError", processed_at AS "processedAt" FROM outbox_events WHERE event_key = $1',
+      'SELECT status, attempt_count AS "attemptCount", last_error AS "lastError", processed_at AS "processedAt" FROM outbox_events WHERE event_key = $1',
       [unroutableEvent.eventId],
     );
     expect(saved.status).toBe('Pending');
-    expect(saved.attempts).toBe(1);
+    expect(saved.attemptCount).toBe(1);
     expect(saved.lastError).toMatch(/Unroutable event/);
     expect(saved.processedAt).toBeNull();
   });

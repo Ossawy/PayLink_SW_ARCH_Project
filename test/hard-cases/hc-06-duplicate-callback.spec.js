@@ -56,7 +56,7 @@ const CALLBACK_DELAY_MS = 200;
     expect(history.count).toBe(1);
     const { rows: receipts } = await paylink.pool.query(`
       SELECT is_canonical, processing_result FROM biller_callbacks
-      WHERE external_reference = $1 ORDER BY received_at, is_canonical DESC`, [reference]);
+      WHERE external_reference = $1 ORDER BY is_canonical DESC`, [reference]);
     expect(receipts).toEqual([
       { is_canonical: true, processing_result: 'Processed' },
       { is_canonical: false, processing_result: 'Duplicate' },

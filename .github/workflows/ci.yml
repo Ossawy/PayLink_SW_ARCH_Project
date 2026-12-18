@@ -59,6 +59,30 @@ jobs:
           docker compose -f compose.yaml -f compose.dev.yaml config --quiet
           docker compose up --wait --wait-timeout 90
           curl --fail --silent --show-error http://127.0.0.1:3000/health
+      - name: Check that the API can reach the ElectroCo mock
+        run: |
+          docker compose exec -T api node -e '
+            fetch(`${process.env.ELECTROCO_URL}/v1/meters/12345678/bill`).then((r) => r.json()).then((bill) => {
+              console.log(bill);
+              process.exit(bill.bill_amount === "350.00" ? 0 : 1);
+            })'
+      - name: Check that the demo data is refused in production
+        run: |
+          if output=$(PAYLINK_NODE_ENV=production DEMO_PASSWORD=not-used docker compose run --rm --no-deps demo-data 2>&1); then
+            echo "The demo data was added in production"
+            exit 1
+          fi
+          echo "$output"
+          grep --quiet 'Development seeding is disabled in production' <<< "$output"
+          test "$(docker compose exec -T db psql -U paylink -d paylink -tAc 'SELECT count(*) FROM users')" = 0
+      - name: Add the demo data twice and log in
+        run: |
+          DEMO_PASSWORD=$(openssl rand -hex 16)
+          echo "::add-mask::$DEMO_PASSWORD"
+          export DEMO_PASSWORD
+          docker compose run --rm demo-data
+          docker compose run --rm demo-data
+          curl --fail --silent --show-error --output /dev/null --json "{\"identifier\":\"demo-admin@example.test\",\"password\":\"$DEMO_PASSWORD\"}" http://127.0.0.1:3000/auth/login
       - name: Rebuild and check health again
         run: |
           docker compose down

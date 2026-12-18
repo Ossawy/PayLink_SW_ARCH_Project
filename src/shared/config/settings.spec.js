@@ -1,8 +1,13 @@
 import { describe, expect, test } from '@jest/globals';
-import { loadSettings } from './settings.js';
+import { SETTINGS_DEFAULTS, loadSettings } from './settings.js';
 
 const base = {
   DB_HOST: 'localhost', DB_NAME: 'paylink', DB_USER: 'paylink', DB_PASSWORD: 'local-password',
+};
+
+const productionSecrets = {
+  ELECTROCO_SIGNING_KEY: 'electroco-signing-key-for-production-1',
+  TOPUPNET_CALLBACK_SECRET: 'topupnet-callback-secret-for-production',
 };
 
 describe('loadSettings', () => {
@@ -43,5 +48,38 @@ describe('loadSettings', () => {
     expect(() => loadSettings({ ...base, NODE_ENV: 'production' })).toThrow(/ELECTROCO_SIGNING_KEY/);
     expect(() => loadSettings({ ...base, NODE_ENV: 'production', ELECTROCO_SIGNING_KEY: 'short' }))
       .toThrow(/at least 32 bytes/);
+  });
+});
+
+describe('production biller signing secrets', () => {
+  const production = { ...base, NODE_ENV: 'production', ...productionSecrets };
+  const secretNames = Object.keys(productionSecrets);
+
+  test.each(secretNames)('%s rejects a missing value', (name) => {
+    expect(() => loadSettings({ ...production, [name]: undefined })).toThrow(new RegExp(name));
+  });
+
+  test.each(secretNames)('%s rejects an empty value', (name) => {
+    expect(() => loadSettings({ ...production, [name]: '' })).toThrow(new RegExp(name));
+  });
+
+  test.each(secretNames)('%s rejects a whitespace-only value', (name) => {
+    expect(() => loadSettings({ ...production, [name]: '   ' })).toThrow(new RegExp(name));
+  });
+
+  test.each(secretNames)('%s rejects the development default', (name) => {
+    expect(() => loadSettings({ ...production, [name]: SETTINGS_DEFAULTS[name] })).toThrow(new RegExp(name));
+  });
+
+  test.each(secretNames)('%s rejects a value shorter than 32 bytes', (name) => {
+    expect(() => loadSettings({ ...production, [name]: 'short-secret' })).toThrow(/at least 32 bytes/);
+  });
+
+  test.each(secretNames)('%s accepts a valid production value', (name) => {
+    expect(() => loadSettings(production)).not.toThrow();
+    expect(loadSettings(production).billers[name === 'ELECTROCO_SIGNING_KEY' ? 'electroco' : 'topupnet'])
+      .toMatchObject(name === 'ELECTROCO_SIGNING_KEY'
+        ? { signingKey: productionSecrets[name] }
+        : { callbackSecret: productionSecrets[name] });
   });
 });

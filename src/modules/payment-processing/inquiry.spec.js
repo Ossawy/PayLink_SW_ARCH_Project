@@ -5,9 +5,12 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { createElectroCoMock } from '../../../mocks/electroco/server.js';
 import { setupApp } from '../../app.setup.js';
+import { AuthModule } from '../../shared/auth/auth.module.js';
+import { AuthTokens } from '../../shared/auth/tokens.js';
 import { FakeBillerGateway, FakeCatalogPort, FakeFeesPort, FakeTransactionRunner } from '../../shared/contracts/fakes.js';
 import { CATALOG_PORT, FEES_PORT } from '../../shared/contracts/ports.js';
 import { TransactionRunner } from '../../shared/database/transaction-runner.js';
+import { Money } from '../../shared/money/money.js';
 import { ElectroCoAdapter } from '../biller-integration/electroco/index.js';
 import { BillerGatewayFactory } from '../biller-integration/index.js';
 import { InquiryController } from './adapters/inquiry.controller.js';
@@ -16,13 +19,18 @@ import { InquiryService } from './application/inquiry.service.js';
 
 // The API and the ElectroCo mock are real. The catalog, the fees and the database are fakes.
 const serviceId = '00000000-0000-4000-8000-000000000801';
+const customerId = '00000000-0000-4000-8000-000000000021';
 const saved = [];
 let user;
 let mock;
 let app;
 let catalog;
+let tokens;
 
-const inquire = (body) => request(app.getHttpServer()).post('/inquiries').send({ serviceId, inputs: { meterNumber: '12345678' }, ...body });
+const inquire = async (body) => {
+  const call = request(app.getHttpServer()).post('/inquiries').send({ serviceId, inputs: { meterNumber: '12345678' }, ...body });
+  return user ? call.auth(await tokens.issue(user), { type: 'bearer' }) : call;
+};
 
 beforeAll(async () => {
   mock = createElectroCoMock().listen(0, '127.0.0.1');
@@ -32,6 +40,7 @@ beforeAll(async () => {
   catalog = new FakeCatalogPort({ id: serviceId });
 
   const testingModule = await Test.createTestingModule({
+    imports: [AuthModule],
     controllers: [InquiryController],
     providers: [
       InquiryService,
@@ -43,10 +52,7 @@ beforeAll(async () => {
     ],
   }).compile();
   app = setupApp(testingModule.createNestApplication());
-  app.use((req, res, next) => {
-    req.user = user;
-    next();
-  });
+  tokens = app.get(AuthTokens);
   await app.init();
 });
 
@@ -57,7 +63,7 @@ afterAll(async () => {
 });
 
 beforeEach(() => {
-  user = { id: 'customer-1', role: 'Customer' };
+  user = { id: customerId, role: 'Customer' };
   saved.length = 0;
 });
 
@@ -69,7 +75,7 @@ test('350.00 plus a 2.50 fee shows a total of 352.50, and saves the quote', asyn
     inquiryId: 'inquiry-1', billAmount: '350.00', serviceFee: '2.50', totalAmount: '352.50', customerName: 'Mona Ahmed',
   });
   expect(saved).toEqual([expect.objectContaining({
-    customerId: 'customer-1', serviceId, accountReference: '12345678', accountInputs: { meterNumber: '12345678' },
+    customerId, serviceId, accountReference: '12345678', accountInputs: { meterNumber: '12345678' },
     feeRuleId: 'fee-rule-1', feeRuleVersion: 'fake-v1', promotionId: null,
   })]);
 });
@@ -97,6 +103,23 @@ test.each([
 
   expect([response.status, response.body.code]).toEqual([status, code]);
   expect(saved).toEqual([]);
+});
+
+// The bill is 350.00.
+test.each([
+  ['below the minimum', '350.01', null, 400],
+  ['above the maximum', null, '349.99', 400],
+  ['exactly the minimum', '350.00', null, 201],
+  ['exactly the maximum', null, '350.00', 201],
+])('a bill that is %s of the service gives the right answer', async (name, minAmount, maxAmount, status) => {
+  const { service } = catalog;
+  catalog.service = { ...service, minAmount: minAmount && new Money(minAmount), maxAmount: maxAmount && new Money(maxAmount) };
+  const response = await inquire();
+  catalog.service = service;
+
+  expect(response.status).toBe(status);
+  expect(saved).toHaveLength(status === 201 ? 1 : 0);
+  if (status === 400) expect(response.body).toMatchObject({ code: 'AMOUNT_OUT_OF_RANGE', details: { minAmount, maxAmount } });
 });
 
 test('nobody can inquire without logging in', async () => {

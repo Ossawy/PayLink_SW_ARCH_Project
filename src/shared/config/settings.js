@@ -67,11 +67,17 @@ function urlSetting(environment, name) {
 
 function secretSetting(environment, name, production) {
   const value = setting(environment, name);
+  if (production) {
+    if (!value || value === DEFAULTS[name]) {
+      throw new Error(`${name} must be set to a secret in production`);
+    }
+    if (Buffer.byteLength(value) < 32) {
+      throw new Error(`${name} must contain at least 32 bytes`);
+    }
+    return value;
+  }
   if (value && value !== DEFAULTS[name] && Buffer.byteLength(value) < 32) {
     throw new Error(`${name} must contain at least 32 bytes`);
-  }
-  if (production && value === DEFAULTS[name]) {
-    throw new Error(`${name} must be set to a secret in production`);
   }
   return value;
 }

@@ -30,8 +30,14 @@ const PROTECTED = [
   ['get', '/payments', ['Customer', 'Agent']],
   ['get', '/payments/PL-1', ['Customer', 'Agent']],
   ['get', '/support/payments/PL-1', ['Support']],
+  ['get', '/support/notifications', ['Support']],
+  ['post', '/admin/reconciliation/runs', ['Administrator']],
+  ['get', '/admin/reconciliation/reports', ['Support', 'Administrator']],
+  ['get', `/admin/reconciliation/reports/${ID}`, ['Support', 'Administrator']],
+  ['post', '/admin/netco/batches/export', ['Administrator']],
+  ['post', '/admin/netco/batches/results', ['Administrator']],
 ];
-const PUBLIC = ['/health', '/billers', `/billers/${ID}`];
+const PUBLIC = ['/health', '/health/ready', '/billers', `/billers/${ID}`];
 
 (serverUrl ? describe : describe.skip)('who can use each endpoint', () => {
   let paylink;

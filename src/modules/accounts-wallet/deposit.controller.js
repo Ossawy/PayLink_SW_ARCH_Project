@@ -1,9 +1,11 @@
 import { BadRequestException, Bind, Body, Controller, Dependencies, Headers, Post, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiCreatedResponse, ApiHeader, ApiTags } from '@nestjs/swagger';
 import { AuthenticationGuard, CurrentUser, Roles, RolesGuard } from '../../shared/auth/guards.js';
 import { isUuid, Role } from '../../shared/auth/tokens.js';
 import { Money } from '../../shared/money/money.js';
 import { DepositService } from './deposit.service.js';
+import { ApiErrors } from '../../shared/errors/api-error.dto.js';
+import { DepositDto } from './responses.js';
 
 function depositAmount(body, allowedFields) {
   if (!body || Object.keys(body).some((field) => !allowedFields.includes(field))
@@ -35,6 +37,9 @@ export class DepositController {
   }
 
   @Post('wallet/top-ups')
+  @ApiHeader({ name: 'Idempotency-Key', required: false, description: 'Reuse the same key when retrying a deposit.' })
+  @ApiCreatedResponse({ type: DepositDto, description: 'Check the status: simulateDecline gives Rejected' })
+  @ApiErrors(400, 401, 403, 404, 409)
   @Roles(Role.Customer)
   @ApiBody({ schema: { type: 'object', required: ['amount'], properties: { amount: AMOUNT, simulateDecline: { type: 'boolean' } } } })
   @Bind(CurrentUser(), Body(), Headers('idempotency-key'))
@@ -50,6 +55,9 @@ export class DepositController {
   }
 
   @Post('agent/cash-deposits')
+  @ApiHeader({ name: 'Idempotency-Key', required: false, description: 'Reuse the same key when retrying a deposit.' })
+  @ApiCreatedResponse({ type: DepositDto })
+  @ApiErrors(400, 401, 403, 404, 409)
   @Roles(Role.Agent)
   @ApiBody({ schema: { type: 'object', required: ['amount', 'customerId'], properties: { amount: AMOUNT, customerId: { type: 'string', format: 'uuid' } } } })
   @Bind(CurrentUser(), Body(), Headers('idempotency-key'))

@@ -1,7 +1,10 @@
 import { BadRequestException, Bind, Controller, Dependencies, Get, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AuthenticationGuard, Roles, RolesGuard } from '../../../shared/auth/guards.js';
 import { isUuid, Role } from '../../../shared/auth/tokens.js';
 import { NotificationService } from '../application/notification.service.js';
+import { ApiErrors } from '../../../shared/errors/api-error.dto.js';
+import { NotificationDto } from './responses.js';
 
 const STATUSES = new Set(['Pending', 'Delivered', 'Undelivered']);
 const CHANNELS = new Set(['SMS', 'Email', 'Push']);
@@ -18,6 +21,8 @@ function parseFilters(query) {
   return { status: status ?? null, channel: channel ?? null, paymentId: paymentId ?? null, limit: Number(limit) };
 }
 
+@ApiTags('Notifications')
+@ApiBearerAuth()
 @Controller('support/notifications')
 @UseGuards(AuthenticationGuard, RolesGuard)
 @Roles(Role.Support)
@@ -28,6 +33,12 @@ export class NotificationController {
   }
 
   @Get()
+  @ApiQuery({ name: 'status', enum: [...STATUSES], required: false })
+  @ApiQuery({ name: 'channel', enum: [...CHANNELS], required: false })
+  @ApiQuery({ name: 'paymentId', type: String, required: false, format: 'uuid' })
+  @ApiQuery({ name: 'limit', type: String, required: false, example: '50', description: '1 to 100' })
+  @ApiOkResponse({ type: [NotificationDto] })
+  @ApiErrors(400, 401, 403)
   @Bind(Query())
   list(query) {
     return this.notifications.list(parseFilters(query));

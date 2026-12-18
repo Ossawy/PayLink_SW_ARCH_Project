@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, Bind, Body, Controller, Dependencies, Get, Param, Put, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
 import { AuthenticationGuard, CurrentUser, Roles, RolesGuard } from '../../shared/auth/guards.js';
 import { Role } from '../../shared/auth/tokens.js';
 import { AUDIT_PORT } from '../../shared/contracts/ports.js';
 import { DATABASE_POOL } from '../../shared/database/database.module.js';
 import { TransactionRunner } from '../../shared/database/transaction-runner.js';
 import { Money } from '../../shared/money/money.js';
+import { ApiErrors } from '../../shared/errors/api-error.dto.js';
+import { LimitRuleDto, ReplaceLimitRuleDto } from './responses.js';
 
 function parseLimitRule(level, body) {
   const { dailyLimit, minimumAmount, maximumAmount, reason } = body ?? {};
@@ -34,6 +36,8 @@ export class LimitAdminController {
   }
 
   @Get()
+  @ApiOkResponse({ type: [LimitRuleDto], description: 'The limits in use for each verification level' })
+  @ApiErrors(401, 403)
   async list() {
     const { rows } = await this.pool.query(`
       SELECT DISTINCT ON (verification_level) * FROM limit_rules
@@ -44,6 +48,10 @@ export class LimitAdminController {
   }
 
   @Put(':level')
+  @ApiParam({ name: 'level', enum: ['Basic', 'Verified'] })
+  @ApiBody({ type: ReplaceLimitRuleDto })
+  @ApiOkResponse({ type: LimitRuleDto })
+  @ApiErrors(400, 401, 403)
   @Bind(Param('level'), Body(), CurrentUser())
   replace(level, body, actor) {
     const { amounts, reason } = parseLimitRule(level, body);

@@ -71,6 +71,7 @@ services:
 
   worker:
     build: .
+    restart: unless-stopped
     command: ["node", "dist/worker.js"]
     environment:
       NODE_ENV: ${PAYLINK_NODE_ENV:-development}
@@ -81,8 +82,11 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD:-paylink-local}
       RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672}
       EVENT_TRANSPORT: ${EVENT_TRANSPORT:-rabbitmq}
+      PAYMENT_JOBS_ENABLED: "false"
       RECONCILIATION_SCHEDULER_ENABLED: "true"
       NOTIFICATION_RETRY_DELAYS_SECONDS: ${NOTIFICATION_RETRY_DELAYS_SECONDS:-60,300,900}
+    volumes:
+      - ./mocks/settlements:/app/mocks/settlements:ro
     depends_on:
       db:
         condition: service_healthy

@@ -24,6 +24,7 @@ export class PaymentJobs {
   }
 
   onApplicationBootstrap() {
+    if ((process.env.PAYMENT_JOBS_ENABLED ?? 'true').trim().toLowerCase() === 'false') return;
     this.timer = setInterval(() => {
       // Wait for the last run, so a slow biller does not start many runs together.
       this.running ??= this.#attempt('the payment jobs', () => this.run()).finally(() => { this.running = null; });

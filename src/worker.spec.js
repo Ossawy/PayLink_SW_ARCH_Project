@@ -1,4 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
+import { PaymentJobs } from './modules/payment-processing/application/payment-jobs.js';
 import { createEvent, EVENT_TYPE } from './shared/contracts/events.js';
 import { WorkerConsumers } from './worker-consumers.js';
 
@@ -56,5 +57,18 @@ describe('WorkerConsumers', () => {
     }));
 
     await consumers.beforeApplicationShutdown();
+  });
+
+  it('does not start PaymentJobs timer when PAYMENT_JOBS_ENABLED is false (worker mode)', () => {
+    const previous = process.env.PAYMENT_JOBS_ENABLED;
+    process.env.PAYMENT_JOBS_ENABLED = 'false';
+    try {
+      const jobs = new PaymentJobs();
+      jobs.onApplicationBootstrap();
+      expect(jobs.timer).toBeUndefined();
+    } finally {
+      if (previous === undefined) delete process.env.PAYMENT_JOBS_ENABLED;
+      else process.env.PAYMENT_JOBS_ENABLED = previous;
+    }
   });
 });

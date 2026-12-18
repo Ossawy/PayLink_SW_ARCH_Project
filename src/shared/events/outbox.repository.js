@@ -44,15 +44,26 @@ export class OutboxRepository {
     `, [id, claimToken, now]);
   }
 
-  async releaseForRetry(tx, { id, claimToken, nextAvailableAt, error, maxAttempts = 5 }) {
+  async releaseForRetry(tx, { id, claimToken, nextAvailableAt, error }) {
     await tx.query(`
       UPDATE outbox_events
-      SET status = CASE WHEN attempt_count >= $5 THEN 'NeedsReview' ELSE 'Pending' END,
+      SET status = 'Pending',
         claim_token = NULL,
         claimed_until = NULL,
-        available_at = CASE WHEN attempt_count >= $5 THEN available_at ELSE $3 END,
+        available_at = $3,
         last_error = $4
       WHERE id = $1 AND claim_token = $2
-    `, [id, claimToken, nextAvailableAt, error, maxAttempts]);
+    `, [id, claimToken, nextAvailableAt, error]);
+  }
+
+  async markNeedsReview(tx, { id, claimToken, error }) {
+    await tx.query(`
+      UPDATE outbox_events
+      SET status = 'NeedsReview',
+        claim_token = NULL,
+        claimed_until = NULL,
+        last_error = $3
+      WHERE id = $1 AND claim_token = $2
+    `, [id, claimToken, error]);
   }
 }

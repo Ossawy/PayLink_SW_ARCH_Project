@@ -28,13 +28,20 @@ export class RabbitMqBroker {
     url = process.env.RABBITMQ_URL ?? 'amqp://guest:guest@localhost:5672',
     prefetch = 10,
     maxConsumerAttempts = 3,
+    reconnectDelayMs = 1_000,
+    maxReconnectDelayMs = 10_000,
   } = {}) {
     this.url = url;
     this.prefetch = prefetch;
     this.maxConsumerAttempts = maxConsumerAttempts;
+    this.reconnectDelayMs = reconnectDelayMs;
+    this.maxReconnectDelayMs = maxReconnectDelayMs;
     this.connection = null;
     this.publishChannel = null;
     this.consumeChannels = new Set();
+    this.subscriptions = new Set();
+    this.reconnectTimer = null;
+    this.reconnectAttempt = 0;
     this.closing = false;
   }
 
@@ -48,6 +55,9 @@ export class RabbitMqBroker {
       this.connection = null;
       this.publishChannel = null;
       this.consumeChannels.clear();
+      if (!this.closing && this.subscriptions.size > 0) {
+        this.#scheduleReconnect();
+      }
     });
 
     const channel = await connection.createConfirmChannel();
@@ -55,6 +65,31 @@ export class RabbitMqBroker {
 
     this.connection = connection;
     this.publishChannel = channel;
+    this.reconnectAttempt = 0;
+  }
+
+  #scheduleReconnect() {
+    if (this.closing || this.reconnectTimer) return;
+    const delay = Math.min(this.reconnectDelayMs * (2 ** this.reconnectAttempt), this.maxReconnectDelayMs);
+    this.reconnectAttempt += 1;
+    this.logger.warn(`RabbitMQ connection closed; reconnecting consumers in ${delay}ms`);
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      this.#reconnectConsumers().catch((error) => {
+        this.logger.warn(`RabbitMQ reconnect failed: ${error?.message ?? String(error)}`);
+        this.#scheduleReconnect();
+      });
+    }, delay);
+    this.reconnectTimer.unref();
+  }
+
+  async #reconnectConsumers() {
+    if (this.closing) return;
+    await this.connect();
+    for (const subscription of [...this.subscriptions]) {
+      await this.#attachConsumer(subscription);
+    }
+    this.logger.log(`Reconnected ${this.subscriptions.size} RabbitMQ consumer(s)`);
   }
 
   async #assertTopology(channel) {
@@ -100,24 +135,36 @@ export class RabbitMqBroker {
    */
   async consume(queue, handler) {
     await this.connect();
+    const subscription = { queue, handler, channel: null, consumerTag: null };
+    this.subscriptions.add(subscription);
+    await this.#attachConsumer(subscription);
+
+    return async () => {
+      this.subscriptions.delete(subscription);
+      if (subscription.channel) {
+        this.consumeChannels.delete(subscription.channel);
+        try {
+          if (subscription.consumerTag) await subscription.channel.cancel(subscription.consumerTag);
+          await subscription.channel.close();
+        } catch {
+          // Channel may already be closed during broker disconnect.
+        }
+        subscription.channel = null;
+        subscription.consumerTag = null;
+      }
+    };
+  }
+
+  async #attachConsumer(subscription) {
     const channel = await this.connection.createChannel();
     await channel.prefetch(this.prefetch);
     this.consumeChannels.add(channel);
-
-    const { consumerTag } = await channel.consume(queue, async (message) => {
+    const { consumerTag } = await channel.consume(subscription.queue, async (message) => {
       if (!message) return;
-      await this.#handleDelivery(channel, queue, message, handler);
+      await this.#handleDelivery(channel, subscription.queue, message, subscription.handler);
     });
-
-    return async () => {
-      this.consumeChannels.delete(channel);
-      try {
-        await channel.cancel(consumerTag);
-        await channel.close();
-      } catch {
-        // Channel may already be closed during broker disconnect.
-      }
-    };
+    subscription.channel = channel;
+    subscription.consumerTag = consumerTag;
   }
 
   async #handleDelivery(channel, queue, message, handler) {
@@ -155,6 +202,9 @@ export class RabbitMqBroker {
 
   async close() {
     this.closing = true;
+    clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
+    this.subscriptions.clear();
     for (const channel of [...this.consumeChannels]) {
       try {
         await channel.close();

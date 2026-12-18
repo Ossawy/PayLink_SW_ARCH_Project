@@ -9,6 +9,8 @@ import { WorkerModule } from './worker.module.js';
  * Exposes no public HTTP endpoints and never runs database migrations.
  */
 async function bootstrap() {
+  // PaymentJobs (biller status re-queries) runs only in the API process.
+  process.env.PAYMENT_JOBS_ENABLED ??= 'false';
   const pool = createDatabasePool();
   let app;
   try {

@@ -43,18 +43,22 @@ function createMemoryOutbox() {
       row.processedAt = now;
       row.lastError = null;
     },
-    async releaseForRetry(_tx, { id, claimToken, nextAvailableAt, error, maxAttempts }) {
+    async releaseForRetry(_tx, { id, claimToken, nextAvailableAt, error }) {
       const row = rows.find((item) => item.id === id && item.claimToken === claimToken);
       if (!row) return;
       row.claimToken = null;
       row.claimedUntil = null;
       row.lastError = error;
-      if (row.attemptCount >= maxAttempts) {
-        row.status = 'NeedsReview';
-      } else {
-        row.status = 'Pending';
-        row.availableAt = nextAvailableAt;
-      }
+      row.status = 'Pending';
+      row.availableAt = nextAvailableAt;
+    },
+    async markNeedsReview(_tx, { id, claimToken, error }) {
+      const row = rows.find((item) => item.id === id && item.claimToken === claimToken);
+      if (!row) return;
+      row.claimToken = null;
+      row.claimedUntil = null;
+      row.lastError = error;
+      row.status = 'NeedsReview';
     },
   };
 }
@@ -86,20 +90,59 @@ describe('OutboxRelay', () => {
     expect(outbox.rows[0].processedAt).toBeInstanceOf(Date);
   });
 
-  it('keeps failed rows for retry when the broker is down and marks NeedsReview after max attempts', async () => {
+  it('keeps rows Pending across prolonged RabbitMQ outages and publishes once RabbitMQ returns', async () => {
     const outbox = createMemoryOutbox();
     await outbox.insert({}, { event: sampleEvent });
     const transactions = { run: (work) => work({}) };
-    const broker = { publish: jest.fn(async () => { throw new Error('RabbitMQ unavailable'); }) };
-    const relay = new OutboxRelay(outbox, transactions, broker, { maxAttempts: 2, retryDelayMs: 1_000 });
+    let brokerUp = false;
+    const broker = {
+      publish: jest.fn(async () => {
+        if (!brokerUp) throw new Error('RabbitMQ unavailable');
+      }),
+    };
+    const relay = new OutboxRelay(outbox, transactions, broker, { retryDelayMs: 1_000, maxRetryDelayMs: 5_000 });
 
-    await relay.runOnce(new Date('2026-12-18T10:00:00Z'));
-    expect(outbox.rows[0].status).toBe('Pending');
-    expect(outbox.rows[0].lastError).toMatch(/RabbitMQ unavailable/);
+    // Simulate 10 consecutive failed attempts while RabbitMQ is down (> 2 minutes)
+    let now = new Date('2026-12-18T10:00:00Z');
+    for (let i = 0; i < 10; i += 1) {
+      await relay.runOnce(now);
+      expect(outbox.rows[0].status).toBe('Pending');
+      expect(outbox.rows[0].lastError).toMatch(/RabbitMQ unavailable/);
+      now = new Date(now.getTime() + 10_000);
+    }
 
-    await relay.runOnce(new Date('2026-12-18T10:00:05Z'));
+    // RabbitMQ comes back: the row is published and marked Processed
+    brokerUp = true;
+    const count = await relay.runOnce(now);
+    expect(count).toBe(1);
+    expect(outbox.rows[0].status).toBe('Processed');
+    expect(outbox.rows[0].attemptCount).toBe(11);
+  });
+
+  it('marks permanently broken outbox payloads as NeedsReview without calling the broker', async () => {
+    const outbox = createMemoryOutbox();
+    outbox.rows.push({
+      id: 'ob-broken',
+      eventKey: 'broken-1',
+      eventType: 'payment.completed',
+      payload: '{not-valid-json',
+      status: 'Pending',
+      attemptCount: 0,
+      availableAt: new Date(0),
+      claimToken: null,
+      claimedUntil: null,
+      lastError: null,
+      processedAt: null,
+    });
+    const transactions = { run: (work) => work({}) };
+    const broker = { publish: jest.fn(async () => {}) };
+    const relay = new OutboxRelay(outbox, transactions, broker);
+
+    const count = await relay.runOnce(new Date('2026-12-18T10:00:00Z'));
+
+    expect(count).toBe(0);
+    expect(broker.publish).not.toHaveBeenCalled();
     expect(outbox.rows[0].status).toBe('NeedsReview');
-    expect(outbox.rows[0].attemptCount).toBe(2);
   });
 
   it('prevents two concurrent relays from publishing the same claimed row twice', async () => {

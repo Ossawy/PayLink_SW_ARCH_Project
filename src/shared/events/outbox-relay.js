@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Dependencies, Logger } from '@nestjs/common';
 import { TransactionRunner } from '../database/transaction-runner.js';
+import { assertEventEnvelope } from './event-bus.js';
 import { OutboxRepository } from './outbox.repository.js';
 import { RabbitMqBroker } from './rabbitmq.broker.js';
 
@@ -14,7 +15,7 @@ export function loadOutboxSettings(environment = process.env) {
     batchSize: Number(environment.OUTBOX_BATCH_SIZE ?? '20'),
     leaseMs: Number(environment.OUTBOX_LEASE_MS ?? '30000'),
     retryDelayMs: Number(environment.OUTBOX_RETRY_DELAY_MS ?? '5000'),
-    maxAttempts: Number(environment.OUTBOX_MAX_ATTEMPTS ?? '5'),
+    maxRetryDelayMs: Number(environment.OUTBOX_MAX_RETRY_DELAY_MS ?? '30000'),
   });
 }
 
@@ -36,7 +37,7 @@ export class OutboxRelay {
       batchSize: 20,
       leaseMs: 30_000,
       retryDelayMs: 5_000,
-      maxAttempts: 5,
+      maxRetryDelayMs: 30_000,
       ...settings,
     };
   }
@@ -75,7 +76,20 @@ export class OutboxRelay {
 
     let publishedCount = 0;
     for (const row of batch) {
-      const event = typeof row.payload === 'string' ? JSON.parse(row.payload) : row.payload;
+      let event;
+      try {
+        event = typeof row.payload === 'string' ? JSON.parse(row.payload) : row.payload;
+        assertEventEnvelope(event);
+      } catch (error) {
+        // Only a permanently malformed event moves to NeedsReview.
+        await this.transactions.run((tx) => this.outbox.markNeedsReview(tx, {
+          id: row.id,
+          claimToken,
+          error: error?.message ?? String(error),
+        }));
+        continue;
+      }
+
       try {
         await this.broker.publish(event);
         await this.transactions.run((tx) => this.outbox.markProcessed(tx, {
@@ -85,13 +99,14 @@ export class OutboxRelay {
         }));
         publishedCount += 1;
       } catch (error) {
-        const nextAvailableAt = new Date(now.getTime() + this.settings.retryDelayMs * row.attemptCount);
+        // Transient broker outages keep the row Pending with capped backoff until RabbitMQ returns.
+        const backoffMs = Math.min(this.settings.retryDelayMs * row.attemptCount, this.settings.maxRetryDelayMs);
+        const nextAvailableAt = new Date(now.getTime() + backoffMs);
         await this.transactions.run((tx) => this.outbox.releaseForRetry(tx, {
           id: row.id,
           claimToken,
           nextAvailableAt,
           error: error?.message ?? String(error),
-          maxAttempts: this.settings.maxAttempts,
         }));
       }
     }

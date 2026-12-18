@@ -1,6 +1,6 @@
 # PayLink final grading checklist
 
-Working checklist for [H8, issue #132](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/132), based on plan sections 8.4–8.6 and 9. **Verified** applies to the named scope. **Interim** means feature-branch or focused-test evidence exists. **Pending** means integrated or release evidence is still needed. Fill in the final revision in the [report draft](report/final-draft.md).
+Working checklist for [H8, issue #132](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/132), based on plan sections 8.4–8.6 and 9. **Verified** applies to the named scope. **Interim** means focused evidence exists and the remaining check is explicitly listed. **Pending** means integrated or release evidence is still needed. Fill in the final revision in the [report draft](report/final-draft.md).
 
 ## System, deployment and tests
 
@@ -31,32 +31,32 @@ Priorities follow [requirements.md](requirements.md). Verify every Must and Shou
 
 | ID | Priority | Status and evidence |
 | --- | --- | --- |
-| FR-1 | Must | Verified on merged H2 · Basic registration and empty wallet in the [reviewed changes](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/145). |
-| FR-2 | Should | Interim · Verification in [H2](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/145). Verify the higher limit after upgrade. |
-| FR-3 | Must | Interim · Separate balances and history in [H3](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/156). |
-| FR-4 | Must | Interim · Simulated-card and agent cash tests plus the PostgreSQL lock regression in [H3 deposits](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/157). H7 `37232b7` also verified concurrent payment and top-up through the authenticated API, with reconciled balances and one audit per ledger movement. [H7](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/161) |
-| FR-5 | Must | Interim · Append-only ledger in [H1](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/143) and computed balances in [H3](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/156). |
-| FR-6 | Must | Interim · [H4](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/160) tests disabling a biller or service after inquiry and preserves replay of existing payments. H7 `37232b7` verified a new payment returned `404 SERVICE_NOT_AVAILABLE` after biller disablement and left the wallet unchanged. [H7](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/161) |
-| FR-7 | Must | Interim · Active catalog and required input fields in [H4](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/160). |
-| FR-8 | Must | Interim · Bill amount, fee and total in [ElectroCo inquiry](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/150). |
+| FR-1 | Must | Verified. Basic customer registration creates an empty EGP wallet. [Accounts integration](../src/modules/accounts-wallet/accounts.integration.spec.js) |
+| FR-2 | Should | Verified. An administrator upgrades a customer to Verified. The test asserts the resulting profile and audit entry. [Accounts integration](../src/modules/accounts-wallet/accounts.integration.spec.js) |
+| FR-3 | Must | Verified. Available and held balances stay separate and reconcile with ledger entries. [Wallet tests](../src/modules/accounts-wallet/wallet.service.spec.js) |
+| FR-4 | Must | Verified. Confirmed card top-ups and agent-only cash deposits are covered. [Deposit integration](../src/modules/accounts-wallet/accounts.integration.spec.js) |
+| FR-5 | Must | Verified. Wallet balances reconcile against recorded movements in PostgreSQL. [Ledger reconciliation test](../test/integration/load-correctness.spec.js) |
+| FR-6 | Must | Verified. Administrators manage catalog entries. A disabled biller cannot be used for a new payment even with a prior inquiry. [Disabled-biller regression](../test/integration/authenticated-payment.spec.js) |
+| FR-7 | Must | Verified. The catalog returns available billers and hides disabled entries from new payments. [Catalog integration](../src/modules/accounts-wallet/accounts.integration.spec.js) |
+| FR-8 | Must | Verified. The quote includes the bill amount, fee and total. [AquaCo quote test](../test/integration/aquaco-payment.spec.js) |
 | FR-9 | Must | Verified for all three billers on a362d6e. [Payment evidence](report/clean-clone-payments.md) |
-| FR-10 | Must | Interim · Repeat request returns the original result in [HC-01](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/154). |
-| FR-11 | Must | Interim · [State tests](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/148) and [state model](design/05-payment-state.puml). |
-| FR-12 | Must | Interim · Hold and release tests in [H3](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/156). Verify the AquaCo refusal and SMS flow. |
-| FR-13 | Must | Interim · [Unknown on timeout](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/154) and [re-query logic](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/152). |
-| FR-14 | Must | Pending · Duplicate TopUpNet callbacks produce one payment effect. [#54](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/54) |
-| FR-15 | Must | Interim · [ElectroCo integration](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/150). Attach integrated evidence for three mocks and formats. |
-| FR-16 | Must | Interim · Fee boundaries and promotion windows in [H5](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/158). On H7 `1ccbbfb`, an authenticated payment charged its original EGP 352.50 quote after a promotion started, while a new inquiry showed zero fee. [H7](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/161) |
-| FR-17 | Should | Interim · An authenticated agent paid for a customer on H7 `e6f2aa4`. Repeating the submission and the biller outcome left one audited EGP 1.00 credit in the agent wallet, linked to the EGP 2.50 fee record. Verified locally on PostgreSQL. [Integration test](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/e6f2aa4/test/integration/authenticated-payment.spec.js) |
-| FR-18 | Must | Interim · Single-payment and daily limit refusals in [H6](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/159). |
-| FR-19 | Should | Interim · H6 `048fbee` verifies that a sixth qualifying attempt triggers the block even when the daily limit supplies the refusal reason. On H7 `e6f2aa4`, PostgreSQL and the authenticated API verified the fifth payment, idempotent replay, the sixth attempt's ten-minute block, rejection during the block, and recovery after moving the stored timestamps past expiry. The policy for which account counts on agent-assisted requests remains open. [Integration test](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/e6f2aa4/test/integration/authenticated-payment.spec.js) |
-| FR-20 | Must | Pending · Verify support search, history and wrong-role refusal. [#66](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/66) |
-| FR-21 | Should | Interim · Support blocks and audit in [H2](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/145). Verify blocked customers cannot pay. |
-| FR-22 | Must | Pending · SMS and push for both success and failure. [Notifications #58](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/58) · [Broker and worker integration #72](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/72) |
-| FR-23 | Should | Pending · Three retries, then undelivered. [Notification retries #58](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/58) · [Broker and worker integration #72](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/72) |
-| FR-24 | Should | Interim · Audited rule versioning in [H5](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/158) and [H6](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/159). Demonstrate a new value applying without a restart. |
-| FR-25 | Must | Interim · [H2 audit](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/145) and [HC-04 ledger audit](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/161). Verify all money and admin actions. |
-| FR-26 | Should | Pending · Capture the daily reconciliation run and mismatch report. [Reconciliation #61](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/61) · [Broker and worker integration #72](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/72) |
+| FR-10 | Must | Verified. Concurrent requests with the same key produce one payment and one charge. [HC-01](../test/hard-cases/hc-01-duplicate-request.spec.js) |
+| FR-11 | Must | Verified. The State tests exercise the nine allowed transitions and reject the others. [Payment State tests](../src/modules/payment-processing/domain/payment-life-cycle.spec.js) |
+| FR-12 | Must | Verified. AquaCo refusal releases the full hold and reports the reason. [HC-03](../test/hard-cases/hc-03-biller-refusal.spec.js) |
+| FR-13 | Must | Verified. A slow biller leaves the payment Unknown and funds held. The status re-query tests cover recovery. [HC-02](../test/hard-cases/hc-02-slow-biller.spec.js) |
+| FR-14 | Must | Verified. Concurrent and repeated TopUpNet callbacks complete the payment once. [HC-06](../test/hard-cases/hc-06-duplicate-callback.spec.js) |
+| FR-15 | Must | Verified. ElectroCo, AquaCo and TopUpNet completed on the clean Docker stack. [Three-biller evidence](report/clean-clone-payments.md) |
+| FR-16 | Must | Verified. Fee strategies and promotion behavior are tested. An existing inquiry retains its quoted fee across a promotion change. [Pricing regression](../test/integration/authenticated-payment.spec.js) |
+| FR-17 | Should | Verified. An authenticated agent pays for a customer and earns one audited 1.00 EGP commission after a 2.50 EGP fee. [Agent commission integration](../test/integration/authenticated-payment.spec.js) |
+| FR-18 | Must | Verified. Single-payment and daily limits produce specific refusal codes. [Limit-rule tests](../src/modules/fraud-checks/domain/rules.spec.js) |
+| FR-19 | Should | Verified. The sixth qualifying request triggers a ten-minute block. Idempotent replay leaves the count unchanged and the customer can pay once the block expires. [Velocity integration](../test/integration/authenticated-payment.spec.js) |
+| FR-20 | Must | Verified. Support can find a payment by reference and see its complete history and reason. Other roles are denied. [Payment lookup tests](../test/api/payments.spec.js) · [Role tests](../test/api/roles.spec.js) |
+| FR-21 | Should | Verified. Support can block and unblock accounts. The audit records each action, and manual unblocking preserves an active temporary block. [Block and audit tests](../src/modules/accounts-wallet/accounts.integration.spec.js) |
+| FR-22 | Must | Verified. Completed and failed payments each produce SMS and push for a customer with SMS contact details. [Notification integration](../test/integration/notifications.spec.js) |
+| FR-23 | Should | Verified. An SMS outage triggers three scheduled retries and records Undelivered after they fail. [HC-05](../test/hard-cases/hc-05-sms-down.spec.js) |
+| FR-24 | Should | Verified. Versioned fee and limit changes take effect on the next request without a restart. [Admin rule integration](../test/integration/admin-rules.spec.js) |
+| FR-25 | Must | Verified. The load verifier checks every movement in scope for a matching audit record. Account and admin action tests exercise their audit paths. [Money audit integration](../test/integration/load-correctness.spec.js) · [Account audit tests](../src/modules/accounts-wallet/accounts.integration.spec.js) |
+| FR-26 | Should | Verified. Reconciliation flags discrepancies without changing a failed payment. The Cairo scheduler and report API are tested separately. [HC-07](../test/hard-cases/hc-07-settlement-difference.spec.js) · [Daily schedule tests](../src/modules/reconciliation/domain/cairo-schedule.spec.js) · [Report API tests](../src/modules/reconciliation/adapters/reconciliation.controller.spec.js) |
 | FR-27 | Could | Optional · Completed-payment refund approval remains an open decision. A failed payment releases its hold separately. [Requirements](requirements.md) |
 | FR-28 | Could | Optional · Daily totals have no release evidence recorded. |
 
@@ -66,10 +66,10 @@ Priorities follow [requirements.md](requirements.md). Verify every Must and Shou
 | --- | --- | --- |
 | Three ADRs comparing at least two options each | Interim | [ADR-003](adr/ADR-003-data-ownership.md) is merged and [ADR-001](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/147) is in review. Attach the accepted ADR-001 and ADR-002, including the Notifications and Reconciliation alternatives. [#134](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/134) · [#72](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/72) |
 | One-page architecture analysis and one-page deployment comparison | Interim | [Report draft](report/final-draft.md) covers both structures. Add final measured results and comparable cost, scaling and risk assumptions for local deployment, a cloud VM and managed containers. |
-| Five complete pattern notes and folder map | Interim | [Draft catalogue](report/final-draft.md#2-pattern-catalogue) and [Command note](patterns/command.md). Add before/after code, prompt, response and critique for each of five patterns. [#134](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/134) |
-| Combined prompt log and AI lessons | Interim | [Phase 2 entries 18–22](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/e2f371e9477d5f597d16d976395c9a5287ccb2ae/docs/prompt-log.md) show three accepted and two fixed. Merge teammate entries in the brief’s format and confirm five new entries and five rejected or corrected suggestions with reasons. |
+| Pattern notes and folder map | Verified for the folder map | [Pattern catalogue](patterns/README.md) maps seven patterns. Strategy and Chain note where the original prompt was unavailable. |
+| Combined prompt log and AI lessons | Verified | [Team Phase 2 log](prompt-log.md) records 21 entries: 8 accepted, 10 fixed, and 3 rejected. [Report](report/final-draft.md#ai-use-and-release-evidence) discusses the review corrections. |
 | Requirements and diagrams agree with final code | Interim | [Requirements](requirements.md) and [payment state diagram](design/05-payment-state.puml) exist. Reconcile final decisions and all diagrams during integration review. |
-| One final PDF of 15 pages or fewer | Interim | [Outline](report/final-outline.md) and [report draft](report/final-draft.md) include the roles and required sections. Add final evidence, export the PDF and check page count and links. |
+| One final PDF of 15 pages or fewer | Verified for page count | [Six-page PDF](PayLink_Final_Report.pdf). Team sign-off and the demo link are tracked in [#190](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/190). |
 | Eight-minute demo with all three teammates | Interim | [Script](demo.md) covers wallet balances before and after a successful payment, a failed payment’s hold release and SMS, and pipeline deployment. Record and verify signed-out playback. |
 
 - [x] Confirmed the GitHub repository is [private](https://github.com/Ossawy/PayLink_SW_ARCH_Project).

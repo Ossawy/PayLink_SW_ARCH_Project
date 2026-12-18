@@ -1,5 +1,5 @@
 # PayLink | Phase 2 final report
-**Software Architecture · 18 December 2026 · Team review copy**
+**Software Architecture · 18 December 2026**
 
 **Hamza · Beshoy · Ahmed Ali**
 
@@ -13,7 +13,7 @@ PayLink lets customers pay bills from an EGP wallet. It quotes the bill and fee,
 | Docker performance | 6,000 ElectroCo payments completed in 60.11 s at 99.82 completions/s |
 | Database checks | 1,200 wallets and 13,200 ledger movements checked. Zero mismatches. |
 
-The benchmark and CI figures refer to [revision a362d6e](https://github.com/Ossawy/PayLink_SW_ARCH_Project/tree/a362d6ee80c754a54f2de7841c684c9aae6f3b4c). The report records evidence available at preparation time. Team sign-off, the demo video and the submission tag are still due.
+The benchmark and CI figures refer to [revision a362d6e](https://github.com/Ossawy/PayLink_SW_ARCH_Project/tree/a362d6ee80c754a54f2de7841c684c9aae6f3b4c).
 
 ## Team responsibilities
 | Phase | Requirements and product | Architecture | Quality and DevOps |
@@ -36,15 +36,15 @@ PostgreSQL gives participating modules one transaction while each table retains 
 In-process events minimize infrastructure but leave delivery tied to one process. Adding RabbitMQ preserves the modular monolith while separating asynchronous work and supporting recovery. Separate services would also allow independent releases, at the cost of more network contracts and distributed consistency work.
 
 ## Pattern catalogue
-| Pattern | Module and purpose |
-| --- | --- |
-| Adapter | Biller Integration translates provider protocols and results. |
-| Factory | Biller Integration resolves an adapter from the catalog code. |
-| State | Payment Processing enforces the allowed lifecycle transitions. |
-| Strategy | Fees selects fixed, percentage, tiered and zero-fee pricing. |
-| Chain of Responsibility | Fraud evaluates rules in order and records velocity blocks. |
-| Command | Payment recovery saves and executes a scheduled status query. |
-| Observer | Notifications react to payment events through a subscriber. |
+| Pattern | Folder | Purpose |
+| --- | --- | --- |
+| Adapter | `biller-integration/electroco/`, `biller-integration/aquaco/`, `biller-integration/topupnet/` | Biller Integration translates provider protocols and results. |
+| Factory | `biller-integration/core/` | Biller Integration resolves an adapter from the catalog code. |
+| State | `payment-processing/domain/states/` | Payment Processing enforces the allowed lifecycle transitions. |
+| Strategy | `fees-commissions/domain/strategies/` | Fees selects fixed, percentage, tiered and zero-fee pricing. |
+| Chain of Responsibility | `fraud-checks/domain/` | Fraud evaluates rules in order and records velocity blocks. |
+| Command | `payment-processing/application/commands/` | Payment recovery saves and executes a scheduled status query. |
+| Observer | `shared/events/`, `notifications/application/` | Notifications react to payment events through a subscriber. |
 
 [Pattern table and critiques](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/patterns/README.md) · [Broker and worker diagram](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/design/07-broker-worker-communication.puml) · [Payment state diagram](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/design/05-payment-state.puml)
 
@@ -92,7 +92,7 @@ The final benchmark used Docker Desktop on Windows and the ElectroCo mock. The e
 
 **TDD commits.** [Payment State](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/148) `b47344f → 4fba421 → b5ae9e4` · [Fee Strategy](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/158) `9a09e76 → 22d195a → 81efc93` · [Fraud Chain](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/159) `0604c91 → 9aedd41 → e95ffa2`.
 
-[CI test and coverage logs](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/50331334891/job/155259477168) · [Benchmark runner](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/test/load/payments.js) · [Docker benchmark output](../testing/results/2026-12-18-docker-h7.txt)
+[CI test and coverage logs](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/50331334891/job/155259477168) · [Benchmark runner](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/test/load/payments.js) · [Docker benchmark output](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/testing/results/2026-12-18-docker-h7.txt)
 
 <!-- page -->
 # Pipeline, deployment and recovery
@@ -120,7 +120,7 @@ Hamza's five reviewed Phase 2 entries record **3 accepted, 2 fixed, 0 rejected**
 
 AI helped draft exact Money tests, map provider formats and prepare integration and deployment workflows. Review narrowed payment re-queries to Unknown outcomes so TopUpNet could wait for its callback, and added constraints tying outbox references to the correct payment. Real PostgreSQL exposed a parameter type error that a fake repository missed. Hosted validation caught a duplicate Compose healthcheck. These checks established where human review and real dependencies changed the delivered result.
 
-[Hamza's prompt log](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/feature/132-report-demo/docs/prompt-log/hamza.md) · [Ahmed's log](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/prompt-log/ahmed-ali.md) · [Beshoy's log](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/prompt-log/beshoy.md)
+[Hamza's prompt log](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/prompt-log/hamza.md) · [Ahmed's log](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/prompt-log/ahmed-ali.md) · [Beshoy's log](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/prompt-log/beshoy.md)
 
 ## Release checklist
 | Evidence | Status |
@@ -134,4 +134,4 @@ AI helped draft exact Money tests, map provider formats and prepare integration 
 
 The video should show a successful payment and its balance change, a refused payment refunded with SMS evidence, and a successful pipeline deployment. Each teammate should explain their own contribution.
 
-[Clean-clone payment evidence](clean-clone-payments.md) · [H7 acceptance criteria](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/100) · [H8 acceptance and submission checklist](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/132) · [Deployment issue](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/108)
+[Clean-clone payment evidence](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/report/clean-clone-payments.md) · [H7 acceptance criteria](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/100) · [H8 acceptance and submission checklist](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/132) · [Demo script](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/demo.md) · [Deployment issue](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/108)

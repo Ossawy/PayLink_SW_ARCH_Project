@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import net from 'node:net';
 import { afterAll, beforeAll, expect, test } from '@jest/globals';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -68,5 +69,32 @@ test('GET /health/ready fails when RabbitMQ transport is enabled and the broker 
     else process.env.EVENT_TRANSPORT = previousTransport;
     if (previousUrl === undefined) delete process.env.RABBITMQ_URL;
     else process.env.RABBITMQ_URL = previousUrl;
+  }
+});
+
+test('GET /health/ready fails when an open TCP port rejects AMQP handshake or credentials', async () => {
+  const server = net.createServer((socket) => {
+    socket.once('data', () => {
+      socket.write('NOT-AMQP\r\n');
+      socket.destroy();
+    });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+
+  const previousTransport = process.env.EVENT_TRANSPORT;
+  const previousUrl = process.env.RABBITMQ_URL;
+  process.env.EVENT_TRANSPORT = 'rabbitmq';
+  process.env.RABBITMQ_URL = `amqp://baduser:badpass@127.0.0.1:${port}`;
+  try {
+    const response = await request(app.getHttpServer()).get('/health/ready');
+    expect(response.status).toBe(503);
+    expect(response.body).toEqual({ status: 'not_ready', checks: { database: 'ok', broker: 'down' } });
+  } finally {
+    if (previousTransport === undefined) delete process.env.EVENT_TRANSPORT;
+    else process.env.EVENT_TRANSPORT = previousTransport;
+    if (previousUrl === undefined) delete process.env.RABBITMQ_URL;
+    else process.env.RABBITMQ_URL = previousUrl;
+    await new Promise((resolve) => server.close(resolve));
   }
 });

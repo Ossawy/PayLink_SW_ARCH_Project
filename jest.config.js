@@ -8,5 +8,9 @@ export default {
     '!**/*.spec.js',
   ],
   coverageReporters: ['text', 'json-summary', 'lcov'],
-  coverageThreshold: { global: { lines: 70.01 } },
+  coverageThreshold: {
+    global: { lines: 70.01 },
+    './src/shared/money/': { lines: 70.01 },
+    './src/modules/**/domain/**/*.js': { lines: 70.01 },
+  },
 };

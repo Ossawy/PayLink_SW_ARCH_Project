@@ -83,6 +83,22 @@ jobs:
           docker compose run --rm demo-data
           docker compose run --rm demo-data
           curl --fail --silent --show-error --output /dev/null --json "{\"identifier\":\"demo-admin@example.test\",\"password\":\"$DEMO_PASSWORD\"}" http://127.0.0.1:3000/auth/login
+      - name: Pay an ElectroCo bill with the command-line tool
+        shell: bash
+        run: |
+          paylink() { node scripts/paylink-cli.js "$@"; }
+          PAYLINK_PASSWORD=$(openssl rand -hex 16)
+          echo "::add-mask::$PAYLINK_PASSWORD"
+          export PAYLINK_PASSWORD
+          paylink register ci@example.test
+          PAYLINK_TOKEN=$(paylink login ci@example.test | jq -r .accessToken)
+          echo "::add-mask::$PAYLINK_TOKEN"
+          export PAYLINK_TOKEN
+          PAYLINK_REQUEST_KEY=top-up-1 paylink top-up 500.00
+          inquiry=$(paylink inquire 00000000-0000-4000-8000-000000000801 '{"meterNumber":"12345678"}' | jq -r .inquiryId)
+          reference=$(PAYLINK_REQUEST_KEY=pay-1 paylink pay "$inquiry" | jq -r .reference)
+          paylink status "$reference" | jq -e 'select(.status == "Completed" and .totalAmount == "352.50")'
+          paylink balance | jq -e 'select(.available == "147.50" and .held == "0.00")'
       - name: Rebuild and check health again
         run: |
           docker compose down

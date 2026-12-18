@@ -6,7 +6,9 @@ import { NotificationRepository } from '../adapters/notification.repository.js';
 import {
   CHANNEL, PAYMENT_OUTCOME_CHANNELS, notificationEventType, renderNotification,
 } from '../domain/templates.js';
-import { NOTIFICATION_SETTINGS, loadNotificationSettings } from '../domain/notification-settings.js';
+import {
+  CLAIM_LEASE_MS, NOTIFICATION_SETTINGS, loadNotificationSettings,
+} from '../domain/notification-settings.js';
 import { initialFailurePlan, retryFailurePlan } from '../domain/retry-policy.js';
 
 function failureDetails(error) {
@@ -45,6 +47,7 @@ export class NotificationService {
     const payload = event.payload;
     const contact = await this.accounts.getContact(payload.customerId);
     const rows = [];
+    const now = this.now();
 
     for (const channel of PAYMENT_OUTCOME_CHANNELS) {
       const destinationRef = destinationFor(channel, contact, payload.customerId);
@@ -59,6 +62,7 @@ export class NotificationService {
         templateKey: rendered.templateKey,
         renderedSubject: rendered.renderedSubject,
         messageContent: rendered.messageContent,
+        nextRetryAt: now,
       });
     }
 
@@ -71,20 +75,28 @@ export class NotificationService {
       return inserted;
     });
 
-    for (const notification of saved) await this.#attempt(notification, { retryCount: 0, initial: true });
+    const leaseUntil = new Date(now.getTime() + CLAIM_LEASE_MS);
+    for (const notification of saved) {
+      const claimed = await this.transactions.run(
+        (tx) => this.notifications.claimDue(tx, now, leaseUntil, notification.id),
+      );
+      if (claimed) await this.#attempt(claimed, now);
+    }
     return { created: saved.length };
   }
 
   /** Called by the scheduled retry job for one due notification. */
   attemptRetry(notification, now = this.now()) {
-    return this.#attempt(notification, { retryCount: notification.retryCount, initial: false, now });
+    return this.#attempt(notification, now);
   }
 
   list(filters) {
     return this.transactions.run((tx) => this.notifications.list(tx, filters));
   }
 
-  async #attempt(notification, { retryCount, initial, now = this.now() }) {
+  async #attempt(notification, now) {
+    const initial = notification.firstAttemptAt == null;
+    const retryCount = notification.retryCount ?? 0;
     try {
       await this.gateway.send(notification.channel, {
         notificationId: notification.id,

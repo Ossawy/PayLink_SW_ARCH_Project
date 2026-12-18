@@ -8,18 +8,37 @@ import { NotificationService } from './notification.service.js';
 
 class MemoryNotifications {
   rows = new Map();
+  inserted = [];
+  claimed = [];
 
   async insertPending(tx, notification) {
     const key = `${notification.paymentId}:${notification.recipientId}:${notification.eventType}:${notification.channel}`;
     if (this.rows.has(key)) return null;
-    const row = { id: `notification-${this.rows.size + 1}`, ...notification, status: 'Pending', retryCount: 0 };
+    const row = {
+      id: `notification-${this.rows.size + 1}`, ...notification, status: 'Pending', retryCount: 0,
+      firstAttemptAt: null, nextRetryAt: notification.nextRetryAt ?? null,
+      lastErrorCode: null, lastErrorMessage: null, deliveredAt: null,
+    };
     this.rows.set(key, row);
+    this.inserted.push({ ...row });
     return row;
+  }
+
+  async claimDue(tx, now, leaseUntil, id = null) {
+    this.claimed.push({ id, leaseUntil });
+    const row = [...this.rows.values()].find((item) => item.id === id
+      && item.status === 'Pending' && item.nextRetryAt && item.nextRetryAt <= now);
+    if (!row) return null;
+    row.nextRetryAt = leaseUntil;
+    return { ...row };
   }
 
   async markDelivered(tx, id, { now, retryCount = 0 }) {
     const row = [...this.rows.values()].find((item) => item.id === id);
-    Object.assign(row, { status: 'Delivered', retryCount, deliveredAt: now, nextRetryAt: null });
+    Object.assign(row, {
+      status: 'Delivered', retryCount, deliveredAt: now, nextRetryAt: null,
+      firstAttemptAt: row.firstAttemptAt ?? now, lastErrorCode: null, lastErrorMessage: null,
+    });
     return row;
   }
 
@@ -47,8 +66,10 @@ let sms;
 let push;
 let repository;
 let service;
+let now;
 
 beforeEach(() => {
+  now = new Date('2026-01-01T00:00:00.000Z');
   sms = new SimulatedSmsSender();
   push = new SimulatedPushSender();
   repository = new MemoryNotifications();
@@ -58,6 +79,7 @@ beforeEach(() => {
     repository,
     new FakeTransactionRunner(),
     { retryDelaysMs: [60_000, 300_000, 900_000] },
+    () => now,
   );
   service.logger = { warn() {}, error() {} };
 });
@@ -96,6 +118,16 @@ describe('payment outcome notifications', () => {
     expect(repository.rows.size).toBe(2);
     expect(sms.deliveries).toHaveLength(1);
     expect(push.deliveries).toHaveLength(1);
+  });
+
+  test('new notifications are saved due and claimed before immediate delivery', async () => {
+    await service.handlePaymentEvent(createEvent(EVENT_TYPE.PAYMENT_COMPLETED, payload));
+
+    expect(repository.inserted.map(({ nextRetryAt }) => nextRetryAt)).toEqual([now, now]);
+    expect(repository.claimed).toEqual([
+      { id: 'notification-1', leaseUntil: new Date(now.getTime() + 60_000) },
+      { id: 'notification-2', leaseUntil: new Date(now.getTime() + 60_000) },
+    ]);
   });
 
   test('a non-final event creates no final message', async () => {

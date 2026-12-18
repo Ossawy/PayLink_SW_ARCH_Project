@@ -1,10 +1,8 @@
 import { Dependencies, Logger } from '@nestjs/common';
 import { TransactionRunner } from '../../../shared/database/transaction-runner.js';
 import { NotificationRepository } from '../adapters/notification.repository.js';
-import { NOTIFICATION_SETTINGS, loadNotificationSettings } from '../domain/notification-settings.js';
+import { CLAIM_LEASE_MS, NOTIFICATION_SETTINGS, loadNotificationSettings } from '../domain/notification-settings.js';
 import { NotificationService } from './notification.service.js';
-
-const LEASE_MS = 60_000;
 
 /** Delivers due notification retries. Saved next_retry_at values survive a restart. */
 @Dependencies(NotificationRepository, TransactionRunner, NotificationService, NOTIFICATION_SETTINGS)
@@ -52,7 +50,7 @@ export class NotificationJobs {
   }
 
   #claim(now) {
-    const leaseUntil = new Date(now.getTime() + LEASE_MS);
-    return this.transactions.run((tx) => this.notifications.claimNextDue(tx, now, leaseUntil));
+    const leaseUntil = new Date(now.getTime() + CLAIM_LEASE_MS);
+    return this.transactions.run((tx) => this.notifications.claimDue(tx, now, leaseUntil));
   }
 }

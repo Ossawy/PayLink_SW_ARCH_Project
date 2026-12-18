@@ -1,4 +1,5 @@
 export const NOTIFICATION_SETTINGS = 'NotificationSettings';
+export const CLAIM_LEASE_MS = 60_000;
 
 const DEFAULT_DELAYS = '60,300,900';
 

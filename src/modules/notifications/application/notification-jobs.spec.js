@@ -17,7 +17,8 @@ class MemoryNotifications {
     if (this.rows.has(key)) return null;
     const row = {
       id: `notification-${this.nextId++}`, ...notification, status: 'Pending', retryCount: 0,
-      firstAttemptAt: null, nextRetryAt: null, lastErrorCode: null, lastErrorMessage: null, deliveredAt: null,
+      firstAttemptAt: null, nextRetryAt: notification.nextRetryAt ?? null,
+      lastErrorCode: null, lastErrorMessage: null, deliveredAt: null,
     };
     this.rows.set(key, row);
     return { ...row };
@@ -48,6 +49,16 @@ class MemoryNotifications {
     if (!due) return null;
     due.nextRetryAt = leaseUntil;
     return { ...due };
+  }
+
+  async claimDue(tx, now, leaseUntil, id = null) {
+    if (id) {
+      const row = this.rows.get([...this.rows.keys()].find((key) => this.rows.get(key).id === id));
+      if (!row || row.status !== 'Pending' || !row.nextRetryAt || row.nextRetryAt > now) return null;
+      row.nextRetryAt = leaseUntil;
+      return { ...row };
+    }
+    return this.claimNextDue(tx, now, leaseUntil);
   }
 
   byChannel(channel) {
@@ -168,6 +179,59 @@ describe('notification retries with a fake clock', () => {
     expect(repository.byChannel('SMS')).toMatchObject({
       status: 'Undelivered', retryCount: 3, nextRetryAt: null,
       lastErrorCode: 'SMS_PROVIDER_DOWN',
+    });
+
+    await newJob().run(at(86_400_000));
+    expect(sms.attempts).toBe(4);
+  });
+
+  test('a committed notification left unsent is picked up as an initial attempt with all three retries', async () => {
+    sms.failing = true;
+    const committed = await repository.insertPending(new FakeTransactionRunner(), {
+      paymentId: payload.paymentId,
+      recipientId: payload.customerId,
+      eventType: 'PaymentCompleted',
+      channel: 'SMS',
+      destinationRef: '+201000000000',
+      templateKey: 'payment_completed_sms',
+      renderedSubject: null,
+      messageContent: `PayLink: payment ${payload.reference} completed.`,
+      nextRetryAt: now,
+    });
+
+    expect(committed).toMatchObject({
+      status: 'Pending', retryCount: 0, firstAttemptAt: null, nextRetryAt: now,
+    });
+
+    await newJob().run(now);
+    expect(sms.attempts).toBe(1);
+    expect(repository.byChannel('SMS')).toMatchObject({
+      status: 'Pending',
+      retryCount: 0,
+      firstAttemptAt: now,
+      nextRetryAt: at(10_000),
+      lastErrorCode: 'SMS_PROVIDER_DOWN',
+    });
+
+    now = at(10_000);
+    await newJob().run(now);
+    expect(sms.attempts).toBe(2);
+    expect(repository.byChannel('SMS')).toMatchObject({
+      status: 'Pending', retryCount: 1, nextRetryAt: at(20_000),
+    });
+
+    now = at(20_000);
+    await newJob().run(now);
+    expect(sms.attempts).toBe(3);
+    expect(repository.byChannel('SMS')).toMatchObject({
+      status: 'Pending', retryCount: 2, nextRetryAt: at(30_000),
+    });
+
+    now = at(30_000);
+    await newJob().run(now);
+    expect(sms.attempts).toBe(4);
+    expect(repository.byChannel('SMS')).toMatchObject({
+      status: 'Undelivered', retryCount: 3, nextRetryAt: null, lastErrorCode: 'SMS_PROVIDER_DOWN',
     });
 
     await newJob().run(at(86_400_000));

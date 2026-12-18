@@ -22,15 +22,15 @@ export class NotificationRepository {
     const { rows: [row] } = await tx.query(`
       INSERT INTO notifications (
         payment_id, recipient_id, event_type, channel, destination_ref,
-        template_key, rendered_subject, message_content, status, retry_count
+        template_key, rendered_subject, message_content, status, retry_count, next_retry_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'Pending', 0)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'Pending', 0, $9)
       ON CONFLICT (payment_id, recipient_id, event_type, channel) DO NOTHING
       RETURNING ${FIELDS}
     `, [
       notification.paymentId, notification.recipientId, notification.eventType, notification.channel,
       notification.destinationRef, notification.templateKey, notification.renderedSubject,
-      notification.messageContent,
+      notification.messageContent, notification.nextRetryAt,
     ]);
     return row ?? null;
   }
@@ -60,21 +60,23 @@ export class NotificationRepository {
   }
 
   /**
-   * Claims one due retry with a short lease. The provider call happens after commit, so
-   * a second worker cannot pick the same row at the same time.
+   * Claims one due notification with a short lease, optionally for a specific row.
+   * The provider call happens after commit, so a second worker cannot pick the same
+   * row at the same time. New rows start due and immediate delivery uses this path too.
    */
-  async claimNextDue(tx, now, leaseUntil) {
+  async claimDue(tx, now, leaseUntil, id = null) {
     const { rows: [row] } = await tx.query(`
       UPDATE notifications SET next_retry_at = $2
       WHERE id = (
         SELECT id FROM notifications
         WHERE status = 'Pending' AND next_retry_at IS NOT NULL AND next_retry_at <= $1
+          AND ($3::uuid IS NULL OR id = $3)
         ORDER BY next_retry_at, id
         LIMIT 1
         FOR UPDATE SKIP LOCKED
       )
       RETURNING ${FIELDS}
-    `, [now, leaseUntil]);
+    `, [now, leaseUntil, id]);
     return row ?? null;
   }
 

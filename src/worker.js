@@ -1,8 +1,21 @@
 import 'reflect-metadata';
+import { rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { DatabaseModule } from './shared/database/database.module.js';
 import { createDatabasePool } from './shared/database/pool.js';
+import { RabbitMqBroker } from './shared/events/rabbitmq.broker.js';
 import { WorkerModule } from './worker.module.js';
+
+const HEARTBEAT_FILE = process.env.WORKER_HEARTBEAT_FILE ?? join(tmpdir(), 'paylink-worker.alive');
+const HEARTBEAT_INTERVAL_MS = 5_000;
+
+async function writeHeartbeat(pool, broker) {
+  await pool.query('SELECT 1');
+  if (!broker.connection) throw new Error('RabbitMQ connection is not active');
+  await writeFile(HEARTBEAT_FILE, String(Date.now()), 'utf8');
+}
 
 /**
  * Separate background worker process for Notifications and Reconciliation.
@@ -13,6 +26,7 @@ async function bootstrap() {
   process.env.PAYMENT_JOBS_ENABLED ??= 'false';
   const pool = createDatabasePool();
   let app;
+  let heartbeatTimer;
   try {
     app = await NestFactory.createApplicationContext({
       module: WorkerModule,
@@ -20,7 +34,23 @@ async function bootstrap() {
     }, { abortOnError: false });
     app.enableShutdownHooks();
     await app.init();
+
+    const broker = app.get(RabbitMqBroker, { strict: false });
+    await writeHeartbeat(pool, broker);
+    heartbeatTimer = setInterval(() => {
+      writeHeartbeat(pool, broker).catch(() => {});
+    }, HEARTBEAT_INTERVAL_MS);
+    heartbeatTimer.unref();
+
+    const cleanup = () => {
+      clearInterval(heartbeatTimer);
+      rm(HEARTBEAT_FILE, { force: true }).catch(() => {});
+    };
+    process.once('SIGINT', cleanup);
+    process.once('SIGTERM', cleanup);
   } catch (error) {
+    clearInterval(heartbeatTimer);
+    await rm(HEARTBEAT_FILE, { force: true }).catch(() => {});
     if (app) {
       await app.close();
     } else {

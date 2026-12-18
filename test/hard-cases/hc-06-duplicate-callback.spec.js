@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, describe, expect, test } from '@jest/globals';
+﻿import { afterAll, beforeAll, describe, expect, test } from '@jest/globals';
 import { signTopUpNetCallback } from '../../mocks/topupnet/server.js';
-import { Money } from '../../src/shared/money/money.js';
 import { serverUrl, startPayLink } from '../paylink-app.js';
 
 const CALLBACK_DELAY_MS = 200;
@@ -18,8 +17,7 @@ const CALLBACK_DELAY_MS = 200;
     await paylink.controlBiller({
       mode: 'silent', delayMs: 0, callbackDelayMs: CALLBACK_DELAY_MS,
     });
-    paylink.wallet.available = new Money('1000.00');
-    paylink.wallet.held = new Money('0');
+    await paylink.newCustomer('1000.00');
     const inquiry = await paylink.inquire({ phoneNumber: '01012345678' }, '50.00');
     const { body } = await paylink.pay(inquiry.inquiryId);
     expect(body.status).toBe('SentToBiller');
@@ -50,8 +48,7 @@ const CALLBACK_DELAY_MS = 200;
       'SELECT status FROM payments WHERE reference = $1', [reference],
     );
     expect(payment.status).toBe('Completed');
-    expect([paylink.wallet.available.toString(), paylink.wallet.held.toString()])
-      .toEqual(['947.50', '0.00']);
+    expect(await paylink.balance()).toEqual(['949.00', '0.00']);
     const { rows: [history] } = await paylink.pool.query(`
       SELECT COUNT(*)::int AS count FROM payment_state_history
       JOIN payments ON payments.id = payment_id

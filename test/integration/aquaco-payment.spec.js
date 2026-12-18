@@ -18,7 +18,7 @@ import { serverUrl, startPayLink } from '../paylink-app.js';
     await paylink.newCustomer('1000.00');
     accountSequence += 1;
     accountNumber = `1234${String(accountSequence).padStart(4, '0')}`;
-    inquiry = await paylink.inquire(paylink.serviceId, { accountNumber });
+    inquiry = await paylink.inquire({ accountNumber });
   });
 
   test('success: shows the water bill and completes through the XML adapter', async () => {

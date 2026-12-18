@@ -19,7 +19,36 @@ export class CallbackRepository {
     return id;
   }
 
+  async findCanonicalByPayment(tx, paymentId) {
+    const { rows: [row] } = await tx.query(`
+      SELECT id, processing_result AS "processingResult", normalized_outcome AS "normalizedOutcome"
+      FROM biller_callbacks
+      WHERE payment_id = $1 AND is_canonical
+    `, [paymentId]);
+    return row ?? null;
+  }
+
+  /** Only one delivery may process a canonical receipt at a time. */
+  async claimReceived(tx, id) {
+    const { rowCount } = await tx.query(`
+      UPDATE biller_callbacks SET processing_result = 'Processing'
+      WHERE id = $1 AND processing_result = 'Received'
+    `, [id]);
+    return rowCount === 1;
+  }
+
+  /** A failed attempt puts the receipt back so a redelivery can resume it. */
+  async releaseClaim(tx, id) {
+    await tx.query(`
+      UPDATE biller_callbacks SET processing_result = 'Received'
+      WHERE id = $1 AND processing_result = 'Processing'
+    `, [id]);
+  }
+
   async markProcessed(tx, id, result, at) {
-    await tx.query('UPDATE biller_callbacks SET processing_result = $2, processed_at = $3 WHERE id = $1', [id, result, at]);
+    await tx.query(`
+      UPDATE biller_callbacks SET processing_result = $2, processed_at = $3
+      WHERE id = $1 AND processing_result IN ('Received', 'Processing')
+    `, [id, result, at]);
   }
 }

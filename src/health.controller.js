@@ -1,4 +1,5 @@
-import { Controller, Dependencies, Get, ServiceUnavailableException } from '@nestjs/common';
+import { Bind, Controller, Dependencies, Get, Res } from '@nestjs/common';
+import { ApiOkResponse, ApiServiceUnavailableResponse, ApiTags } from '@nestjs/swagger';
 import amqplib from 'amqplib';
 import { DATABASE_POOL } from './shared/database/database.module.js';
 
@@ -35,6 +36,12 @@ async function checkBroker(urlString, timeoutMs = 2_000) {
   }
 }
 
+const readiness = (status, database) => ({
+  schema: { example: { status, checks: { database, broker: 'ok' } } },
+  description: 'The broker is "skipped" when PayLink runs without RabbitMQ',
+});
+
+@ApiTags('Health')
 @Controller('health')
 @Dependencies(DATABASE_POOL)
 export class HealthController {
@@ -43,12 +50,16 @@ export class HealthController {
   }
 
   @Get()
+  @ApiOkResponse({ schema: { example: { status: 'ok' } }, description: 'PayLink is running' })
   getHealth() {
     return { status: 'ok' };
   }
 
   @Get('ready')
-  async getReadiness() {
+  @ApiOkResponse(readiness('ready', 'ok'))
+  @ApiServiceUnavailableResponse(readiness('not_ready', 'down'))
+  @Bind(Res({ passthrough: true }))
+  async getReadiness(response) {
     let database = 'down';
     try {
       if (typeof this.pool?.query === 'function') {
@@ -65,10 +76,7 @@ export class HealthController {
       : 'skipped';
 
     const ready = database === 'ok' && broker !== 'down';
-    const body = { status: ready ? 'ready' : 'not_ready', checks: { database, broker } };
-    if (!ready) {
-      throw new ServiceUnavailableException(body);
-    }
-    return body;
+    if (!ready) response.status(503); // not an exception, because the error filter would change the answer
+    return { status: ready ? 'ready' : 'not_ready', checks: { database, broker } };
   }
 }

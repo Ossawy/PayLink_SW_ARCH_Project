@@ -4,6 +4,7 @@ import { afterAll, beforeAll, expect, test } from '@jest/globals';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from './app.module.js';
+import { setupApp } from './app.setup.js';
 import { DatabaseModule } from './shared/database/database.module.js';
 
 let app;
@@ -22,7 +23,7 @@ beforeAll(async () => {
     imports: [AppModule, DatabaseModule.register(fakePool)],
   }).compile();
 
-  app = testingModule.createNestApplication();
+  app = setupApp(testingModule.createNestApplication()); // with the error filter, as in main.js
   await app.init();
 });
 

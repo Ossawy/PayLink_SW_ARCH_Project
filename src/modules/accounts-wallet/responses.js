@@ -85,10 +85,10 @@ export class WalletDto {
   @ApiProperty({ type: String, example: 'EGP' })
   currency;
 
-  @ApiProperty({ type: String, example: 647.50, description: 'The customer can spend this' })
+  @ApiProperty({ type: String, example: '647.50', description: 'The customer can spend this' })
   available;
 
-  @ApiProperty({ type: String, example: 352.50, description: 'Reserved for payments that are not finished' })
+  @ApiProperty({ type: String, example: '352.50', description: 'Reserved for payments that are not finished' })
   held;
 }
 
@@ -102,13 +102,13 @@ export class WalletTransactionDto {
   @ApiProperty({ type: String, enum: ['WalletTopUp', 'FundHold', 'HoldCapture', 'HoldRelease', 'CommissionCredit'] })
   type;
 
-  @ApiProperty({ type: String, example: 352.50 })
+  @ApiProperty({ type: String, example: '352.50' })
   amount;
 
   @ApiProperty({ type: String, example: '-352.50' })
   availableDelta;
 
-  @ApiProperty({ type: String, example: 352.50 })
+  @ApiProperty({ type: String, example: '352.50' })
   heldDelta;
 
   @ApiProperty({ type: String, format: 'date-time' })
@@ -125,7 +125,7 @@ export class DepositDto {
   @ApiProperty({ type: String })
   reference;
 
-  @ApiProperty({ type: String, example: 100.00 })
+  @ApiProperty({ type: String, example: '100.00' })
   amount;
 
   @ApiProperty({ type: String, enum: ['Confirmed', 'Rejected'] })

@@ -1,6 +1,6 @@
 # ADR-001: Hexagonal modular monolith
 
-**Status:** Proposed for team review in [issue #12](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/12)
+**Status:** Accepted. Approved by the team in [#147](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/147).
 
 ## Situation
 

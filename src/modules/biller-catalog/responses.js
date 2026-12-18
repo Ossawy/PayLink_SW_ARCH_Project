@@ -32,10 +32,10 @@ export class BillerServiceDto {
   @ApiProperty({ type: [String], example: ['meterNumber'] })
   requiredInputFields;
 
-  @ApiProperty({ type: String, nullable: true, example: 5.00 })
+  @ApiProperty({ type: String, nullable: true, example: '5.00' })
   minAmount;
 
-  @ApiProperty({ type: String, nullable: true, example: 5000.00 })
+  @ApiProperty({ type: String, nullable: true, example: '5000.00' })
   maxAmount;
 }
 
@@ -90,10 +90,10 @@ export class ChangeServiceDto {
   @ApiProperty({ type: [String], required: false, example: ['meterNumber'] })
   requiredInputFields;
 
-  @ApiProperty({ type: String, required: false, nullable: true, example: 5.00 })
+  @ApiProperty({ type: String, required: false, nullable: true, example: '5.00' })
   minAmount;
 
-  @ApiProperty({ type: String, required: false, nullable: true, example: 5000.00 })
+  @ApiProperty({ type: String, required: false, nullable: true, example: '5000.00' })
   maxAmount;
 
   @ApiProperty({ type: Boolean, required: false })

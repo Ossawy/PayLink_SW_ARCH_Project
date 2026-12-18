@@ -1,6 +1,6 @@
 # ADR-002: Module communication and move to events
 
-**Status:** Proposed for team review in [issue #72](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/72)
+**Status:** Accepted. Approved by the team in [#178](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/178).
 
 ## Context
 

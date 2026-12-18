@@ -1,6 +1,6 @@
 # ADR-003 Module-owned writes in one PostgreSQL database
 
-**Status** Proposed for owner review in [issue #8](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/8).
+**Status** Accepted. Approved by the team in [#143](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/143).
 
 ## Decision
 

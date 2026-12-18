@@ -2841,12 +2841,12 @@
           },
           "available": {
             "type": "string",
-            "example": 647.5,
+            "example": "647.50",
             "description": "The customer can spend this"
           },
           "held": {
             "type": "string",
-            "example": 352.5,
+            "example": "352.50",
             "description": "Reserved for payments that are not finished"
           }
         },
@@ -2881,7 +2881,7 @@
           },
           "amount": {
             "type": "string",
-            "example": 352.5
+            "example": "352.50"
           },
           "availableDelta": {
             "type": "string",
@@ -2889,7 +2889,7 @@
           },
           "heldDelta": {
             "type": "string",
-            "example": 352.5
+            "example": "352.50"
           },
           "createdAt": {
             "type": "string",
@@ -2924,7 +2924,7 @@
           },
           "amount": {
             "type": "string",
-            "example": 100
+            "example": "100.00"
           },
           "status": {
             "type": "string",
@@ -3052,12 +3052,12 @@
           "minAmount": {
             "type": "string",
             "nullable": true,
-            "example": 5
+            "example": "5.00"
           },
           "maxAmount": {
             "type": "string",
             "nullable": true,
-            "example": 5000
+            "example": "5000.00"
           }
         },
         "required": [
@@ -3189,12 +3189,12 @@
           "minAmount": {
             "type": "string",
             "nullable": true,
-            "example": 5
+            "example": "5.00"
           },
           "maxAmount": {
             "type": "string",
             "nullable": true,
-            "example": 5000
+            "example": "5000.00"
           },
           "active": {
             "type": "boolean"
@@ -3239,12 +3239,12 @@
           "minAmount": {
             "type": "string",
             "nullable": true,
-            "example": 5
+            "example": "5.00"
           },
           "maxAmount": {
             "type": "string",
             "nullable": true,
-            "example": 5000
+            "example": "5000.00"
           },
           "billerId": {
             "type": "string",
@@ -3288,12 +3288,12 @@
           "minAmount": {
             "type": "string",
             "nullable": true,
-            "example": 5
+            "example": "5.00"
           },
           "maxAmount": {
             "type": "string",
             "nullable": true,
-            "example": 5000
+            "example": "5000.00"
           },
           "active": {
             "type": "boolean"
@@ -3894,15 +3894,15 @@
           },
           "daily_limit": {
             "type": "string",
-            "example": 5000
+            "example": "5000.00"
           },
           "minimum_amount": {
             "type": "string",
-            "example": 5
+            "example": "5.00"
           },
           "maximum_amount": {
             "type": "string",
-            "example": 10000
+            "example": "10000.00"
           },
           "effective_from": {
             "type": "string",
@@ -3931,15 +3931,15 @@
         "properties": {
           "dailyLimit": {
             "type": "string",
-            "example": 5000
+            "example": "5000.00"
           },
           "minimumAmount": {
             "type": "string",
-            "example": 5
+            "example": "5.00"
           },
           "maximumAmount": {
             "type": "string",
-            "example": 10000
+            "example": "10000.00"
           },
           "reason": {
             "type": "string",

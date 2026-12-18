@@ -1,6 +1,6 @@
 import { Bind, Controller, Dependencies, Get, Headers, Param, Post, UseGuards } from '@nestjs/common';
 import {
-  ApiBearerAuth, ApiBody, ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiProperty, ApiTags,
+  ApiBearerAuth, ApiBody, ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiParam, ApiProperty, ApiTags,
 } from '@nestjs/swagger';
 import { IsUUID } from 'class-validator';
 import { AuthenticationGuard, CurrentUser, Roles, RolesGuard } from '../../../shared/auth/guards.js';
@@ -67,6 +67,7 @@ export class PaymentController {
   }
 
   @Get('support/payments/:reference')
+  @ApiParam({ name: 'reference', type: String, example: 'PL-A58D0470DCDC2C54' })
   @Roles(Role.Support)
   @ApiOkResponse({ type: SupportPaymentDto })
   @ApiErrors(401, 403, 404)
@@ -76,6 +77,7 @@ export class PaymentController {
   }
 
   @Get('payments/:reference')
+  @ApiParam({ name: 'reference', type: String, example: 'PL-A58D0470DCDC2C54' })
   @Roles(Role.Customer, Role.Agent)
   @ApiOkResponse({ type: PaymentDto })
   @ApiErrors(401, 403, 404)

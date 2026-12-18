@@ -1,0 +1,53 @@
+PayLink development data is ready.
+prepare customer 100: 231 ms
+prepare customer 200: 248 ms
+prepare customer 300: 326 ms
+prepare customer 400: 392 ms
+prepare customer 500: 373 ms
+prepare customer 600: 346 ms
+prepare customer 700: 489 ms
+prepare customer 800: 364 ms
+prepare customer 900: 413 ms
+prepare customer 1000: 452 ms
+prepare customer 1100: 550 ms
+prepare customer 1200: 388 ms
+prepare customer 100: 445 ms
+prepare customer 200: 381 ms
+prepare customer 300: 297 ms
+prepare customer 400: 410 ms
+prepare customer 500: 403 ms
+prepare customer 600: 343 ms
+prepare customer 700: 365 ms
+prepare customer 800: 463 ms
+prepare customer 900: 363 ms
+prepare customer 1000: 417 ms
+prepare customer 1100: 270 ms
+prepare customer 1200: 300 ms
+Prepared 1200 customers and 6000 inquiries.
+{
+  "requested": 6000,
+  "durationSeconds": 60.01294040000002,
+  "outcomes": {
+    "Completed": 6000
+  },
+  "completedPerSecond": 99.97843731716232,
+  "p95Milliseconds": 43.83939999999711,
+  "slowestMilliseconds": 274.4261000000115
+}
+{
+  "correctness": {
+    "passed": true,
+    "checkedInquiries": 6000,
+    "checkedWallets": 1200,
+    "checkedMovements": 13200,
+    "committedPayments": 6000,
+    "missingInquiries": 0,
+    "missingWallets": 0,
+    "duplicateCharges": 0,
+    "incorrectCaptures": 0,
+    "negativeBalances": 0,
+    "unreconciledWallets": 0,
+    "incorrectAuditRecords": 0
+  }
+}
+exit 0

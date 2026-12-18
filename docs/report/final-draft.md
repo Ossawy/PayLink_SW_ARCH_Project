@@ -8,12 +8,14 @@ PayLink lets customers pay bills from an EGP wallet. It quotes the bill and fee,
 ## Evidence at a glance
 | Measure | Verified result |
 | --- | --- |
-| Automated tests | 520 passed across 67 suites, including all eight hard cases |
+| Automated tests | 527 passed across 69 suites, including all eight hard cases |
 | Line coverage | 96.35% across the files included by Jest |
 | Docker performance | 6,000 ElectroCo payments completed in 60.11 s at 99.82 completions/s |
 | Database checks | 1,200 wallets and 13,200 ledger movements checked. Zero mismatches. |
 
-The benchmark and CI figures refer to [revision a362d6e](https://github.com/Ossawy/PayLink_SW_ARCH_Project/tree/a362d6ee80c754a54f2de7841c684c9aae6f3b4c).
+The test and coverage figures refer to [revision 1bf93eb](https://github.com/Ossawy/PayLink_SW_ARCH_Project/tree/1bf93eb545e33f048947053292e893c0c4756024), and the benchmark to [revision a362d6e](https://github.com/Ossawy/PayLink_SW_ARCH_Project/tree/a362d6ee80c754a54f2de7841c684c9aae6f3b4c).
+
+**Demo video:** [PayLink team demo](https://drive.google.com/drive/folders/1Kh1PVo_PKDGM7mAvm4k7PTDECZnodQ2o?usp=sharing)
 
 ## Team responsibilities
 | Phase | Requirements and product | Architecture | Quality and DevOps |
@@ -27,6 +29,8 @@ The benchmark and CI figures refer to [revision a362d6e](https://github.com/Ossa
 <!-- page -->
 # Architecture and trade-offs
 ## Runtime and transaction boundaries
+![PayLink architecture](architecture.svg)
+
 The NestJS API, worker, PostgreSQL, RabbitMQ and three mock billers run in seven Compose services. Accounts and Wallet own customers and balances. Catalog, Fees and Fraud supply service data, pricing and eligibility to Payment Processing. Biller Integration translates provider protocols. Audit records attributable actions. Notifications and Reconciliation run background work alongside payment recovery.
 
 For a 350.00 EGP electricity bill with a 2.50 EGP fee, the API presents a 352.50 EGP quote. When the customer pays, the wallet lock serializes competing debits. Payment state and the hold are recorded together. The biller call happens after that transaction. Confirmation captures funds, refusal releases them, and an uncertain result keeps the hold while status is checked. Exact decimals keep fee, wallet and ledger amounts consistent.
@@ -86,19 +90,19 @@ The tag run passed 502 tests and paid and confirmed an ElectroCo v2 bill in Dock
 | Resilience | Both unaffected billers completed in all six outage or slow-provider scenarios. |
 | Modifiability | Fourth adapter reused Payment Processing. ElectroCo v2 stayed in two integration folders. |
 | Auditability | All 13,200 ledger movements in the benchmark passed the one-audit-record check. |
-| Testability | 520 tests passed in 67 suites. Configured line coverage was 96.35%, above 70%. |
+| Testability | 527 tests passed in 69 suites. Configured line coverage was 96.35%, above 70%. |
 
 The final benchmark used Docker Desktop on Windows and the ElectroCo mock. The eight hard cases passed in hosted CI. The benchmark does not measure a mix of providers or verify every production ledger movement.
 
 **TDD commits.** [Payment State](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/148) `b47344f → 4fba421 → b5ae9e4` · [Fee Strategy](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/158) `9a09e76 → 22d195a → 81efc93` · [Fraud Chain](https://github.com/Ossawy/PayLink_SW_ARCH_Project/pull/159) `0604c91 → 9aedd41 → e95ffa2`.
 
-[CI test and coverage logs](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/50331334891/job/155259477168) · [Benchmark runner](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/test/load/payments.js) · [Docker benchmark output](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/testing/results/2026-12-18-docker-h7.txt)
+[CI test and coverage logs](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/50373846457/job/155407486107) · [Benchmark runner](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/test/load/payments.js) · [Docker benchmark output](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/testing/results/2026-12-18-docker-h7.txt)
 
 <!-- page -->
 # Pipeline, deployment and recovery
-Every branch push runs Node checks and a Compose smoke test. The Node job installs from the lockfile, lints, builds, and runs Jest with disposable PostgreSQL and RabbitMQ. The Compose job exercises readiness, demo data, a real ElectroCo payment and a deploy/rollback cycle that checks the actual image tags.
+Every branch push runs Node checks and a Compose smoke test. The Node job installs from the lockfile, lints, builds, and runs Jest with disposable PostgreSQL and RabbitMQ. The Compose job exercises readiness, demo data, one payment to each of the three billers and a deploy/rollback cycle that checks the actual image tags.
 
-On pushes to `main`, a self-hosted job waits for both hosted checks. It verifies the revision is still the tip of `main`, builds commit-tagged images, starts Compose and records the deployed version after liveness and readiness pass. The self-hosted runner deployed revision 599c377 and readiness confirmed both PostgreSQL and RabbitMQ. The demo should show this successful run.
+On pushes to `main`, a self-hosted job waits for both hosted checks. It verifies the revision is still the tip of `main`, builds commit-tagged images, starts Compose and records the deployed version after liveness and readiness pass. The self-hosted runner deployed revision 1bf93eb, and readiness confirmed both PostgreSQL and RabbitMQ.
 
 Rollback starts the previously recorded app and mock image tag using the same Compose project and data volumes. It checks readiness again. PostgreSQL migrations should be additive so that the older code can read the schema. Restoring a backup or applying a forward fix requires a separate recovery decision on an incompatible migration.
 
@@ -111,7 +115,7 @@ Rollback starts the previously recorded app and mock image tag using the same Co
 
 Estimates are the team's comparison assumptions, not invoices or current quotes. Local Compose fits the coursework. A VM keeps deployment simple for a pilot. A managed platform is appropriate when independent scaling and recovery justify its cost.
 
-[Branch and main deployment workflow](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/.github/workflows/ci.yml) · [Successful self-hosted deployment](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/50342279893/job/155304998393) · [Rollback procedure](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/deployment/rollback.md) · [Cloud assumptions and pricing sources](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/deployment/comparison.md)
+[Branch and main deployment workflow](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/.github/workflows/ci.yml) · [Successful self-hosted deployment](https://github.com/Ossawy/PayLink_SW_ARCH_Project/actions/runs/50373846457/job/155409654001) · [Rollback procedure](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/deployment/rollback.md) · [Cloud assumptions and pricing sources](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/deployment/comparison.md)
 
 <!-- page -->
 # AI use and release evidence
@@ -120,18 +124,18 @@ Hamza's five reviewed Phase 2 entries record **3 accepted, 2 fixed, 0 rejected**
 
 AI helped draft exact Money tests, map provider formats and prepare integration and deployment workflows. Review narrowed payment re-queries to Unknown outcomes so TopUpNet could wait for its callback, and added constraints tying outbox references to the correct payment. Real PostgreSQL exposed a parameter type error that a fake repository missed. Hosted validation caught a duplicate Compose healthcheck. These checks established where human review and real dependencies changed the delivered result.
 
+**Where AI failed.** After one slow load test, AI wrote that PayLink handles about 10 payments per second. Two later runs of the same code reached 100 per second. The laptop had been on a nearly empty battery, which is the likely reason. In one review round, Hamza found five mistakes in code that AI had written and tested, such as a missing check of the minimum and maximum amount.
+
 [Hamza's prompt log](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/prompt-log/hamza.md) · [Ahmed's log](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/prompt-log/ahmed-ali.md) · [Beshoy's log](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/prompt-log/beshoy.md)
 
 ## Release checklist
 | Evidence | Status |
 | --- | --- |
-| Hosted test and coverage run | Verified on a362d6e. |
+| Hosted test and coverage run | Verified on 1bf93eb. |
 | Docker load, wallet and audit evidence | Verified for ElectroCo on a362d6e. |
 | ElectroCo v2 isolation | Verified between the two comparison tags. |
 | Clean-clone payment through each provider | Verified on the clean Docker stack. AquaCo PL-5A17966A706D7219 and TopUpNet PL-CA1B314FD93954A5 both completed. ElectroCo passed the benchmark. |
-| Self-hosted deployment and demo | Self-hosted deploy verified on 599c377. Record and publish the demo. |
-| Team approvals, final tag and submission | Complete after the PDF and video link are on main. |
+| Self-hosted deployment | Verified on 1bf93eb. |
+| Demo video | [Published](https://drive.google.com/drive/folders/1Kh1PVo_PKDGM7mAvm4k7PTDECZnodQ2o?usp=sharing). It opens without a login. |
 
-The video should show a successful payment and its balance change, a refused payment refunded with SMS evidence, and a successful pipeline deployment. Each teammate should explain their own contribution.
-
-[Clean-clone payment evidence](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/report/clean-clone-payments.md) · [H7 acceptance criteria](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/100) · [H8 acceptance and submission checklist](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/132) · [Demo script](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/demo.md) · [Deployment issue](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/108)
+[Clean-clone payment evidence](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/report/clean-clone-payments.md) · [H7 acceptance criteria](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/100) · [H8 acceptance and submission checklist](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/132) · [Demo video and script](https://github.com/Ossawy/PayLink_SW_ARCH_Project/blob/main/docs/demo.md) · [Deployment issue](https://github.com/Ossawy/PayLink_SW_ARCH_Project/issues/108)

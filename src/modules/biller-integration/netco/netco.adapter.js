@@ -1,3 +1,7 @@
+import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { mkdir, rename, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import { OUTCOME_TYPE } from '../../../shared/contracts/data-shapes.js';
 import { DomainError, ERROR_KINDS } from '../../../shared/errors/domain-error.js';
 import { Money } from '../../../shared/money/money.js';
@@ -5,11 +9,22 @@ import { Money } from '../../../shared/money/money.js';
 export const NETCO_ADAPTER_CODE = 'NETCO';
 
 const ZERO = new Money('0');
+const PENDING_QUEUE_FILE = 'pending-payments.json';
+const SETTLED_OUTCOMES_FILE = 'settled-outcomes.json';
+
+async function writeJsonAtomic(dir, fileName, data) {
+  const targetDir = resolve(dir);
+  await mkdir(targetDir, { recursive: true });
+  const targetPath = join(targetDir, fileName);
+  const tempPath = join(targetDir, `.${fileName}.${process.pid}.${randomUUID()}.tmp`);
+  await writeFile(tempPath, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+  await rename(tempPath, targetPath);
+}
 
 /**
  * NetCo daily CSV batch adapter (FR-15 optional).
  * - No live inquiry: validates the account reference and customer-chosen amount locally.
- * - submitPayment queues the payment for the daily CSV batch and returns Accepted.
+ * - submitPayment durably persists the queued payment under batchDir and returns Accepted.
  * - queryStatus returns the settled outcome once the next-morning result CSV is processed.
  */
 export class NetCoAdapter {
@@ -19,6 +34,57 @@ export class NetCoAdapter {
     this.batchDir = batchDir;
     this.queuedPayments = new Map();
     this.settledOutcomes = new Map();
+    this.#loadPersistedState();
+  }
+
+  #loadPersistedState() {
+    const dir = resolve(this.batchDir);
+    const queuePath = join(dir, PENDING_QUEUE_FILE);
+    if (existsSync(queuePath)) {
+      const items = JSON.parse(readFileSync(queuePath, 'utf8'));
+      for (const item of items) {
+        this.queuedPayments.set(item.paymentReference, {
+          paymentReference: item.paymentReference,
+          accountReference: item.accountReference,
+          billAmount: new Money(item.billAmount),
+        });
+      }
+    }
+
+    const settledPath = join(dir, SETTLED_OUTCOMES_FILE);
+    if (existsSync(settledPath)) {
+      const entries = JSON.parse(readFileSync(settledPath, 'utf8'));
+      for (const [ref, outcome] of Object.entries(entries)) {
+        this.settledOutcomes.set(ref, {
+          ...outcome,
+          occurredAt: outcome.occurredAt ? new Date(outcome.occurredAt) : new Date(),
+        });
+      }
+    }
+  }
+
+  async #persistQueue() {
+    const serialized = [...this.queuedPayments.values()].map((item) => ({
+      paymentReference: item.paymentReference,
+      accountReference: item.accountReference,
+      billAmount: item.billAmount.toString(),
+    }));
+    await writeJsonAtomic(this.batchDir, PENDING_QUEUE_FILE, serialized);
+  }
+
+  async #persistSettledOutcomes() {
+    const serialized = Object.fromEntries(
+      [...this.settledOutcomes.entries()].map(([ref, outcome]) => [
+        ref,
+        {
+          ...outcome,
+          occurredAt: outcome.occurredAt instanceof Date
+            ? outcome.occurredAt.toISOString()
+            : outcome.occurredAt,
+        },
+      ]),
+    );
+    await writeJsonAtomic(this.batchDir, SETTLED_OUTCOMES_FILE, serialized);
   }
 
   async inquire({ inputs, amount }) {
@@ -35,6 +101,7 @@ export class NetCoAdapter {
   async submitPayment({ paymentReference, accountReference, billAmount }) {
     if (!this.queuedPayments.has(paymentReference)) {
       this.queuedPayments.set(paymentReference, { paymentReference, accountReference, billAmount });
+      await this.#persistQueue();
     }
     return {
       type: OUTCOME_TYPE.ACCEPTED,
@@ -53,11 +120,18 @@ export class NetCoAdapter {
     return [...this.queuedPayments.values()];
   }
 
-  clearQueuedPayments(references) {
-    for (const ref of references) this.queuedPayments.delete(ref);
+  async clearQueuedPayments(references) {
+    let changed = false;
+    for (const ref of references) {
+      if (this.queuedPayments.delete(ref)) changed = true;
+    }
+    if (changed) {
+      await this.#persistQueue();
+    }
   }
 
-  recordSettledOutcome(paymentReference, outcome) {
+  async recordSettledOutcome(paymentReference, outcome) {
     this.settledOutcomes.set(paymentReference, outcome);
+    await this.#persistSettledOutcomes();
   }
 }

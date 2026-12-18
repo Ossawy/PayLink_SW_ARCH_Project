@@ -13,8 +13,8 @@ import { TopUpNetAdapter, TopUpNetModule } from './topupnet/index.js';
     inject: [ElectroCoAdapter, AquaCoAdapter, TopUpNetAdapter, NetCoAdapter],
     useFactory: (...adapters) => new BillerGatewayFactory(adapters),
   }],
-  exports: [BillerGatewayFactory],
+  exports: [BillerGatewayFactory, NetCoModule],
 })
 export class BillerIntegrationModule {}
 
-export { BillerGatewayFactory };
+export { BillerGatewayFactory, NetCoAdapter };
